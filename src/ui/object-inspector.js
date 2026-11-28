@@ -5,6 +5,8 @@ import {createObjectEngine} from "../core/object-engine.js";
 import {getSpell,SPELLS} from "./identity.js";
 import {screenToWorld} from "../rendering/camera.js";
 import {parsePreviewRequest} from "../transformations/preview-math.js";
+import {SNAP_STEPS} from "../geometry/coordinates.js";
+import {translationReference,requiredRotationCentre,graphicalSpellTarget} from "../geometry/spell-picking.js";
 import {transformationFeedback} from "./transformation-feedback.js";
 const format=p=>"("+p[0]+", "+p[1]+")";
 const refsText=refs=>refs.map(r=>r.id+" "+format(r.point)).join(" · ");
@@ -19,6 +21,54 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   let active=false,selected=null,preview=null,type=null,listOpen=false,previewRaw=null,previewPose=null;
   const palette=$("spell-palette"),paletteName=$("spell-palette-name");
   const paletteButtons=SPELLS.map(s=>[s,$("palette-"+s.id)]);
+  const graphical=$("spell-graphical-tools"),pickButton=$("spell-pick"),pickLabel=$("spell-pick-label"),pickHelp=$("spell-pick-help"),snapInput=$("spell-snap"),indicator=$("spell-pick-indicator"),rotationButtons=$("spell-rotation-buttons"),detailsTitle=$("spell-details-title");
+  const angleButtons=["90","180","270"].map(v=>[v,$("spell-angle-"+v)]);
+  const directionButtons=["clockwise","anticlockwise"].map(v=>[v,$("spell-direction-"+v)]);
+  let parameterPicking=false,parameterSnap=1,parameterTarget=null,pickMessage="";
+  const graphicalType=()=>active&&["translate","rotate"].includes(type);
+  const field=name=>Array.from(fields.querySelectorAll("input, select")).find(e=>e.name===name);
+  function writeRaw(values){for(const [key,value] of Object.entries(values)){const input=field(key);if(input)input.value=String(value);}}
+  function syncGraphical(){
+    const available=Boolean(graphicalType()),object=engine.get(selected),ref=type==="translate"?translationReference(object):null,centre=type==="rotate"?requiredRotationCentre(object):null;
+    const title=type==="translate"?"Choose "+(ref?.id??"A")+"′ destination":"Choose centre";
+    if(graphical)graphical.hidden=!available;
+    if(rotationButtons)rotationButtons.hidden=!available||type!=="rotate"||listOpen;
+    if(detailsTitle){detailsTitle.hidden=!available||listOpen;detailsTitle.textContent=available?(object?.label??object?.id??"Object")+" · "+getSpell(type).label:"";}
+    panel.dataset.graphical=String(available);
+    panel.dataset.list=String(listOpen);
+    if(pickButton){pickButton.setAttribute("aria-pressed",String(parameterPicking));pickButton.disabled=!available;}
+    if(pickLabel)pickLabel.textContent=parameterPicking?"Cancel point selection":title;
+    if(snapInput)snapInput.value=String(parameterSnap);
+    if(pickHelp)pickHelp.textContent=parameterPicking?(pickMessage||"Click or tap a point in the room. Escape cancels."):(ref?ref.id+" = "+format(ref.point)+". Pick its image "+ref.id+"′ or enter the vector.":centre?"Pick the marked centre or enter its exact coordinates.":"Pick a centre or enter its exact coordinates.");
+    if(indicator){indicator.hidden=!parameterPicking;indicator.textContent=parameterPicking?(pickMessage||title+" · click or tap the grid"):"";}
+    for(const [value,button] of angleButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("angle")?.value===value));
+    for(const [value,button] of directionButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("direction")?.value===value));
+  }
+  function resetParameterPick(){parameterPicking=false;parameterTarget=null;pickMessage="";}
+  function setParameterPicking(value){
+    if(value&&!graphicalType())return false;
+    resetParameterPick();parameterPicking=Boolean(value);
+    syncPanels();syncApply();onChange();
+    if(parameterPicking)actions.focusWorld?.();
+    return parameterPicking;
+  }
+  function trackParameter(camera,p){
+    if(!parameterPicking)return false;
+    const next=p?graphicalSpellTarget(camera,room.bounds,engine.get(selected),type,p,parameterSnap):null;
+    if(JSON.stringify(next)===JSON.stringify(parameterTarget))return false;
+    parameterTarget=next;return true;
+  }
+  function pickParameter(camera,p){
+    if(!parameterPicking)return false;
+    const target=graphicalSpellTarget(camera,room.bounds,engine.get(selected),type,p,parameterSnap);
+    if(!target){pickMessage="Choose a point inside the room.";parameterTarget=null;syncGraphical();onChange();return true;}
+    resetParameterPick();writeRaw(target.raw);syncPanels();
+    preview=null;previewRaw=null;previewPose=null;result.dataset.state="";
+    const raw=readRaw();
+    if(parsePreviewRequest(type,raw))showPreview(raw);
+    else{result.textContent="Centre selected: "+format([target.point.x,target.point.y])+". Choose angle and direction.";syncApply();onChange();}
+    return true;
+  }
   const listeners=[];
   const on=(el,event,fn)=>{if(!el)return;el.addEventListener(event,fn);listeners.push([el,event,fn]);};
   function option(value,label){const el=document.createElement("option");el.value=value;el.textContent=label;return el;}
@@ -28,7 +78,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function syncPanels(){
     const object=engine.get(selected);
     panel.hidden=!active||(!listOpen&&!type);
-    if(palette)palette.hidden=!active||!object;
+    if(palette)palette.hidden=!active||!object||parameterPicking;
     if(paletteName)paletteName.textContent=object?.label??object?.id??"Enchanted object";
     toggle.setAttribute("aria-expanded",String(active&&listOpen));
     toggle.setAttribute("aria-pressed",String(active&&listOpen)); // compatibility for older fixtures
@@ -40,10 +90,11 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
       b.setAttribute("aria-label",s.label+(allowed?"":" — unavailable for this object"));
       b.title=allowed?s.description:s.label+" is not permitted for this object.";
     }
+    syncGraphical();
   }
   function pathScope(){return {translate:"translation-path",rotate:"rotation-path",enlarge:"enlargement-path",reflect:"reflection-destination"}[type];}
   function syncApply(){
-    if(apply){apply.hidden=!canApply();apply.disabled=!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent=type?"Apply "+getSpell(type).label.toLowerCase():"Apply";}
+    if(apply){apply.hidden=!canApply();apply.disabled=parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent=type?"Apply "+getSpell(type).label.toLowerCase():"Apply";}
     if(note)note.textContent=canApply()?"Preview, then apply when clear.":"Preview only for this spell/room.";
   }
   function makeField(id,label,placeholder="",parent=fields){
@@ -52,7 +103,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     return input;
   }
   function choice(id,label,items){
-    const wrap=document.createElement("label"),input=document.createElement("select");wrap.textContent=label+" ";input.name=id;input.setAttribute("aria-label",label);
+    const wrap=document.createElement("label"),input=document.createElement("select");wrap.textContent=label+" ";if(type==="rotate"&&(id==="angle"||id==="direction"))wrap.className="rotation-exact-choice";input.name=id;input.setAttribute("aria-label",label);
     input.replaceChildren(...items.map(([v,l])=>option(v,l)));wrap.append(input);fields.append(wrap);
   }
   function buildFields(){
@@ -82,12 +133,12 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function selectObject(id,{direct=false}={}){
     const o=engine.get(id);
-    if(direct)listOpen=false;
+    resetParameterPick();if(direct)listOpen=false;
     selected=o?.id??null;type=null;preview=null;previewRaw=null;previewPose=null;updateObject();onChange();return Boolean(o);
   }
   function selectType(next){
     const o=engine.get(selected);
-    type=o?.permissions.includes(next)?next:null;preview=null;previewRaw=null;previewPose=null;result.dataset.state="";spell.value=type??"";buildFields();result.textContent=type==="reflect"?(mirrorRailFor(room,o)?"Read the current linked mirror line and enter its equation. Then Preview.":"Enter the mirror line: x = a, y = b, y = x or y = −x. Then Preview."):type?"Enter mathematical parameters, then Preview.":"Choose a permitted transformation.";onChange();
+    resetParameterPick();type=o?.permissions.includes(next)?next:null;preview=null;previewRaw=null;previewPose=null;result.dataset.state="";spell.value=type??"";buildFields();result.textContent=type==="reflect"?(mirrorRailFor(room,o)?"Read the current linked mirror line and enter its equation. Then Preview.":"Enter the mirror line: x = a, y = b, y = x or y = −x. Then Preview."):type?"Enter mathematical parameters, then Preview.":"Choose a permitted transformation.";onChange();
     return Boolean(type);
   }
   const pose=()=>{const p=getPlayer();return p?[p.x,p.y,p.climbing,p.completed,p.blockedRespawn].join("|"):"";};
@@ -98,19 +149,20 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function showPreview(raw){
     if(!active||!selected||!type)return null;
+    resetParameterPick();syncPanels();
     previewRaw={...raw};previewPose=pose();preview=calculate(previewRaw);renderPreview();onChange();return preview;
   }
   // Refresh only when the apprentice's collision-relevant pose changed.
   // Commit still performs its own full validation against the latest pose.
   function refreshPreview(){
-    if(!active||!previewRaw||!preview||pose()===previewPose)return false;
+    if(!active||parameterPicking||!previewRaw||!preview||pose()===previewPose)return false;
     previewPose=pose();const next=calculate(previewRaw);
     if(JSON.stringify(next)===JSON.stringify(preview))return false;
     preview=next;renderPreview();return true;
   }
-  function clearPreview(){preview=null;previewRaw=null;previewPose=null;result.dataset.state="";result.textContent="Preview cleared. No move used.";syncApply();onChange();}
+  function clearPreview(){resetParameterPick();preview=null;previewRaw=null;previewPose=null;result.dataset.state="";result.textContent="Preview cleared. No move used.";syncPanels();syncApply();onChange();}
   function setActive(value,{list=true}={}){
-    active=Boolean(value);listOpen=active&&list;
+    resetParameterPick();active=Boolean(value);listOpen=active&&list;
     if(!active){selected=null;type=null;preview=null;previewRaw=null;previewPose=null;result.dataset.state="";updateObject();}
     syncApply();syncPanels();
   }
@@ -131,19 +183,31 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     }
   });
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
+  on(pickButton,"click",()=>setParameterPicking(!parameterPicking));
+  on(snapInput,"change",()=>{const value=Number(snapInput.value);if(SNAP_STEPS.includes(value))parameterSnap=value;parameterTarget=null;pickMessage="";syncGraphical();onChange();});
+  function graphicalRotationChoice(key,value){
+    if(!active||type!=="rotate")return;
+    writeRaw({[key]:value});
+    const raw=readRaw();
+    if(!parameterPicking&&parsePreviewRequest(type,raw)){showPreview(raw);return;}
+    preview=null;previewRaw=null;previewPose=null;result.dataset.state="";result.textContent="Choose all rotation parameters.";syncGraphical();syncApply();onChange();
+  }
+  for(const [value,button] of angleButtons)on(button,"click",()=>graphicalRotationChoice("angle",value));
+  for(const [value,button] of directionButtons)on(button,"click",()=>graphicalRotationChoice("direction",value));
   function readRaw(){const raw={};for(const input of fields.querySelectorAll("input, select"))raw[input.name]=input.value.replace(/\u2212/g,"-");return raw;}
   on(form,"submit",event=>{event.preventDefault();showPreview(readRaw());});
   on(apply,"click",()=>{
-    if(!canApply()||!preview?.ok||preview.scope!==pathScope())return;
+    if(parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope())return;
     const raw=readRaw();
     // An autofill/programmatic edit must not silently apply different parameters than the ghost.
     if(JSON.stringify(parsePreviewRequest(type,raw))!==JSON.stringify(preview.request)){showPreview(raw);return;}
     const r=actions.apply(type,selected,raw);
     if(!r.ok){preview=r;previewPose=pose();renderPreview();onChange();}
   });
-  function replaceRoom(next){engine=createObjectEngine(next);room=next;selected=null;type=null;preview=null;previewRaw=null;previewPose=null;populate();updateObject();}
-  on(fields,"input",()=>{if(preview)clearPreview();});on(fields,"change",()=>{if(preview)clearPreview();});
+  function replaceRoom(next){resetParameterPick();engine=createObjectEngine(next);room=next;selected=null;type=null;preview=null;previewRaw=null;previewPose=null;populate();updateObject();}
+  function fieldEdited(){if(preview||parameterPicking)clearPreview();else syncGraphical();}
+  on(fields,"input",fieldEdited);on(fields,"change",fieldEdited);
   on($("object-clear"),"click",clearPreview);
   updateObject();setActive(false);
-  return {setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,getState:()=>({active,selected,type,preview,listOpen,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,getState:()=>({active,selected,type,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

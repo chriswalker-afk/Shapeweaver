@@ -23,7 +23,7 @@ const CONFIG=deepFreeze({
     obstacle:"The brook is 10 units wide. A normal jump cannot cross it. How could you make a continuous path?",
     object:"Look for the long timber beam on the west bank. It is longer than the gap and could rest on both banks.",
     spell:"Translation moves every point by the same horizontal and vertical distances. Size and orientation stay unchanged.",
-    fields:"Enter both components of the column vector: horizontal first, vertical second. Right and up are positive; left and down are negative. Include zero when there is no movement in a direction.",
+    fields:"Enter both components of the column vector: horizontal first, vertical second. Right and up are positive; left and down are negative. Include zero when there is no movement in a direction. You can also choose the marked vertex's image directly on the grid.",
     traverse:"Walk towards the brook, jump onto the beam and cross it to the portal."
   },
   "gatehouse-02":{
@@ -32,7 +32,7 @@ const CONFIG=deepFreeze({
     obstacle:"The passage is blocked by a tall barrier. You need to create enough clearance to walk underneath.",
     object:"Look at the hinged gate. Its hinge is fixed to the stone bracket above the passage.",
     spell:"Rotation turns a shape about a fixed centre. You need an angle, a direction and a centre of rotation.",
-    fields:"Read the hinge H on the grid. Enter its x- and y-coordinates, choose the angle and clockwise or anticlockwise direction. Preview the whole arc, not just the endpoint.",
+    fields:"Read the hinge H on the grid. Enter its x- and y-coordinates, choose the angle and clockwise or anticlockwise direction. Click the centre on the grid or type its exact coordinates. Preview the whole arc, not just the endpoint.",
     traverse:"Walk beneath the opened gate and continue to the portal."
   },
   "gatehouse-03":{

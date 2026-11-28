@@ -54,7 +54,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   let physics=createPhysicsWorld(room),animation=null,history=createAttemptHistory(),hintStage=0,result=null;
   let player=createPlayer(physics),active=false,lastEvent=null,objectMode=false,inspector=null;
   let guidanceEnabled=true,situation=tutorialSituation(room,player),hovered=null,previewTick=0;
-  const paletteLayout=createPaletteLayout(document.getElementById("spell-palette"),playfield);
+  const paletteLayout=createPaletteLayout(document.getElementById("spell-palette"),playfield,{grip:document.getElementById("spell-drag"),resetButton:document.getElementById("spell-reposition")});
   let lastSafe=rememberSafePosition(physics,player);
   const playStatus=$("play-status"),followButton=$("follow-toggle"),movementPanel=$("movement-controls");
   const toolsButton=$("room-tools-toggle"),secondaryTools=$("room-secondary-tools"),climbControls=$("climb-controls");
@@ -179,14 +179,14 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       if(s.selected)drawObjectOverlay(ctx,camera,room.bounds,s.objects.filter(o=>o.id===s.selected),s.selected,s.parameterPicking?null:s.preview,{shapeSockets:room.shapeSockets??[],deliveries:(room.deliveries??[]).map(t=>({...t,filled:deliveryFilled(room,t)})),gridPlan:plan,axes});
       const selectedObject=s.objects.find(o=>o.id===s.selected);
       if(s.parameterPicking&&selectedObject)drawSpellPickGuide(ctx,camera,room.bounds,selectedObject,s.type,s.parameterTarget);
-      if(selectedObject){
+      if(s.active){
         const p=playerBox(player),e=room.exit;
         // The exit is drawn about its centre x with its base at y.
         const avoid=[projectedBounds(camera,[[p.minX,p.minY],[p.maxX,p.maxY]]),
           projectedBounds(camera,[[e.x-e.width/2,e.y],[e.x+e.width/2,e.y+e.height]])];
         if(s.preview?.geometry)avoid.push(projectedBounds(camera,s.preview.geometry.vertices));
         for(const part of s.preview?.attachedImages??[])avoid.push(projectedBounds(camera,part.geometry.vertices));
-        paletteLayout.update(camera,selectedObject,avoid);
+        paletteLayout.update(camera,selectedObject,avoid,s.selected??"list");
       }
     }
     updateControls();
@@ -437,5 +437,5 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   return {get room(){return room;},setLevel,captureAttempt,setActive,resetPlayer,setObjectMode,inspector,undoCast,recoverPlayer,getResult:()=>result,setToolsOpen,getToolsOpen:()=>toolsOpen,setGuidance,setHintStage,getTutorialState:()=>({guidanceEnabled,hintStage,step:contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation})?.step??null}),getAttemptSummary:()=>attemptSummary(history,player),getRecords:()=>history.entries.map(e=>e.record),getPlayer:()=>({...player}),setMode,pan,changeZoom,setOverlay,setPicking,setSnap,pickAt,enterPoint,clearPoint,
     getCamera:()=>camera,locateGeometry,setFocusView,getPresentation:()=>({focus:focusView,sound:preferences.sound,reduced:reducedMotion()}),getCoordinateState:()=>({grid,axes,picking,snap,point:point?{...point}:null}),
     refresh:()=>viewport?.resize(),
-    destroy(){loop.stop();audio.destroy();input.destroy();inspector?.destroy();viewport?.destroy();images.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+    destroy(){loop.stop();audio.destroy();input.destroy();paletteLayout.destroy();inspector?.destroy();viewport?.destroy();images.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

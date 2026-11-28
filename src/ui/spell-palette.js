@@ -18,22 +18,54 @@ export function projectedBounds(camera,vertices){
  const points=vertices.map(([x,y])=>worldToScreen(camera,{x,y}));
  return {left:Math.min(...points.map(p=>p.x)),right:Math.max(...points.map(p=>p.x)),top:Math.min(...points.map(p=>p.y)),bottom:Math.max(...points.map(p=>p.y))};
 }
-/** A selected object keeps its fallback dock until its selection or width changes.
- * This avoids ResizeObserver oscillation when docking changes the canvas height. */
-export function createPaletteLayout(palette,playfield){
- let selection=null,width=null,docked=false;
- return {update(camera,object,avoid=[]){
-  if(!palette||!playfield||!camera||!object){selection=null;return;}
-  // One-shot picks temporarily hide the palette; retain a previous dock for
-  // this selection rather than resize the world twice when it reappears.
-  if(palette.hidden)return;
-  if(selection!==object.id||width!==Math.round(camera.width)){
-   selection=object.id;width=Math.round(camera.width);docked=camera.width<680;
-   palette.setAttribute("data-docked",String(docked));
-  }
-  if(docked){palette.setAttribute("data-side","dock");return;}
-  const place=placeSpellPalette(camera,projectedBounds(camera,object.vertices),{width:palette.offsetWidth,height:palette.offsetHeight},10,avoid);
-  if(!place){docked=true;palette.setAttribute("data-docked","true");palette.setAttribute("data-side","dock");return;}
-  palette.style.left=Math.round(playfield.offsetLeft+place.x)+"px";palette.style.top=Math.round(playfield.offsetTop+place.y)+"px";palette.setAttribute("data-side",place.side);
- },reset(){selection=null;width=null;docked=false;}};
+/** Clamp a card in CSS pixels in its canvas-only parent. */
+export function clampSpellCard(view,card,p,gap=6){
+ const xmax=Math.max(0,view.width-card.width),ymax=Math.max(0,view.height-card.height),xmin=Math.min(gap,xmax/2),ymin=Math.min(gap,ymax/2);
+ return {x:clamp(p.x,xmin,xmax-xmin),y:clamp(p.y,ymin,ymax-ymin)};
+}
+function overlap(p,c,r){return Math.max(0,Math.min(p.x+c.width,r.right)-Math.max(p.x,r.left))*Math.max(0,Math.min(p.y+c.height,r.bottom)-Math.max(p.y,r.top));}
+export function edgeSpellCard(view,card,avoid=[]){
+ return [{x:6,y:6},{x:view.width-card.width-6,y:6},{x:6,y:view.height-card.height-6},{x:view.width-card.width-6,y:view.height-card.height-6}].map(p=>clampSpellCard(view,card,p)).sort((a,b)=>avoid.reduce((n,r)=>n+overlap(a,card,r)-overlap(b,card,r),0))[0];
+}
+/** One overlay, never a layout track. Manual position persists across steps. */
+export function createPaletteLayout(palette,playfield,{grip=null,resetButton=null}={}){
+ let selection=null,position=null,manual=false,drag=null,last=null,signature="",side="auto";
+ const listeners=[],on=(el,event,fn)=>{if(el?.addEventListener){el.addEventListener(event,fn);listeners.push([el,event,fn]);}};
+ const size=()=>({width:palette.offsetWidth,height:palette.offsetHeight});
+ function write(p,nextSide){
+  position=clampSpellCard(last.camera,size(),p);side=nextSide;
+  if(palette.style){palette.style.left=Math.round(position.x)+"px";palette.style.top=Math.round(position.y)+"px";}
+  palette.setAttribute("data-docked","false");palette.setAttribute("data-side",side);palette.setAttribute("data-manual-position",String(manual));
+ }
+ function update(camera,object,avoid=[],key=object?.id??"list"){
+  if(!palette||!playfield||!camera||palette.hidden)return;
+  if(selection!==key){selection=key;position=null;manual=false;signature="";drag=null;palette.setAttribute("data-dragging","false");}
+  last={camera,object,avoid,key};const card=size();if(!card.width||!card.height)return;
+  const box=object?projectedBounds(camera,object.vertices):null,sig=[camera.width,camera.height,camera.cx,camera.cy,camera.scale,card.width,card.height,palette.dataset?.step,palette.dataset?.picking].join("|");
+  if(manual&&position){write(position,"manual");return;}
+  if(position&&sig===signature){write(position,side);return;}
+  const near=box&&placeSpellPalette(camera,box,card,8,avoid);
+  signature=sig;write(near??edgeSpellCard(camera,card,box?[box,...avoid]:avoid),near?.side??"edge");
+ }
+ function resetPosition(){manual=false;position=null;signature="";if(last)update(last.camera,last.object,last.avoid,last.key);}
+ function finish(e){if(drag&&e.pointerId===drag.id){drag=null;palette?.setAttribute("data-dragging","false");}}
+ on(grip,"pointerdown",e=>{
+  if(!last||!position||palette.hidden||(e.button!==undefined&&e.button!==0)||drag)return;
+  e.preventDefault?.();e.stopPropagation?.();grip.focus?.({preventScroll:true});manual=true;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:{...position}};palette.setAttribute("data-dragging","true");grip.setPointerCapture?.(e.pointerId);
+ });
+ on(grip,"pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id||!last)return;
+  e.preventDefault?.();e.stopPropagation?.();write({x:drag.start.x+e.clientX-drag.x,y:drag.start.y+e.clientY-drag.y},"manual");
+ });
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])on(grip,event,finish);
+ on(grip,"keydown",e=>{
+  if(!last||!position||palette.hidden)return;
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];
+  if(!delta&&e.code!=="Home")return;
+  e.preventDefault?.();e.stopPropagation?.();if(e.code==="Home"){resetPosition();return;}
+  manual=true;const step=e.shiftKey?32:8;write({x:position.x+step*delta[0],y:position.y+step*delta[1]},"manual");
+ });
+ on(grip,"dblclick",resetPosition);on(resetButton,"click",resetPosition);
+ return {update,resetPosition,reset(){selection=null;position=null;manual=false;drag=null;last=null;signature="";palette?.setAttribute("data-dragging","false");},destroy(){for(const [el,event,fn] of listeners)el.removeEventListener?.(event,fn);}};
 }

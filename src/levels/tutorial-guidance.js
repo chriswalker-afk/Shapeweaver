@@ -41,7 +41,7 @@ const CONFIG=deepFreeze({
     obstacle:"The ledge is 9 units above the floor. The current ramp may not be tall enough; you need a route up the step.",
     object:"The cheese wedge has a sloping top. Changing its size can extend that slope up to the ledge.",
     spell:"Enlargement multiplies lengths by a scale factor about a centre. Positive factors keep the shape similar and preserve its slope.",
-    fields:"Enter a positive scale factor (a fraction or decimal is allowed) and both coordinates of the centre. A point at the centre stays fixed.",
+    fields:"Enter a positive scale factor (a fraction or decimal is allowed) and both coordinates of the centre. Choose the centre on the grid or enter its coordinates. A point at the centre stays fixed.",
     traverse:"Walk up the cheese ramp, onto the high ledge and towards the portal."
   },
   "gatehouse-04":{
@@ -50,7 +50,7 @@ const CONFIG=deepFreeze({
     obstacle:"The ledge is too high for one jump. Look for a way to make an intermediate step on the courtyard side of the wall.",
     object:"The timber barrel is trapped in the sealed store. You can select objects remotely, even when the apprentice cannot reach them.",
     spell:"Reflection flips a shape across a mirror line. Corresponding points are equal perpendicular distances from that line. This magical transfer may cross a wall, but its destination must be clear.",
-    fields:"Enter an equation for the mirror line, not a direction or a distance. Use x = a for a vertical line, y = b for a horizontal line, or y = x / y = −x for the supported diagonals.",
+    fields:"Enter an equation for the mirror line, not a direction or a distance. Use x = a for a vertical line, y = b for a horizontal line, or y = x / y = −x for the supported diagonals. Choose a mirror direction and position its line on the grid, or enter the equation.",
     traverse:"Jump onto the barrel, release Jump to land, then jump again onto the raised ledge. Walk to the portal."
   }
 });

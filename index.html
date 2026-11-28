@@ -286,6 +286,26 @@
                 <label class="spell-snap-field" for="spell-snap">Snap <select id="spell-snap"><option value="1">1 unit</option><option value="0.5">½ unit</option><option value="0.1">0.1 unit</option></select></label>
                 <span id="spell-pick-help" class="spell-pick-help"></span>
               </div>
+              <div id="spell-mirror-buttons" class="spell-special-buttons" hidden>
+                <div class="spell-choice-group" role="group" aria-label="Mirror line">
+                  <span>Mirror line</span>
+                  <button type="button" id="spell-mirror-x" aria-pressed="false" title="Choose a vertical mirror line"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 2v20" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><path d="M3 6v12l5-5Z M21 6v12l-5-5Z" fill="currentColor"/></svg> x = a</button>
+                  <button type="button" id="spell-mirror-y" aria-pressed="false" title="Choose a horizontal mirror line"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M2 12h20" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><path d="M6 3h12l-5 5Z M6 21h12l-5-5Z" fill="currentColor"/></svg> y = b</button>
+                  <button type="button" id="spell-mirror-positive" aria-pressed="false">y = x</button>
+                  <button type="button" id="spell-mirror-negative" aria-pressed="false">y = −x</button>
+                </div>
+                <button type="button" id="spell-linked-mirror" class="spell-linked-mirror" hidden></button>
+              </div>
+              <div id="spell-scale-buttons" class="spell-special-buttons" hidden>
+                <div class="spell-choice-group" role="group" aria-label="Scale factor shortcuts">
+                  <span>Scale factor</span>
+                  <button type="button" id="spell-factor-half" aria-pressed="false" aria-label="Scale factor one half">½</button>
+                  <button type="button" id="spell-factor-three-halves" aria-pressed="false" aria-label="Scale factor three halves">1½</button>
+                  <button type="button" id="spell-factor-two" aria-pressed="false">2</button>
+                  <button type="button" id="spell-factor-three" aria-pressed="false">3</button>
+                </div>
+                <span id="spell-scale-range" class="spell-pick-help"></span>
+              </div>
               <div id="spell-rotation-buttons" class="spell-rotation-buttons" hidden>
                 <div class="spell-choice-group" role="group" aria-label="Rotation angle"><span>Angle</span><button type="button" id="spell-angle-90" aria-pressed="false">90°</button><button type="button" id="spell-angle-180" aria-pressed="false">180°</button><button type="button" id="spell-angle-270" aria-pressed="false">270°</button></div>
                 <div class="spell-choice-group" role="group" aria-label="Rotation direction"><span>Direction</span><button type="button" id="spell-direction-clockwise" aria-pressed="false"><span aria-hidden="true">↻</span> Clockwise</button><button type="button" id="spell-direction-anticlockwise" aria-pressed="false"><span aria-hidden="true">↺</span> Anticlockwise</button></div>

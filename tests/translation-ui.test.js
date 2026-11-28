@@ -12,7 +12,7 @@ function node(tag="div"){
   fire(k,event={}){listeners.get(k)?.({preventDefault(){},...event})},focus(){this.focused=true}};
 }
 function fixture(reduce,withApp=false,modal=false){
- const ids="room-canvas room-stage room-status quick-camera focus-toggle motion-toggle sound-toggle object-locate object-image room-tools-toggle room-secondary-tools climb-controls coordinate-close play-status room-heading room-chapter movement-controls spell-palette spell-palette-name spell-palette-close spell-graphical-tools spell-pick spell-pick-label spell-pick-help spell-snap spell-pick-indicator spell-details-title spell-rotation-buttons spell-angle-90 spell-angle-180 spell-angle-270 spell-direction-clockwise spell-direction-anticlockwise palette-translate palette-reflect palette-rotate palette-enlarge camera-overview camera-inspect camera-left camera-right camera-up camera-down camera-zoom-in camera-zoom-out grid-toggle axes-toggle pick-toggle coordinate-panel coordinate-snap coordinate-x coordinate-y coordinate-form coordinate-result coordinate-clear object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note tutorial-tools tutorial-guide tutorial-hint tutorial-guidance-toggle tutorial-hint-panel tutorial-hint-title tutorial-hint-text tutorial-hint-previous tutorial-hint-next tutorial-hint-close tutorial-moves reset-practice undo-cast return-safety recovery-count world app-status title-view spellbook-view title-art room-view spell-name spell-description spell-example spell-image spell-detail translation-vector open-spellbook close-spellbook spellbook-heading open-room open-continue open-home continue-detail continue-note home-progress-text home-stars-text home-progress-bar close-room results-view results-heading results-level results-stars results-message results-stats results-thresholds results-best results-history results-empty results-replay results-next results-title".split(" ");
+ const ids="room-canvas room-stage room-status quick-camera focus-toggle motion-toggle sound-toggle object-locate object-image room-tools-toggle room-secondary-tools climb-controls coordinate-close play-status room-heading room-chapter movement-controls spell-palette spell-palette-name spell-palette-close spell-graphical-tools spell-pick spell-pick-label spell-pick-help spell-snap spell-pick-indicator spell-details-title spell-rotation-buttons spell-mirror-buttons spell-mirror-x spell-mirror-y spell-mirror-positive spell-mirror-negative spell-linked-mirror spell-scale-buttons spell-scale-range spell-factor-half spell-factor-three-halves spell-factor-two spell-factor-three spell-angle-90 spell-angle-180 spell-angle-270 spell-direction-clockwise spell-direction-anticlockwise palette-translate palette-reflect palette-rotate palette-enlarge camera-overview camera-inspect camera-left camera-right camera-up camera-down camera-zoom-in camera-zoom-out grid-toggle axes-toggle pick-toggle coordinate-panel coordinate-snap coordinate-x coordinate-y coordinate-form coordinate-result coordinate-clear object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note tutorial-tools tutorial-guide tutorial-hint tutorial-guidance-toggle tutorial-hint-panel tutorial-hint-title tutorial-hint-text tutorial-hint-previous tutorial-hint-next tutorial-hint-close tutorial-moves reset-practice undo-cast return-safety recovery-count world app-status title-view spellbook-view title-art room-view spell-name spell-description spell-example spell-image spell-detail translation-vector open-spellbook close-spellbook spellbook-heading open-room open-continue open-home continue-detail continue-note home-progress-text home-stars-text home-progress-bar close-room results-view results-heading results-level results-stars results-message results-stats results-thresholds results-best results-history results-empty results-replay results-next results-title".split(" ");
  const els=Object.fromEntries(ids.map(id=>[id,node()])),rect={left:0,top:0,width:1000,height:500};
  // Fake DOM omits palette layout measurement; real browser tests check positions.
  els["spell-palette"].offsetWidth=350;els["spell-palette"].offsetHeight=130;
@@ -795,5 +795,61 @@ test("graphical rotation centre and exact angle/direction choices share the vali
  click("object-apply");assert.equal(c.getRecords().length,1);assert.deepEqual(c.room.objects[0].vertices[0],[19,8]);
  c.setLevel("level2");c.setActive(true);world(14.25,5);click("palette-rotate");click("spell-pick");click("object-close");
  assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(els["spell-pick-indicator"].hidden,true);
+ c.destroy();
+});
+
+test("reflection graphical controls write vertical, horizontal and exact diagonal equations; cancelled selection keeps the original preview",()=>{
+ const f=fixture(true),{controller:c,els,frame}=f,click=id=>els[id].fire("click");
+ const world=(x,y,event="click")=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire(event,{clientX:p.x,clientY:p.y,pointerType:"mouse"});};
+ const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
+ c.setLevel("level4");c.setActive(true);world(4.5,4);click("palette-reflect");
+ assert.equal(els["spell-mirror-buttons"].hidden,false);assert.equal(els["spell-linked-mirror"].hidden,true);
+ assert.equal(els["spell-scale-buttons"].hidden,true);
+ click("spell-mirror-y");assert.equal(c.inspector.getState().parameterPicking,true);
+ world(9,1);assert.equal(field("line").value,"y = 1");assert.equal(c.inspector.getState().preview.ok,false);
+ click("spell-mirror-positive");assert.equal(field("line").value,"y=x");
+ click("spell-mirror-negative");assert.equal(field("line").value,"y=-x");assert.equal(c.getRecords().length,0);
+ click("spell-mirror-x");world(14.8,6,"pointermove");frame(2);
+ assert.deepEqual(c.inspector.getState().parameterTarget.raw,{line:"x = 15"});
+ world(15,6);assert.equal(field("line").value,"x = 15");assert.ok(c.inspector.getState().preview.ok);
+ const before=c.inspector.getState().preview;
+ click("spell-mirror-y");assert.equal(els["object-apply"].disabled,true);
+ c.inspector.setParameterPicking(false);assert.deepEqual(c.inspector.getState().preview,before);assert.equal(field("line").value,"x = 15");
+ assert.equal(els["spell-mirror-x"].attributes["aria-pressed"],"true");
+ els["object-form"].fire("submit");assert.deepEqual(c.inspector.getState().preview,before);
+ click("object-apply");assert.equal(c.getRecords().length,1);assert.equal(c.room.objects[0].vertices.some(p=>p[0]===27),true);
+ c.destroy();
+});
+test("enlargement uses the exact same factor field and validator for presets, graphical centres and typed fractions",()=>{
+ const f=fixture(true),{controller:c,els}=f,click=id=>els[id].fire("click");
+ const world=(x,y)=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});};
+ const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
+ c.setLevel("level3");c.setActive(true);world(23.5,4);click("palette-enlarge");
+ assert.equal(els["spell-scale-buttons"].hidden,false);assert.match(els["spell-scale-range"].textContent,/0\.5–3/);
+ click("spell-factor-half");assert.equal(field("factor").value,"1/2");assert.equal(c.inspector.getState().preview,null);
+ click("spell-pick");world(25,3);assert.deepEqual(c.inspector.getState().preview.request,{type:"enlarge",factor:.5,centre:[25,3]});
+ const half=c.inspector.getState().preview;
+ field("factor").value="0.5";els["object-fields"].fire("input");els["object-form"].fire("submit");
+ assert.deepEqual(c.inspector.getState().preview,half);
+ field("factor").value="4";els["object-fields"].fire("input");els["object-form"].fire("submit");
+ assert.equal(c.inspector.getState().preview.code,"scale-limit");assert.equal(els["object-apply"].disabled,true);
+ click("spell-factor-three");assert.ok(c.inspector.getState().preview.ok);assert.equal(els["spell-factor-three"].attributes["aria-pressed"],"true");
+ assert.equal(c.getRecords().length,0);
+ click("spell-pick");c.inspector.setParameterPicking(false);assert.equal(field("factor").value,"3");
+ click("object-apply");assert.equal(c.getRecords().length,1);assert.ok(c.room.objects[0].vertices.some(p=>p[0]===25&&p[1]===12));
+ c.destroy();
+});
+test("linked mirror shortcut reads the current rail after translation and rejects incompatible typed lines",()=>{
+ const f=fixture(true),{controller:c,els}=f,click=id=>els[id].fire("click");
+ const world=(x,y)=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});};
+ const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
+ c.setLevel("level31");c.setActive(true);world(10,17.35);click("palette-translate");
+ field("dx").value="9";field("dy").value="0";els["object-form"].fire("submit");assert.ok(c.inspector.getState().preview.ok);click("object-apply");
+ world(8,4.5);click("palette-reflect");
+ assert.equal(els["spell-linked-mirror"].hidden,false);assert.match(els["spell-linked-mirror"].textContent,/x = 19/);
+ for(const id of ["spell-mirror-y","spell-mirror-positive","spell-mirror-negative"])assert.equal(els[id].disabled,true);
+ field("line").value="x = 18";els["object-form"].fire("submit");assert.equal(c.inspector.getState().preview.code,"mirror-line");
+ click("spell-linked-mirror");assert.equal(field("line").value,"x = 19");assert.ok(c.inspector.getState().preview.ok);
+ assert.equal(c.getRecords().length,1);click("object-apply");assert.equal(c.getRecords().length,2);
  c.destroy();
 });

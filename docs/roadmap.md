@@ -109,3 +109,5 @@ PR43 — clearer gameplay HUD and in-stage gamepad controls, grouped secondary t
 PR44 — persistent magical glow and direct mouse/touch interaction, four spellbook icons with object-specific permission states, keyboard-accessible Find object fallback, independent movement and live preview safety. PR45 next: Translation and Rotation graphical parameter picking.
 
 PR45 — exact graphical translation destination and rotation centre picking, snap controls, angle/direction buttons, live construction guides and shared numeric preview/apply. PR46 next: selectable reflection mirror lines and enlargement centre/scale factor controls.
+
+PR46 — selectable vertical/horizontal mirrors, fixed diagonal equations, exact linked mirror selection and graphical enlargement centres with range-aware scale shortcuts. PR47 next: tutorials and final gameplay UX polish, real-device review and full campaign acceptance.

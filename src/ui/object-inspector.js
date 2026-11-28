@@ -8,6 +8,7 @@ import {parsePreviewRequest,parseMirrorLine} from "../transformations/preview-ma
 import {SNAP_STEPS} from "../geometry/coordinates.js";
 import {translationReference,requiredRotationCentre,graphicalSpellTarget,scalePresetAllowed} from "../geometry/spell-picking.js";
 import {describeSpellRequest,transformationFeedback} from "./transformation-feedback.js";
+import {STEP_LABELS,POINT_STEPS,spellSteps,firstSpellStep,nextSpellStep,previousSpellStep,stepFields,validSpellStep,stepError} from "./spell-steps.js";
 const format=p=>"("+p[0]+", "+p[1]+")";
 const refsText=refs=>refs.map(r=>r.id+" "+format(r.point)).join(" · ");
 export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,actions={}){
@@ -27,6 +28,9 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const mirrorButtons=[["x","x"],["y","y"],["y=x","positive"],["y=-x","negative"]].map(([value,id])=>[value,$("spell-mirror-"+id)]);
   const scaleButtons=[["1/2","half"],["3/2","three-halves"],["2","two"],["3","three"]].map(([value,id])=>[value,$("spell-factor-"+id)]);
   const mirrorGroup=$("spell-mirror-buttons"),scaleGroup=$("spell-scale-buttons"),scaleRange=$("spell-scale-range"),linkedButton=$("spell-linked-mirror");
+  const cardContent=$("spell-card-content"),paletteOptions=$("spell-palette-options"),paletteNote=$("spell-palette-note"),backButton=$("spell-back"),minimizeButton=$("spell-minimize"),currentIcon=$("spell-current-icon");
+  const listPanel=$("spell-object-list"),stepHeading=$("spell-step-heading"),stepTitle=$("spell-step-title"),stepCount=$("spell-step-count"),stepValues=$("spell-step-values"),pickControls=$("spell-pick-controls"),angleGroup=$("spell-angle-group"),directionGroup=$("spell-direction-group"),actionBar=$("spell-action-bar"),extra=$("spell-extra"),reviseButton=$("object-clear");
+  let step="choose",lineStep=false,minimized=false,draftError="",fieldWrappers=new Map();
   let parameterPicking=false,parameterSnap=1,parameterTarget=null,pickMessage="",mirrorAxis="x";
   const graphicalType=()=>active&&["translate","rotate","reflect","enlarge"].includes(type);
   const currentRail=()=>mirrorRailFor(room,engine.get(selected));
@@ -39,12 +43,12 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     const rail=type==="reflect"?currentRail():null;
     const line=type==="reflect"?lineKind():null;
     const chosenMirror=parameterPicking?mirrorAxis:line;
-    const axis=parameterPicking?mirrorAxis:line==="y"?"y":"x";
+    const axis=step==="line"?mirrorAxis:line==="y"?"y":"x";
     const title=type==="translate"?"Choose "+(ref?.id??"A")+"′ destination":type==="reflect"?"Position "+(axis==="x"?"vertical":"horizontal")+" mirror":"Choose centre";
-    if(mirrorGroup)mirrorGroup.hidden=!available||type!=="reflect";
-    if(scaleGroup)scaleGroup.hidden=!available||type!=="enlarge";
+    if(mirrorGroup)mirrorGroup.hidden=!available||step!=="mirror";
+    if(scaleGroup)scaleGroup.hidden=!available||step!=="factor";
     if(scaleRange)scaleRange.textContent=object?.scaleRange?"Allowed per cast: "+object.scaleRange.join("–")+". Enter any allowed fraction or decimal.":"Enter an exact positive fraction or decimal.";
-    if(linkedButton){linkedButton.hidden=!rail;linkedButton.textContent=rail?"Use linked mirror: "+railEquation(rail):"";}
+    if(linkedButton){linkedButton.hidden=!rail||step!=="mirror";linkedButton.textContent=rail?"Use linked mirror: "+railEquation(rail):"";}
     for(const [value,button] of mirrorButtons)if(button){
       button.disabled=Boolean(rail&&value!=="x");
       button.title=button.disabled?"This object must use its linked vertical mirror.":value==="x"?"Choose a vertical line on the grid":value==="y"?"Choose a horizontal line on the grid":value;
@@ -56,25 +60,75 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
       button.disabled=!allowed;button.title=allowed?"Set scale factor "+value:"Outside this object's allowed scale range";
       button.setAttribute("aria-pressed",String(allowed&&factor===parsePreviewRequest("enlarge",{factor:value,cx:0,cy:0})?.factor));
     }
-    if(graphical)graphical.hidden=!available;
-    if(rotationButtons)rotationButtons.hidden=!available||type!=="rotate"||listOpen;
+    if(graphical)graphical.hidden=!available||step==="review";
+    if(pickControls)pickControls.hidden=!available||!POINT_STEPS.has(step);
+    if(rotationButtons)rotationButtons.hidden=!available||!["angle","direction"].includes(step);
+    if(angleGroup)angleGroup.hidden=step!=="angle";
+    if(directionGroup)directionGroup.hidden=step!=="direction";
     if(detailsTitle){detailsTitle.hidden=!available||listOpen;detailsTitle.textContent=available?(object?.label??object?.id??"Object")+" · "+getSpell(type).label:"";}
     panel.dataset.graphical=String(available);
     panel.dataset.list=String(listOpen);
     panel.dataset.spell=type??"";
-    if(pickButton){pickButton.setAttribute("aria-pressed",String(parameterPicking));pickButton.disabled=!available;}
-    if(pickLabel)pickLabel.textContent=parameterPicking?"Cancel point selection":title;
+    if(pickButton){pickButton.setAttribute("aria-pressed",String(parameterPicking));pickButton.disabled=!available||!POINT_STEPS.has(step);}
+    if(pickLabel)pickLabel.textContent=parameterPicking?"Cancel pick":title;
     if(snapInput)snapInput.value=String(parameterSnap);
-    if(pickHelp)pickHelp.textContent=parameterPicking?(pickMessage||(type==="reflect"?"Click or tap to position the mirror. Escape cancels.":"Click or tap a point in the room. Escape cancels.")):(ref?ref.id+" = "+format(ref.point)+". Pick its image "+ref.id+"′ or enter the vector.":type==="reflect"?(rail?"Use the current linked mirror "+railEquation(rail)+", or enter its exact equation.":"Choose a vertical or horizontal mirror, a fixed diagonal, or type an equation."):centre?"Pick the marked centre or enter its exact coordinates.":type==="enlarge"?"Choose a centre and scale factor; lengths change in the same ratio.":"Pick a centre or enter its exact coordinates.");
-    if(indicator){indicator.hidden=!parameterPicking;indicator.textContent=parameterPicking?(pickMessage||title+" · click or tap the grid"):"";}
+    if(pickHelp)pickHelp.textContent=parameterPicking?(pickMessage||"Click or tap the grid."):(ref?ref.id+" = "+format(ref.point)+". Pick its image or type the vector.":type==="reflect"?"Position the mirror or type its equation.":centre?"Pick the marked centre or type coordinates.":"Pick or type the centre.");
+    if(indicator){indicator.hidden=!parameterPicking;indicator.textContent=parameterPicking?(pickMessage||"Click or tap the grid"):"";}
     for(const [value,button] of angleButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("angle")?.value===value));
     for(const [value,button] of directionButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("direction")?.value===value));
+    syncStep();
   }
+  function syncStep(){
+    const editing=Boolean(active&&type),review=step==="review",raw=readRaw(),steps=spellSteps(type,lineStep);
+    if(palette){palette.dataset.step=step;palette.dataset.spell=type??"";palette.dataset.minimized=String(minimized);palette.dataset.picking=String(parameterPicking);}
+    if(cardContent)cardContent.hidden=minimized;
+    if(minimizeButton){minimizeButton.textContent=minimized?"+":"−";minimizeButton.setAttribute("aria-expanded",String(!minimized));minimizeButton.setAttribute("aria-label",minimized?"Expand spell card":"Minimise spell card");}
+    if(backButton)backButton.hidden=!editing;
+    if(currentIcon){currentIcon.hidden=!editing;if(editing)currentIcon.setAttribute("src","./assets/ui/"+type+".svg");}
+    if(listPanel)listPanel.hidden=editing||!listOpen;
+    if(stepHeading)stepHeading.hidden=!editing;
+    if(stepTitle)stepTitle.textContent=STEP_LABELS[step]??"";
+    if(stepCount)stepCount.textContent=review?"Review":editing?"Step "+(steps.indexOf(step)+1)+" of "+(type==="reflect"&&step==="mirror"?2:steps.length):"";
+    const previous=step==="angle"||step==="direction"||step==="factor"?"Centre "+format([raw.cx,raw.cy])+(step==="direction"?" · "+raw.angle+"°"+(raw.angle==="180"?" (either direction)":""):""):step==="line"?(mirrorAxis==="x"?"Vertical mirror":"Horizontal mirror"):"";
+    if(stepValues){stepValues.hidden=!previous;stepValues.textContent=previous;}
+    const names=parameterPicking?[]:stepFields(step);
+    for(const [name,wrapper] of fieldWrappers)wrapper.hidden=!names.includes(name);
+    fields.hidden=!editing||!names.length;
+    if(actionBar)actionBar.hidden=!editing||parameterPicking||(!review&&!names.length);
+    if(previewButton){previewButton.hidden=review||parameterPicking||!names.length;previewButton.textContent=nextSpellStep(type,step,lineStep)==="review"?"Preview":"Next";}
+    if(reviseButton)reviseButton.hidden=!review;
+    if(extra){extra.hidden=!selected||(!review&&!listOpen);if(!review)extra.open=false;}
+    result.hidden=!editing||parameterPicking||(!review&&!draftError);
+    if(draftError&&!review){result.textContent=draftError;result.dataset.state="invalid";}
+  }
+  function invalidatePreview(){preview=null;previewRaw=null;previewPose=null;draftError="";result.dataset.state="";}
+  function changeStep(next,{focus=false}={}){
+    resetParameterPick();invalidatePreview();step=next;minimized=false;syncPanels();syncApply();onChange();
+    if(focus)stepTitle?.focus?.({preventScroll:true});
+  }
+  function advanceStep({focus=false}={}){
+    if(!active||!type||step==="review"||parameterPicking)return false;
+    const raw=readRaw();
+    if(!validSpellStep(type,step,raw)){draftError=stepError(step);syncPanels();syncApply();onChange();return false;}
+    if(type==="reflect"&&step==="mirror")lineStep=false;
+    const next=nextSpellStep(type,step,lineStep);
+    if(next==="review"){showPreview(raw);if(focus)stepTitle?.focus?.({preventScroll:true});}
+    else changeStep(next,{focus});
+    return true;
+  }
+  function goBack(){
+    if(parameterPicking){setParameterPicking(false);return;}
+    const previous=previousSpellStep(type,step,lineStep);
+    if(previous==="choose"){selectType(null);paletteButtons.find(([s,b])=>!b?.disabled)?.[1]?.focus?.({preventScroll:true});return;}
+    changeStep(previous,{focus:true});
+  }
+  function toggleMinimized(){minimized=!minimized;syncPanels();syncApply();onChange();}
+
   function resetParameterPick(){parameterPicking=false;parameterTarget=null;pickMessage="";}
   function setParameterPicking(value,axis=null){
-    if(value&&!graphicalType())return false;
-    if(value&&type==="reflect")mirrorAxis=currentRail()?"x":axis==="x"||axis==="y"?axis:lineKind()==="y"?"y":"x";
-    resetParameterPick();parameterPicking=Boolean(value);
+    if(value&&(!graphicalType()||!POINT_STEPS.has(step)))return false;
+    if(value&&type==="reflect")mirrorAxis=currentRail()?"x":axis==="x"||axis==="y"?axis:mirrorAxis;
+    resetParameterPick();parameterPicking=Boolean(value);minimized=false;draftError="";
     syncPanels();
     // A cancelled pick can restore an older preview. Refresh it against the
     // current apprentice immediately rather than wait for the next physics tick.
@@ -93,11 +147,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(!parameterPicking)return false;
     const target=graphicalSpellTarget(camera,room.bounds,engine.get(selected),type,p,parameterSnap,pickOptions());
     if(!target){pickMessage="Choose a point inside the room.";parameterTarget=null;syncGraphical();onChange();return true;}
-    resetParameterPick();writeRaw(target.raw);syncPanels();
-    preview=null;previewRaw=null;previewPose=null;result.dataset.state="";
-    const raw=readRaw();
-    if(parsePreviewRequest(type,raw))showPreview(raw);
-    else{result.textContent="Centre selected: "+format([target.point.x,target.point.y])+(type==="enlarge"?". Choose a scale factor.":". Choose angle and direction.");syncApply();onChange();}
+    resetParameterPick();minimized=false;writeRaw(target.raw);invalidatePreview();advanceStep();
     return true;
   }
   const listeners=[];
@@ -109,8 +159,10 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function syncPanels(){
     const object=engine.get(selected);
     panel.hidden=!active||(!listOpen&&!type);
-    if(palette)palette.hidden=!active||!object||parameterPicking;
-    if(paletteName)paletteName.textContent=object?.label??object?.id??"Enchanted object";
+    if(palette)palette.hidden=!active||(!object&&!listOpen);
+    if(paletteOptions)paletteOptions.hidden=!active||!object||Boolean(type);
+    if(paletteNote)paletteNote.hidden=!active||!object||Boolean(type);
+    if(paletteName){paletteName.textContent=type?getSpell(type).label:object?.label??object?.id??"Find object";paletteName.title=object?.label??object?.id??"Find object";}
     toggle.setAttribute("aria-expanded",String(active&&listOpen));
     toggle.setAttribute("aria-pressed",String(active&&listOpen)); // compatibility for older fixtures
     const text=toggle.querySelector?.("[data-hud-label]")??toggle;text.textContent="Find object";
@@ -125,25 +177,25 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function pathScope(){return {translate:"translation-path",rotate:"rotation-path",enlarge:"enlargement-path",reflect:"reflection-destination"}[type];}
   function syncApply(){
-    if(apply){apply.hidden=!canApply();apply.disabled=parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent=type?"Apply "+getSpell(type).label.toLowerCase():"Apply";}
+    if(apply){apply.hidden=!canApply()||step!=="review";apply.disabled=step!=="review"||parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent=type?"Apply "+getSpell(type).label.toLowerCase():"Apply";}
     if(note)note.textContent=canApply()?"Preview is free. Apply uses one move.":"Practice preview only.";
     const state=parameterPicking?"picking":preview?.ok?"clear":preview?"invalid":"draft";
     if(previewState){previewState.dataset.state=state;previewState.textContent=parameterPicking?"Choose on the grid":preview?.ok?"Preview ready":preview?"Revise parameters":"Choose parameters";}
     if(summary){const description=parameterPicking?"":describeSpellRequest(preview?.request,previewRaw);summary.hidden=!description;summary.textContent=description;}
-    if(previewButton)previewButton.disabled=parameterPicking;
+    if(previewButton)previewButton.disabled=parameterPicking||step==="review";
     panel.dataset.preview=state;
   }
   function makeField(id,label,placeholder="",parent=fields){
     const wrap=document.createElement("label"),input=document.createElement("input");
-    wrap.textContent=label+" ";input.name=id;input.type="text";input.inputMode=id==="line"||id==="factor"?"text":"decimal";input.autocomplete="off";input.placeholder=placeholder;input.setAttribute("aria-label",label);wrap.append(input);parent.append(wrap);
+    fieldWrappers.set(id,wrap);wrap.textContent=label+" ";input.name=id;input.type="text";input.inputMode=id==="line"||id==="factor"?"text":"decimal";input.autocomplete="off";input.placeholder=placeholder;input.setAttribute("aria-label",label);wrap.append(input);parent.append(wrap);
     return input;
   }
   function choice(id,label,items){
-    const wrap=document.createElement("label"),input=document.createElement("select");wrap.textContent=label+" ";if(type==="rotate"&&(id==="angle"||id==="direction"))wrap.className="rotation-exact-choice";input.name=id;input.setAttribute("aria-label",label);
+    const wrap=document.createElement("label"),input=document.createElement("select");fieldWrappers.set(id,wrap);wrap.textContent=label+" ";if(type==="rotate"&&(id==="angle"||id==="direction"))wrap.className="rotation-exact-choice";input.name=id;input.setAttribute("aria-label",label);
     input.replaceChildren(...items.map(([v,l])=>option(v,l)));wrap.append(input);fields.append(wrap);
   }
   function buildFields(){
-    fields.replaceChildren();
+    fields.replaceChildren();fieldWrappers.clear();
     if(type==="translate"){
       const vector=document.createElement("div");vector.className="vector-entry";
       vector.setAttribute("role","group");vector.setAttribute("aria-label","Column vector: horizontal then vertical");
@@ -170,11 +222,11 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function selectObject(id,{direct=false}={}){
     const o=engine.get(id);
     resetParameterPick();if(direct)listOpen=false;
-    selected=o?.id??null;type=null;preview=null;previewRaw=null;previewPose=null;updateObject();onChange();return Boolean(o);
+    selected=o?.id??null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();updateObject();onChange();return Boolean(o);
   }
   function selectType(next){
     const o=engine.get(selected);
-    resetParameterPick();type=o?.permissions.includes(next)?next:null;preview=null;previewRaw=null;previewPose=null;result.dataset.state="";spell.value=type??"";buildFields();result.textContent=type==="reflect"?(mirrorRailFor(room,o)?"Use the linked mirror or enter its equation.":"Choose a mirror line or enter its equation."):type==="translate"?"Pick the image of the marked vertex or type a column vector.":type==="rotate"?"Choose angle, direction and centre.":type==="enlarge"?"Choose a scale factor and centre.":"Choose a permitted transformation.";onChange();
+    resetParameterPick();type=o?.permissions.includes(next)?next:null;step=firstSpellStep(type);lineStep=false;minimized=false;invalidatePreview();spell.value=type??"";buildFields();result.textContent=type==="reflect"?(mirrorRailFor(room,o)?"Use the linked mirror or enter its equation.":"Choose a mirror line or enter its equation."):type==="translate"?"Pick the image of the marked vertex or type a column vector.":type==="rotate"?"Choose angle, direction and centre.":type==="enlarge"?"Choose a scale factor and centre.":"Choose a permitted transformation.";onChange();
     return Boolean(type);
   }
   const pose=()=>{const p=getPlayer();return p?[p.x,p.y,p.climbing,p.completed,p.blockedRespawn].join("|"):"";};
@@ -185,8 +237,8 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function showPreview(raw){
     if(!active||!selected||!type)return null;
-    resetParameterPick();syncPanels();
-    previewRaw={...raw};previewPose=pose();preview=calculate(previewRaw);renderPreview();onChange();return preview;
+    resetParameterPick();minimized=false;draftError="";step="review";writeRaw(raw);
+    previewRaw=readRaw();previewPose=pose();preview=calculate(previewRaw);syncPanels();renderPreview();onChange();return preview;
   }
   // Refresh only when the apprentice's collision-relevant pose changed.
   // Commit still performs its own full validation against the latest pose.
@@ -196,10 +248,10 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(JSON.stringify(next)===JSON.stringify(preview))return false;
     preview=next;renderPreview();return true;
   }
-  function clearPreview(){resetParameterPick();preview=null;previewRaw=null;previewPose=null;result.dataset.state="";result.textContent="Preview cleared. No move used.";syncPanels();syncApply();onChange();}
+  function clearPreview(){changeStep(step==="review"?previousSpellStep(type,step,lineStep):step);}
   function setActive(value,{list=true}={}){
     resetParameterPick();active=Boolean(value);listOpen=active&&list;
-    if(!active){selected=null;type=null;preview=null;previewRaw=null;previewPose=null;result.dataset.state="";updateObject();}
+    if(!active||list){selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();updateObject();}
     syncApply();syncPanels();
   }
   function hit(camera,p){
@@ -214,52 +266,42 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   on($("object-close"),"click",()=>onToggle(false));on($("spell-palette-close"),"click",()=>onToggle(false));
   for(const [s,b] of paletteButtons)on(b,"click",event=>{
     if(!b.disabled&&selectType(s.id)){
-      if(event.detail===0){
-        const first=type==="rotate"&&!listOpen?angleButtons[0][1]:fields.querySelectorAll("input, select")[0];
-        first?.focus?.({preventScroll:true});
-      }
-      else {
-        // On short screens spell details can fall below the viewport. Reveal
-        // their title without focusing a text box or opening a mobile keyboard.
-        actions.revealDetails?.();
-        actions.focusWorld?.();
-      }
+      if(event.detail===0)stepTitle?.focus?.({preventScroll:true});else actions.focusWorld?.();
     }
   });
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
+  on(backButton,"click",goBack);on(minimizeButton,"click",toggleMinimized);
   on(pickButton,"click",()=>setParameterPicking(!parameterPicking));
   on(snapInput,"change",()=>{const value=Number(snapInput.value);if(SNAP_STEPS.includes(value))parameterSnap=value;parameterTarget=null;pickMessage="";syncGraphical();onChange();});
-  function graphicalChoice(spellType,key,value){
-    if(!active||type!==spellType)return;
-    writeRaw({[key]:value});
-    const raw=readRaw();
-    if(!parameterPicking&&parsePreviewRequest(type,raw)){showPreview(raw);return;}
-    preview=null;previewRaw=null;previewPose=null;result.dataset.state="";result.textContent=type==="enlarge"?"Choose a centre and scale factor.":"Choose all rotation parameters.";syncGraphical();syncApply();onChange();
+  function graphicalChoice(spellType,key,value,event){
+    if(!active||type!==spellType||step!==key||parameterPicking)return;
+    writeRaw({[key]:value});invalidatePreview();advanceStep({focus:event?.detail===0});
+    if(event?.detail!==0)actions.focusWorld?.();
   }
-  for(const [value,button] of angleButtons)on(button,"click",event=>{graphicalChoice("rotate","angle",value);if(event.detail!==0)actions.focusWorld?.();});
-  for(const [value,button] of directionButtons)on(button,"click",event=>{graphicalChoice("rotate","direction",value);if(event.detail!==0)actions.focusWorld?.();});
-  function chooseMirror(value){
-    if(!active||type!=="reflect"||(currentRail()&&value!=="x"))return;
-    if(value==="x"||value==="y"){setParameterPicking(true,value);return;}
-    writeRaw({line:value});showPreview(readRaw());
+  for(const [value,button] of angleButtons)on(button,"click",event=>graphicalChoice("rotate","angle",value,event));
+  for(const [value,button] of directionButtons)on(button,"click",event=>graphicalChoice("rotate","direction",value,event));
+  function chooseMirror(value,event){
+    if(!active||type!=="reflect"||step!=="mirror"||(currentRail()&&value!=="x"))return;
+    if(value==="x"||value==="y"){lineStep=true;mirrorAxis=value;changeStep("line");setParameterPicking(true,value);return;}
+    lineStep=false;writeRaw({line:value});showPreview(readRaw());if(event?.detail===0)stepTitle?.focus?.({preventScroll:true});
   }
-  for(const [value,button] of mirrorButtons)on(button,"click",()=>chooseMirror(value));
-  on(linkedButton,"click",()=>{const rail=currentRail();if(active&&type==="reflect"&&rail){writeRaw({line:railEquation(rail)});showPreview(readRaw());}});
-  for(const [value,button] of scaleButtons)on(button,"click",()=>{if(scalePresetAllowed(engine.get(selected),value))graphicalChoice("enlarge","factor",value);});
+  for(const [value,button] of mirrorButtons)on(button,"click",event=>chooseMirror(value,event));
+  on(linkedButton,"click",()=>{const rail=currentRail();if(active&&type==="reflect"&&step==="mirror"&&rail){lineStep=false;writeRaw({line:railEquation(rail)});showPreview(readRaw());}});
+  for(const [value,button] of scaleButtons)on(button,"click",event=>{if(scalePresetAllowed(engine.get(selected),value))graphicalChoice("enlarge","factor",value,event);});
   function readRaw(){const raw={};for(const input of fields.querySelectorAll("input, select"))raw[input.name]=input.value.replace(/\u2212/g,"-");return raw;}
-  on(form,"submit",event=>{event.preventDefault();if(!parameterPicking)showPreview(readRaw());});
+  on(form,"submit",event=>{event.preventDefault();if(!parameterPicking)advanceStep({focus:true});});
   on(apply,"click",()=>{
-    if(parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope())return;
+    if(step!=="review"||parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope())return;
     const raw=readRaw();
     // An autofill/programmatic edit must not silently apply different parameters than the ghost.
     if(JSON.stringify(parsePreviewRequest(type,raw))!==JSON.stringify(preview.request)){showPreview(raw);return;}
     const r=actions.apply(type,selected,raw);
     if(!r.ok){preview=r;previewPose=pose();renderPreview();onChange();}
   });
-  function replaceRoom(next){resetParameterPick();engine=createObjectEngine(next);room=next;selected=null;type=null;preview=null;previewRaw=null;previewPose=null;populate();updateObject();}
-  function fieldEdited(){if(preview||parameterPicking)clearPreview();else syncGraphical();}
+  function replaceRoom(next){resetParameterPick();engine=createObjectEngine(next);room=next;selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();populate();updateObject();}
+  function fieldEdited(){if(preview||parameterPicking)clearPreview();else{draftError="";syncPanels();syncApply();onChange();}}
   on(fields,"input",fieldEdited);on(fields,"change",fieldEdited);
   on($("object-clear"),"click",clearPreview);
   updateObject();setActive(false);
-  return {setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,getState:()=>({active,selected,type,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getState:()=>({active,selected,type,step,minimized,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

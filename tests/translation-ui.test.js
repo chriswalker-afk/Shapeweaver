@@ -830,3 +830,17 @@ test("back and cancelled picking cannot restore a stale Apply after the apprenti
  assert.equal(c.inspector.getState().preview,null);assert.equal(els["object-apply"].disabled,true);submit();assert.equal(c.inspector.getState().preview.ok,false);assert.equal(els["spell-preview-state"].textContent,"Revise parameters");assert.equal(c.getRecords().length,0);
  click("spell-palette-close");assert.equal(els["spell-palette"].hidden,true);c.destroy();
 });
+
+test("trusted canvas touch activation selects, previews and dismisses once without a compatibility click",()=>{
+ const {controller:c,els}=fixture(true),canvas=els["room-canvas"];
+ c.setLevel("level1");c.setActive(true);
+ const at=(x,y)=>worldToScreen(c.getCamera(),{x,y});
+ const tap=(x,y,compat=false)=>{const p=at(x,y),e={pointerType:"touch",pointerId:7,isPrimary:true,button:0,clientX:p.x,clientY:p.y};
+  canvas.fire("pointerdown",e);canvas.fire("pointerup",e);if(compat)canvas.fire("click",e);};
+ tap(7,3.25);assert.equal(c.inspector.getState().selected,"brook-beam");
+ els["palette-translate"].fire("click");els["spell-pick"].fire("click");
+ tap(15,3,true);assert.equal(c.inspector.getState().step,"review");
+ assert.ok(c.inspector.getState().preview.ok);assert.equal(c.getRecords().length,0);
+ tap(1,10,true);assert.equal(c.inspector.getState().active,false);assert.equal(els["spell-palette"].hidden,true);
+ c.destroy();
+});

@@ -48,7 +48,10 @@ export function createPaletteLayout(palette,playfield,{grip=null,resetButton=nul
   signature=sig;write(near??edgeSpellCard(camera,card,box?[box,...avoid]:avoid),near?.side??"edge");
  }
  function resetPosition(){manual=false;position=null;signature="";if(last)update(last.camera,last.object,last.avoid,last.key);}
- function finish(e){if(drag&&e.pointerId===drag.id){drag=null;palette?.setAttribute("data-dragging","false");}}
+ function finish(e){if(drag&&e.pointerId===drag.id){
+  const id=drag.id;drag=null;palette?.setAttribute("data-dragging","false");
+  if(grip?.hasPointerCapture?.(id))grip.releasePointerCapture(id);
+ }}
  on(grip,"pointerdown",e=>{
   if(!last||!position||palette.hidden||(e.button!==undefined&&e.button!==0)||drag)return;
   e.preventDefault?.();e.stopPropagation?.();grip.focus?.({preventScroll:true});manual=true;

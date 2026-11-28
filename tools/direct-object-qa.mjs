@@ -1,4 +1,4 @@
-import {exposeWorldPoint,enterSpellParameters} from "./spell-qa-helpers.mjs";
+import {exposeWorldPoint,enterSpellParameters,dragSpell} from "./spell-qa-helpers.mjs";
 // Exercise pointer-driven spell selection against the built public app.
 import {chromium} from "playwright";
 import {fileURLToPath} from "node:url";
@@ -114,8 +114,18 @@ try{
    const gate=await openLevel(page,2);
    await clickWorld(page,c,gate,{x:14.25,y:5},"stubborn-gate");await assertPalette(page,c,gate,"stubborn-gate",["rotate"]);
    await page.keyboard.press("Escape");assert.ok(await palette(page).isHidden());
-   await clickWorld(page,c,gate,{x:14.25,y:5},"stubborn-gate");await clickWorld(page,c,gate,{x:1,y:10});
-    // Await the trusted touch-generated click; no retry or alternate close.
+   await clickWorld(page,c,gate,{x:14.25,y:5},"stubborn-gate");
+   if(c.touch){
+    // Reproduce a captured touch drag explicitly, not only when the target
+    // happens to be covered by the automatic card position.
+    await page.locator("#spell-minimize").click();
+    const b=await palette(page).boundingBox(),w=await canvas(page).boundingBox();
+    await dragSpell(page,b.x<w.x+(w.width-b.width)/2?Math.min(65,w.width-b.width):-Math.min(65,w.width-b.width),b.y<w.y+(w.height-b.height)/2?20:-20,true);
+    assert.equal(await stage(page).getAttribute("data-selected-object"),"stubborn-gate");
+    assert.equal(await moves.innerText(),"Moves: 0");
+   }
+   await clickWorld(page,c,gate,{x:1,y:10});
+    // Await the real tap; no synthetic click, retry or alternate close.
     await palette(page).waitFor({state:"hidden",timeout:2500});assert.ok(await editor.isHidden());assert.equal(await stage(page).getAttribute("data-selected-object"),"");
    // Accessible list remains an alternative, not a movement mode.
    await page.locator("#object-toggle").focus();await page.keyboard.press("Enter");assert.ok(await editor.isVisible());
@@ -124,7 +134,7 @@ try{
    assert.ok(await page.locator("#movement-controls").isVisible());
    await page.locator("#spell-palette-close").click();assert.ok(await palette(page).isHidden());
    assert.deepEqual(errors,[]);
-   report.push({name:c.name,width:c.width,height:c.height,zoom:c.zoom??1,docked,permissionIcons:4,directSelection:true,livePreviewSafety:true,keyboardFallback:true});
+   report.push({name:c.name,width:c.width,height:c.height,zoom:c.zoom??1,docked,permissionIcons:4,directSelection:true,livePreviewSafety:true,keyboardFallback:true,touchAfterDrag:Boolean(c.touch)});
   }catch(error){await page.screenshot({path:out+"/"+c.name+"-failure.png",fullPage:true}).catch(()=>{});throw error;}
   finally{await page.close();}
  }

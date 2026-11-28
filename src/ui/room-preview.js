@@ -22,6 +22,7 @@ import {createPhysicsWorld,playerBox} from "../physics/collision.js";
 import {createPlayer,stepPlayer} from "../physics/platformer.js";
 import {createFixedLoop} from "../core/fixed-loop.js";
 import {mountMovementInput} from "./movement-input.js";
+import {mountCanvasTap} from "./canvas-tap.js";
 import {mountObjectInspector} from "./object-inspector.js";
 import {createPaletteLayout,projectedBounds} from "./spell-palette.js";
 import {drawEnchantedObjects,drawObjectOverlay,drawSpellPickGuide,drawReflectionFlash} from "../rendering/object-overlay.js";
@@ -292,8 +293,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     if(id!==hovered){hovered=id;dirty=true;}
   });
   on(canvas,"pointerleave",()=>{if(hovered){hovered=null;dirty=true;}if(inspector?.trackParameter(camera,null))dirty=true;});
-  on(canvas,"click",event=>{
-    if(!camera||animation||resetDialog?.open||player.completed||player.blockedRespawn)return;
+  function activateCanvas(event){
+    if(!active||!camera||animation||resetDialog?.open||player.completed||player.blockedRespawn)return;
     const p=screenPoint(event);if(!p)return;
     if(picking){pickAt(p);return;}
     if(!active||!inspector)return;
@@ -304,9 +305,10 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       if(inspector.getState().selected!==hit.id){paletteLayout.reset();inspector.selectObject(hit.id,{direct:true});}
     }else if(objectMode)setObjectMode(false);
     canvas.focus?.({preventScroll:true});
-  });
+  }
+  const canvasTap=mountCanvasTap(canvas,document,view,activateCanvas,()=>Boolean(active&&camera&&!animation&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn));
   function setActive(value){
-    active=Boolean(value);input.clear();
+    canvasTap.reset();active=Boolean(value);input.clear();
     if(active){dirty=true;updatePresentation();viewport?.resize();loop.start();}else{loop.stop();if(!result)audio.silence();animation=null;hovered=null;paletteLayout.reset();objectMode=false;inspector?.setActive(false);}
     if(!active){hintStage=0;if(resetDialog?.open)resetDialog.close();}
     updateGuide();
@@ -396,6 +398,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   // Session-local trusted snapshot: never serialized or loaded from storage.
   function captureAttempt(){return {room,player:{...player},history,lastSafe};}
   function setLevel(key,attempt=null){
+    canvasTap.reset();
     initialRoom=validateRoom(Object.hasOwn(LEVELS,key)?LEVELS[key]:GATEHOUSE_PREVIEW);
     mode="overview";zoom=null;focus=null;toolsOpen=false;
     const heading=$("room-heading"),chapter=$("room-chapter");
@@ -437,5 +440,5 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   return {get room(){return room;},setLevel,captureAttempt,setActive,resetPlayer,setObjectMode,inspector,undoCast,recoverPlayer,getResult:()=>result,setToolsOpen,getToolsOpen:()=>toolsOpen,setGuidance,setHintStage,getTutorialState:()=>({guidanceEnabled,hintStage,step:contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation})?.step??null}),getAttemptSummary:()=>attemptSummary(history,player),getRecords:()=>history.entries.map(e=>e.record),getPlayer:()=>({...player}),setMode,pan,changeZoom,setOverlay,setPicking,setSnap,pickAt,enterPoint,clearPoint,
     getCamera:()=>camera,locateGeometry,setFocusView,getPresentation:()=>({focus:focusView,sound:preferences.sound,reduced:reducedMotion()}),getCoordinateState:()=>({grid,axes,picking,snap,point:point?{...point}:null}),
     refresh:()=>viewport?.resize(),
-    destroy(){loop.stop();audio.destroy();input.destroy();paletteLayout.destroy();inspector?.destroy();viewport?.destroy();images.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+    destroy(){loop.stop();audio.destroy();input.destroy();canvasTap.destroy();paletteLayout.destroy();inspector?.destroy();viewport?.destroy();images.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

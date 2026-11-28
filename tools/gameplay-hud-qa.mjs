@@ -1,3 +1,4 @@
+import {enterSpellParameters} from "./spell-qa-helpers.mjs";
 // Focused acceptance of the production HUD, real input and safe reset.
 import {chromium} from "playwright";
 import {fileURLToPath} from "node:url";
@@ -121,9 +122,7 @@ try{
    assert.equal(await page.locator("#object-toggle svg").count(),1);
    await page.locator("#object-select").selectOption("brook-beam");
    await page.locator("#object-spell").selectOption("translate");
-   await page.locator('#object-fields [name="dx"]').fill("12");
-   await page.locator('#object-fields [name="dy"]').fill("0");
-   await page.locator('#object-form button[type="submit"]').click();
+   await enterSpellParameters(page,"translate",{dx:"12",dy:"0"});
    assert.ok(await page.locator("#object-apply").isEnabled());
    if(c.name==="classroom"||c.name==="landscape")await page.screenshot({path:out+"/"+c.name+"-inspector.png",fullPage:true});
    await page.locator("#object-apply").click();

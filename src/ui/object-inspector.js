@@ -270,7 +270,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     }
   });
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
-  on(backButton,"click",goBack);on(minimizeButton,"click",toggleMinimized);
+  on(backButton,"click",goBack);on(minimizeButton,"click",toggleMinimized);on(extra,"toggle",onChange);
   on(pickButton,"click",()=>setParameterPicking(!parameterPicking));
   on(snapInput,"change",()=>{const value=Number(snapInput.value);if(SNAP_STEPS.includes(value))parameterSnap=value;parameterTarget=null;pickMessage="";syncGraphical();onChange();});
   function graphicalChoice(spellType,key,value,event){
@@ -282,7 +282,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   for(const [value,button] of directionButtons)on(button,"click",event=>graphicalChoice("rotate","direction",value,event));
   function chooseMirror(value,event){
     if(!active||type!=="reflect"||step!=="mirror"||(currentRail()&&value!=="x"))return;
-    if(value==="x"||value==="y"){lineStep=true;mirrorAxis=value;changeStep("line");setParameterPicking(true,value);return;}
+    if(value==="x"||value==="y"){lineStep=true;mirrorAxis=value;if(lineKind()!==value)writeRaw({line:""});changeStep("line");setParameterPicking(true,value);return;}
     lineStep=false;writeRaw({line:value});showPreview(readRaw());if(event?.detail===0)stepTitle?.focus?.({preventScroll:true});
   }
   for(const [value,button] of mirrorButtons)on(button,"click",event=>chooseMirror(value,event));

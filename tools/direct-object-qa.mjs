@@ -1,3 +1,4 @@
+import {exposeWorldPoint,enterSpellParameters} from "./spell-qa-helpers.mjs";
 // Exercise pointer-driven spell selection against the built public app.
 import {chromium} from "playwright";
 import {fileURLToPath} from "node:url";
@@ -23,7 +24,7 @@ async function at(page,level,world){
  return {x:b.x+p.x,y:b.y+p.y};
 }
 async function clickWorld(page,c,level,world,hoverId=null){
- const p=await at(page,level,world);
+ const p=await at(page,level,world);await exposeWorldPoint(page,p.x,p.y,Boolean(c.touch));
  if(c.touch)await page.touchscreen.tap(p.x,p.y);
  else{
   await page.mouse.move(p.x,p.y);
@@ -48,8 +49,9 @@ async function assertPalette(page,c,level,id,allowed){
  assert.ok(pb&&cb&&sb);
  assert.ok(pb.x>=-1&&pb.x+pb.width<=c.width+1,c.name+" palette horizontal bounds");
  assert.ok(pb.y>=sb.y-1&&pb.y+pb.height<=sb.y+sb.height+1,c.name+" palette in stage");
- if(docked)assert.ok(pb.y>=cb.y+cb.height-1,c.name+" dock outside world");
- else{
+ assert.equal(docked,false,"never a below-scene dock");
+ assert.ok(pb.x>=cb.x-1&&pb.x+pb.width<=cb.x+cb.width+1&&pb.y>=cb.y-1&&pb.y+pb.height<=cb.y+cb.height+1,c.name+" card fits the playfield");
+ if((await palette(page).getAttribute("data-side"))!=="edge"){
   const camera=createCamera(level.room.bounds,cb.width,cb.height);
   const b=projectedBounds(camera,object.vertices);
   const p=level.room.spawn,e=level.room.exit;
@@ -93,8 +95,7 @@ try{
    await page.locator("#palette-translate").click();assert.ok(await editor.isVisible());
    assert.equal(await page.locator("#palette-translate").getAttribute("aria-pressed"),"true");
    assert.ok(await page.locator("#movement-controls").isVisible());
-   await page.locator('#object-fields [name="dx"]').fill("12");await page.locator('#object-fields [name="dy"]').fill("0");
-   await page.locator('#object-form button[type="submit"]').click();
+   await enterSpellParameters(page,"translate",{dx:"12",dy:"0"});
    const apply=page.locator("#object-apply");assert.ok(await apply.isEnabled());
    // The apprentice jumps onto the raised source beam; its previously safe preview
    // must now be invalidated, not committed using the stale player pose.
@@ -120,7 +121,7 @@ try{
    await page.locator("#object-select").selectOption("stubborn-gate");assert.ok(await page.locator("#palette-rotate").isEnabled());
    await page.locator("#palette-rotate").focus();await page.keyboard.press("Enter");assert.equal(await page.locator("#object-spell").inputValue(),"rotate");
    assert.ok(await page.locator("#movement-controls").isVisible());
-   await page.locator("#object-close").click();assert.ok(await palette(page).isHidden());
+   await page.locator("#spell-palette-close").click();assert.ok(await palette(page).isHidden());
    assert.deepEqual(errors,[]);
    report.push({name:c.name,width:c.width,height:c.height,zoom:c.zoom??1,docked,permissionIcons:4,directSelection:true,livePreviewSafety:true,keyboardFallback:true});
   }catch(error){await page.screenshot({path:out+"/"+c.name+"-failure.png",fullPage:true}).catch(()=>{});throw error;}

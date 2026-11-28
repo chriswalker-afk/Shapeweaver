@@ -99,3 +99,6 @@ For local testing, install the optional pinned QA dependency with `npm install -
 
 ### Gameplay HUD acceptance
 PR43 adds a focused production browser check: `node tools/gameplay-hud-qa.mjs` after `npm run build` with the optional pinned Playwright dependency. It covers seven desktop, phone, tablet and text-enlargement layouts, real keyboard/pointer controls and simultaneous touches, actual spell application, reset cancellation/confirmation, conditional ladder buttons and the non-overlapping canvas. The workflow publishes `shapeweaver-gameplay-hud-review`; the four campaign shards still exercise all 144 cases. See [Gameplay UX redesign](docs/gameplay-ux.md).
+
+### Direct-object acceptance
+PR44 adds `node tools/direct-object-qa.mjs` after a production build. It checks the actual world click/tap and four existing spell icons at six layouts, palette containment or docking, independent movement with a live preview, rejection when the apprentice moves into an unsafe pose, and the keyboard-accessible object list. The browser workflow publishes `shapeweaver-direct-object-review`; campaign shards exercise all 144 cases through the contextual spell icons as well.

@@ -91,7 +91,12 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     player=next;lastSafe=rememberSafePosition(physics,player,lastSafe);
     // Do not run expensive swept-path validation every physics tick.
     if(++previewTick>=12){previewTick=0;if(objectMode&&inspector?.refreshPreview()){dirty=true;updateGuide();}}
-    if(next.event==="exit"||next.event==="respawn"||next.event==="reset-required"){hovered=null;if(objectMode){objectMode=false;inspector?.setActive(false);}}
+    if(next.event==="exit"||next.event==="respawn"||next.event==="reset-required"){
+      hovered=null;paletteLayout.reset();
+      if(objectMode){objectMode=false;inspector?.setActive(false);}
+      if(picking)picking=false;
+      if(locating){follow=true;locating=false;}
+    }
     if(next.event&&next.event!==lastEvent){
       if(next.event==="respawn"||next.event==="exit"||next.event==="reset-required")input.clear();
       if(next.event==="checkpoint")cue("checkpoint");else if(next.event==="respawn"||next.event==="reset-required")cue("return");else if(next.event==="exit")cue("complete");

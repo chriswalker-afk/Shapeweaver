@@ -899,3 +899,5 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
  #room-view #object-apply{flex:1 1 auto}
  #room-view .stage-tools #tutorial-guide{font-size:.72rem}
 }
+
+#room-view .stage-tools #tutorial-guide{max-width:100%;overflow-wrap:anywhere}

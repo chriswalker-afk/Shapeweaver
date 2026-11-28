@@ -27,6 +27,9 @@ async function arm(page){
  assert.ok(await page.locator("#movement-controls").isVisible());
  assert.equal(await page.locator("#room-stage").getAttribute("data-parameter-picking"),"true");
  assert.equal(await apply(page).isDisabled(),true);
+ assert.equal(await page.locator("#object-preview").isDisabled(),true);
+ assert.equal(await page.locator("#tutorial-guide").getAttribute("data-step"),"Choose on grid");
+ assert.equal(await page.locator("#spell-preview-state").innerText(),"Choose on the grid");
 }
 async function checkValues(page,values){
  for(const [name,value] of Object.entries(values))assert.equal(Number(await field(page,name).inputValue()),value,name+" exact value");
@@ -55,7 +58,20 @@ try{
    await page.goto(url);await page.locator("#open-continue").click();
    if(c.zoom)await page.evaluate(n=>document.documentElement.style.fontSize=(100*n)+"%",c.zoom);
    await canvas(page).waitFor();
-   const brook=LEVELS[0];await worldClick(page,c,brook,{x:7,y:3.25});await page.locator("#palette-translate").click();
+   const guide=page.locator("#tutorial-guide");
+   assert.match(await guide.innerText(),/Click or tap a glowing object/);
+   assert.equal(await guide.evaluate(el=>el.closest(".stage-tools")!==null),true);
+   assert.equal(await guide.getAttribute("data-step"),"Explore");
+   if(c.name==="desktop"){
+    await page.locator("#tutorial-hint").click();assert.match(await page.locator("#tutorial-hint-title").innerText(),/Hint 1 of 5/);
+    for(let i=0;i<3;i++)await page.locator("#tutorial-hint-next").click();
+    assert.match(await page.locator("#tutorial-hint-title").innerText(),/Mathematical reasoning/);
+    assert.equal(await page.locator("#tutorial-hint-next").innerText(),"Show worked solution");
+    await page.locator("#tutorial-hint-close").click();assert.equal(await moves(page).innerText(),"Moves: 0");
+   }
+   const brook=LEVELS[0];await worldClick(page,c,brook,{x:7,y:3.25});
+   assert.equal(await guide.getAttribute("data-step"),"Choose transformation");await page.locator("#palette-translate").click();
+   assert.equal(await guide.getAttribute("data-step"),"Enter parameters");
    assert.match(await pick(page).innerText(),/Choose A′ destination/);await geometry(page,c);
    const grid=page.locator("#grid-toggle"),gridBefore=await grid.getAttribute("aria-pressed");if(gridBefore==="true")await grid.click();
    const expectedGrid=await grid.getAttribute("aria-pressed");
@@ -74,6 +90,10 @@ try{
    }
    await arm(page);await worldClick(page,c,brook,{x:15,y:3});await checkValues(page,{dx:12,dy:0});
    assert.ok(await apply(page).isEnabled());assert.equal(await moves(page).innerText(),"Moves: 0");
+   assert.equal(await guide.getAttribute("data-step"),"Apply or revise");
+   assert.equal(await page.locator("#spell-preview-state").innerText(),"Preview ready");
+   assert.match(await page.locator("#spell-summary").innerText(),/12 horizontal, 0 vertical/);
+   assert.notEqual(await apply(page).evaluate(e=>getComputedStyle(e).backgroundColor),await page.locator("#object-preview").evaluate(e=>getComputedStyle(e).backgroundColor));
    const graphical=await page.locator("#object-result").innerText();
    await page.locator('#object-form button[type="submit"]').click();assert.equal(await page.locator("#object-result").innerText(),graphical);
    await page.screenshot({path:out+"/"+c.name+"-translation.png",fullPage:true});
@@ -94,15 +114,28 @@ try{
    await page.screenshot({path:out+"/"+c.name+"-rotation.png",fullPage:true});
    await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
    assert.ok(await page.locator("#spell-palette").isHidden());assert.ok(await page.locator("#spell-pick-indicator").isHidden());
-   const cheese=await openLevel(page,3);
+   let cheese;
+   if(c.name==="desktop"){
+    // End-to-end direct graphical cast, real traversal, results and next puzzle.
+    await canvas(page).focus();await page.keyboard.down("ArrowRight");
+    try{await page.locator("#results-view").waitFor({state:"visible",timeout:15000});}finally{await page.keyboard.up("ArrowRight");}
+    assert.equal(await page.locator("#results-stars").getAttribute("aria-label"),"3 out of 3 stars");
+    assert.match(await page.locator("#results-history").innerText(),/90° anticlockwise/);
+    await page.screenshot({path:out+"/desktop-graphical-results.png",fullPage:true});
+    await page.locator("#results-next").click();await canvas(page).waitFor();cheese=LEVELS[2];
+    assert.equal(await page.locator("#room-heading").innerText(),cheese.title);assert.equal(await moves(page).innerText(),"Moves: 0");
+   }else cheese=await openLevel(page,3);
    await worldClick(page,c,cheese,{x:23.5,y:4});await page.locator("#palette-enlarge").click();
    assert.ok(await page.locator("#spell-scale-buttons").isVisible());await geometry(page,c);
    await page.locator("#spell-factor-half").click();assert.equal(await field(page,"factor").inputValue(),"1/2");
    await arm(page);await worldClick(page,c,cheese,{x:25,y:3});await checkValues(page,{cx:25,cy:3});
    assert.equal(await moves(page).innerText(),"Moves: 0");
+   assert.match(await page.locator("#spell-summary").innerText(),/Scale factor 1\/2 about \(25, 3\)/);
    const half=await page.locator("#object-result").innerText();
    await field(page,"factor").fill("0.5");await page.locator('#object-form button[type="submit"]').click();assert.equal(await page.locator("#object-result").innerText(),half);
    await field(page,"factor").fill("4");await page.locator('#object-form button[type="submit"]').click();assert.ok(await apply(page).isDisabled());
+   assert.equal(await page.locator("#spell-preview-state").innerText(),"Revise parameters");
+   assert.equal(await guide.getAttribute("data-step"),"Revise");
    await page.locator("#spell-factor-three").click();assert.equal(await field(page,"factor").inputValue(),"3");assert.ok(await apply(page).isEnabled());
    await arm(page);await page.keyboard.press("Escape");assert.ok(await apply(page).isEnabled());assert.equal(await field(page,"factor").inputValue(),"3");
    await page.screenshot({path:out+"/"+c.name+"-enlargement.png",fullPage:true});
@@ -117,6 +150,7 @@ try{
    await page.locator("#spell-mirror-x").click();assert.ok(await page.locator("#spell-palette").isHidden());
    await worldClick(page,c,barrel,{x:15,y:6});assert.equal(await field(page,"line").inputValue(),"x = 15");assert.ok(await apply(page).isEnabled());
    await page.locator("#spell-mirror-y").click();await page.keyboard.press("Escape");assert.equal(await field(page,"line").inputValue(),"x = 15");assert.ok(await apply(page).isEnabled());
+   assert.match(await page.locator("#spell-summary").innerText(),/Mirror line: x = 15/);
    const reflection=await page.locator("#object-result").innerText();await page.locator('#object-form button[type="submit"]').click();assert.equal(await page.locator("#object-result").innerText(),reflection);
    await page.screenshot({path:out+"/"+c.name+"-reflection.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
    if(c.name==="desktop"||c.name==="portrait"){
@@ -131,7 +165,7 @@ try{
     await page.screenshot({path:out+"/"+c.name+"-linked-mirror.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 2");
    }
    assert.deepEqual(errors,[]);
-   report.push({name:c.name,width:c.width,height:c.height,zoom:c.zoom??1,translation:true,rotation:true,reflection:true,enlargement:true,typedEquivalence:true,snap:true,cancel:true,invalidHinge:true,scaleLimit:true,mirrorTypes:4,linkedMirror:c.name==="desktop"||c.name==="portrait",closeUp:c.name==="desktop"});
+   report.push({name:c.name,width:c.width,height:c.height,zoom:c.zoom??1,translation:true,rotation:true,reflection:true,enlargement:true,typedEquivalence:true,snap:true,cancel:true,invalidHinge:true,scaleLimit:true,mirrorTypes:4,tutorialRail:true,requestSummary:true,distinctActions:true,graphicalCompletion:c.name==="desktop",linkedMirror:c.name==="desktop"||c.name==="portrait",closeUp:c.name==="desktop"});
   }catch(error){await page.screenshot({path:out+"/"+c.name+"-failure.png",fullPage:true}).catch(()=>{});throw error;}
   finally{await page.close();}
  }

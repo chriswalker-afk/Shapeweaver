@@ -105,3 +105,6 @@ PR44 adds `node tools/direct-object-qa.mjs` after a production build. It checks 
 
 ### Graphical spell parameters
 PR45 adds `node tools/graphical-spell-qa.mjs` after a production build. Six layouts exercise all four spells through actual click/tap destination, centre and mirror-line picking, exact values, snapping, cancellation, close-up mapping, permitted angle/direction buttons, invalid hinge, scale range, fractional factors, diagonal equations and the same free preview as typed input. Desktop and portrait runs additionally move a linked mirror rail and verify the updated exact equation. It publishes `shapeweaver-graphical-spell-review`; all previous workflow gates remain required.
+
+### Final gameplay acceptance (PR47)
+The existing six-layout graphical acceptance now checks the tutorial rail, progressive hints, exact preview summary, differentiated cast actions and one complete graphical rotation-to-results-to-next-level journey. The direct-object suite checks palette avoidance of the apprentice and portal. See [gameplay UX and physical-device checklist](docs/gameplay-ux.md#final-acceptance-checklist).

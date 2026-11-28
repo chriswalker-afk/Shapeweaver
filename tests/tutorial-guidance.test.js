@@ -79,3 +79,22 @@ test("context follows interaction and recovery without gating actions",()=>{
  assert.match(contextualGuide(room,{...p,blockedRespawn:true},null,{canUndo:true}).text,/Undo or Reset/);
  assert.equal(contextualGuide(room,{...p,completed:true},null,{moves:2}).step,"Complete");
 });
+
+test("direct-action tutorial prompts cover all four spells without revealing the solution or changing state",()=>{
+ for(const [room,solution,,answer] of cases){
+  const p=player(room),snapshot=JSON.stringify(room),initial=contextualGuide(room,p,null);
+  assert.match(initial.text,/Click or tap a glowing object/);
+  assert.match(initial.text,/gamepad/);
+  const selected={active:true,selected:solution.objectId};
+  assert.match(contextualGuide(room,p,selected).text,/coloured spell symbols/);
+  const typed={...selected,type:room.tutorial.spell};
+  const draft=contextualGuide(room,p,typed);
+  assert.match(draft.text,/grid|centre/);assert.match(draft.text,/Preview is free/);
+  const armed=contextualGuide(room,p,{...typed,parameterPicking:true,preview:{ok:true}});
+  assert.equal(armed.step,"Choose on grid");assert.match(armed.text,/Escape cancels.*no moves/);
+  assert.doesNotMatch(armed.text,answer);assert.doesNotMatch(draft.text,answer);
+  assert.match(contextualGuide(room,p,{...typed,preview:{ok:true}}).text,/ghost image.*Apply/);
+  assert.match(contextualGuide(room,p,{...typed,preview:{ok:false}}).text,/no moves/);
+  assert.equal(JSON.stringify(room),snapshot);
+ }
+});

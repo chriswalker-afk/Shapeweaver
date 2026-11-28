@@ -204,7 +204,10 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   on($("object-close"),"click",()=>onToggle(false));on($("spell-palette-close"),"click",()=>onToggle(false));
   for(const [s,b] of paletteButtons)on(b,"click",event=>{
     if(!b.disabled&&selectType(s.id)){
-      if(event.detail===0)fields.querySelectorAll("input, select")[0]?.focus?.({preventScroll:true});
+      if(event.detail===0){
+        const first=type==="rotate"&&!listOpen?angleButtons[0][1]:fields.querySelectorAll("input, select")[0];
+        first?.focus?.({preventScroll:true});
+      }
       else actions.focusWorld?.();
     }
   });

@@ -219,7 +219,7 @@ try{
     await page.locator("#object-select").selectOption(id);assert.ok(await page.locator("#palette-"+type).isEnabled());await page.locator("#palette-"+type).click();
     await enterSpellParameters(page,type,fields);
     assert.equal(await page.locator("#object-apply").isEnabled(),true,name+" legal preview "+id);
-    if(["archive-ladder","chain-comb","wandering-socket","mirror-socket","selector-weight","star-mirror","star-deck","orbit-socket","lost-crystal","machine-fork"].includes(id))await showSpellDetails(page);
+    if(["archive-ladder","chain-comb","wandering-socket","mirror-socket","selector-weight","star-mirror","star-deck","orbit-socket","lost-crystal","machine-fork","socket-beam","wandering-beam","mirror-beam","orbit-walkway","brass-key"].includes(id))await showSpellDetails(page);
      if(id==="garden-barrel")assert.match(await page.locator("#object-result").innerText(),/gate will open/);
     if(id==="sluice-barrel")assert.match(await page.locator("#object-result").innerText(),/Plate 1 will be held.*1\/2 linked plates will be held/);
     if(id==="sluice-crate")assert.match(await page.locator("#object-result").innerText(),/Plate 2 will be held.*2\/2 linked plates will be held.*gate will open/);

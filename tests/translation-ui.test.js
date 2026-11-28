@@ -12,7 +12,7 @@ function node(tag="div"){
   fire(k,event={}){listeners.get(k)?.({preventDefault(){},...event})},focus(){this.focused=true}};
 }
 function fixture(reduce,withApp=false,modal=false){
- const ids="room-canvas room-stage room-status quick-camera focus-toggle motion-toggle sound-toggle object-locate object-image room-tools-toggle room-secondary-tools climb-controls coordinate-close play-status room-heading room-chapter movement-controls spell-palette spell-palette-name spell-palette-close spell-graphical-tools spell-pick spell-pick-label spell-pick-help spell-snap spell-pick-indicator spell-details-title spell-rotation-buttons spell-mirror-buttons spell-mirror-x spell-mirror-y spell-mirror-positive spell-mirror-negative spell-linked-mirror spell-scale-buttons spell-scale-range spell-factor-half spell-factor-three-halves spell-factor-two spell-factor-three spell-angle-90 spell-angle-180 spell-angle-270 spell-direction-clockwise spell-direction-anticlockwise palette-translate palette-reflect palette-rotate palette-enlarge camera-overview camera-inspect camera-left camera-right camera-up camera-down camera-zoom-in camera-zoom-out grid-toggle axes-toggle pick-toggle coordinate-panel coordinate-snap coordinate-x coordinate-y coordinate-form coordinate-result coordinate-clear object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note object-preview spell-preview-state spell-summary tutorial-tools tutorial-guide tutorial-hint tutorial-guidance-toggle tutorial-hint-panel tutorial-hint-title tutorial-hint-text tutorial-hint-previous tutorial-hint-next tutorial-hint-close tutorial-moves reset-practice undo-cast return-safety recovery-count world app-status title-view spellbook-view title-art room-view spell-name spell-description spell-example spell-image spell-detail translation-vector open-spellbook close-spellbook spellbook-heading open-room open-continue open-home continue-detail continue-note home-progress-text home-stars-text home-progress-bar close-room results-view results-heading results-level results-stars results-message results-stats results-thresholds results-best results-history results-empty results-replay results-next results-title".split(" ");
+ const ids="room-canvas room-stage room-status quick-camera focus-toggle motion-toggle sound-toggle object-locate object-image room-tools-toggle room-secondary-tools climb-controls coordinate-close play-status room-heading room-chapter movement-controls spell-palette spell-palette-name spell-palette-close spell-drag spell-back spell-minimize spell-current-icon spell-card-content spell-palette-options spell-palette-note spell-object-list spell-step-heading spell-step-title spell-step-count spell-step-values spell-pick-controls spell-angle-group spell-direction-group spell-action-bar spell-extra spell-reposition spell-graphical-tools spell-pick spell-pick-label spell-pick-help spell-snap spell-pick-indicator spell-details-title spell-rotation-buttons spell-mirror-buttons spell-mirror-x spell-mirror-y spell-mirror-positive spell-mirror-negative spell-linked-mirror spell-scale-buttons spell-scale-range spell-factor-half spell-factor-three-halves spell-factor-two spell-factor-three spell-angle-90 spell-angle-180 spell-angle-270 spell-direction-clockwise spell-direction-anticlockwise palette-translate palette-reflect palette-rotate palette-enlarge camera-overview camera-inspect camera-left camera-right camera-up camera-down camera-zoom-in camera-zoom-out grid-toggle axes-toggle pick-toggle coordinate-panel coordinate-snap coordinate-x coordinate-y coordinate-form coordinate-result coordinate-clear object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note object-preview spell-preview-state spell-summary tutorial-tools tutorial-guide tutorial-hint tutorial-guidance-toggle tutorial-hint-panel tutorial-hint-title tutorial-hint-text tutorial-hint-previous tutorial-hint-next tutorial-hint-close tutorial-moves reset-practice undo-cast return-safety recovery-count world app-status title-view spellbook-view title-art room-view spell-name spell-description spell-example spell-image spell-detail translation-vector open-spellbook close-spellbook spellbook-heading open-room open-continue open-home continue-detail continue-note home-progress-text home-stars-text home-progress-bar close-room results-view results-heading results-level results-stars results-message results-stats results-thresholds results-best results-history results-empty results-replay results-next results-title".split(" ");
  const els=Object.fromEntries(ids.map(id=>[id,node()])),rect={left:0,top:0,width:1000,height:500};
  // Fake DOM omits palette layout measurement; real browser tests check positions.
  els["spell-palette"].offsetWidth=350;els["spell-palette"].offsetHeight=130;
@@ -35,6 +35,7 @@ function fixture(reduce,withApp=false,modal=false){
  const controller=app?.room??mountRoomPreview(document,view);
  return {els,view,controller,frame,app,saved};
 }
+function previewFields(c,els){return c.inspector.showPreview(Object.fromEntries(els["object-fields"].querySelectorAll().map(e=>[e.name,e.value])));}
 test("first tutorial selection, actual Apply, animation locks, reset, and separate practice",()=>{
  for(const reduce of [false,true]){
   const {els,view,controller:c,frame}=fixture(reduce),click=id=>els[id].fire("click");
@@ -46,12 +47,12 @@ test("first tutorial selection, actual Apply, animation locks, reset, and separa
   assert.equal(c.inspector.getState().selected,"brook-beam");
   els["object-spell"].value="translate";els["object-spell"].fire("change");
   const fields=els["object-fields"].querySelectorAll(),dx=fields.find(x=>x.name==="dx"),dy=fields.find(x=>x.name==="dy");
-  dx.value="12";dy.value="1";els["object-form"].fire("submit");assert.equal(els["object-apply"].disabled,true);
+  dx.value="12";dy.value="1";previewFields(c,els);assert.equal(els["object-apply"].disabled,true);
   click("object-apply");assert.equal(c.getRecords().length,0);
-  dy.value="0";els["object-form"].fire("submit");assert.equal(els["object-apply"].disabled,false);
+  dy.value="0";previewFields(c,els);assert.equal(els["object-apply"].disabled,false);
   dx.value="13";click("object-apply");assert.equal(c.getRecords().length,0);assert.equal(c.inspector.getState().preview.request.dx,13);
   dx.value="12";els["object-fields"].fire("input");assert.equal(els["object-apply"].disabled,true);
-  els["object-form"].fire("submit");click("object-apply");
+  previewFields(c,els);click("object-apply");
   assert.equal(c.getRecords().length,1);assert.equal(c.room.objects[0].vertices[0][0],15);assert.equal(els["object-panel"].hidden,true);
   assert.equal(els["object-toggle"].disabled,!reduce);
   if(!reduce){assert.equal(c.setObjectMode(true),false);assert.equal(c.setPicking(true),false);}
@@ -77,14 +78,14 @@ test("second tutorial validates angle, direction and exact centre; applies, anim
   els["object-spell"].value="rotate";els["object-spell"].fire("change");
   const fields=Object.fromEntries(els["object-fields"].querySelectorAll().map(x=>[x.name,x]));
   fields.angle.value="90";fields.direction.value="anticlockwise";fields.cx.value="14";fields.cy.value="7";
-  els["object-form"].fire("submit");assert.equal(c.inspector.getState().preview.code,"hinge");assert.equal(els["object-apply"].disabled,true);
-  fields.cy.value="8";fields.direction.value="clockwise";els["object-form"].fire("submit");
+  previewFields(c,els);assert.equal(c.inspector.getState().preview.code,"hinge");assert.equal(els["object-apply"].disabled,true);
+  fields.cy.value="8";fields.direction.value="clockwise";previewFields(c,els);
   assert.equal(c.inspector.getState().preview.code,"path-solid");assert.equal(els["object-apply"].disabled,true);
   click("object-apply");assert.equal(c.getRecords().length,0);
-  fields.direction.value="anticlockwise";els["object-form"].fire("submit");assert.equal(els["object-apply"].disabled,false);
+  fields.direction.value="anticlockwise";previewFields(c,els);assert.equal(els["object-apply"].disabled,false);
   assert.equal(els["object-apply"].textContent,"Apply rotation");
   fields.angle.value="270";click("object-apply");assert.equal(c.getRecords().length,0);assert.equal(els["object-apply"].disabled,true);
-  fields.angle.value="90";els["object-form"].fire("submit");click("object-apply");
+  fields.angle.value="90";previewFields(c,els);click("object-apply");
   assert.equal(c.getRecords().length,1);assert.deepEqual(c.getRecords()[0],{objectId:"stubborn-gate",type:"rotate",angle:90,direction:"anticlockwise",centre:[14,8]});
   assert.deepEqual(c.room.objects[0].vertices[0],[19,8]);assert.equal(els["object-panel"].hidden,true);
   assert.equal(els["object-toggle"].disabled,!reduce);
@@ -114,14 +115,14 @@ test("third tutorial requires explicit positive factor and centre, previews, app
   els["object-spell"].value="enlarge";els["object-spell"].fire("change");
   const fields=Object.fromEntries(els["object-fields"].querySelectorAll().map(x=>[x.name,x]));
   fields.factor.value="3";fields.cx.value="25";fields.cy.value="";
-  els["object-form"].fire("submit");assert.equal(c.inspector.getState().preview.code,"parameters");assert.equal(els["object-apply"].disabled,true);
-  fields.cy.value="3";fields.factor.value="4";els["object-form"].fire("submit");
+  previewFields(c,els);assert.equal(c.inspector.getState().preview.code,"parameters");assert.equal(els["object-apply"].disabled,true);
+  fields.cy.value="3";fields.factor.value="4";previewFields(c,els);
   assert.equal(c.inspector.getState().preview.code,"scale-limit");assert.equal(els["object-apply"].disabled,true);
-  fields.factor.value="3";els["object-form"].fire("submit");assert.equal(els["object-apply"].disabled,false);
+  fields.factor.value="3";previewFields(c,els);assert.equal(els["object-apply"].disabled,false);
   assert.equal(els["object-apply"].textContent,"Apply enlargement");
   fields.factor.value="2";click("object-apply");assert.equal(c.getRecords().length,0);assert.equal(c.inspector.getState().preview.request.factor,2);
   fields.factor.value="3";els["object-fields"].fire("input");assert.equal(els["object-apply"].disabled,true);
-  els["object-form"].fire("submit");click("object-apply");
+  previewFields(c,els);click("object-apply");
   assert.deepEqual(c.getRecords(),[{objectId:"cheesy-wedge",type:"enlarge",factor:3,centre:[25,3]}]);
   assert.deepEqual(c.room.objects[0].vertices,[[7,3],[25,3],[25,12]]);
   assert.equal(els["object-toggle"].disabled,!reduce);
@@ -149,16 +150,16 @@ test("fourth tutorial validates mirror equation, commits a magical transfer and 
   assert.equal(c.inspector.getState().selected,"missing-barrel");assert.equal(c.inspector.selectType("translate"),false);
   els["object-spell"].value="reflect";els["object-spell"].fire("change");
   const field=els["object-fields"].querySelectorAll().find(x=>x.name==="line");
-  field.value="x=2x";els["object-form"].fire("submit");assert.equal(c.inspector.getState().preview.code,"parameters");
+  field.value="x=2x";previewFields(c,els);assert.equal(c.inspector.getState().preview.code,"parameters");
   assert.equal(els["object-apply"].disabled,true);
-  field.value="x=6";els["object-form"].fire("submit");assert.equal(c.inspector.getState().preview.code,"solid-overlap");
+  field.value="x=6";previewFields(c,els);assert.equal(c.inspector.getState().preview.code,"solid-overlap");
   assert.equal(els["object-apply"].disabled,true);
-  field.value="x = 15";els["object-form"].fire("submit");assert.equal(els["object-apply"].disabled,false);
+  field.value="x = 15";previewFields(c,els);assert.equal(els["object-apply"].disabled,false);
   assert.equal(els["object-apply"].textContent,"Apply reflection");
   field.value="x=14.5";click("object-apply");assert.equal(c.getRecords().length,0);
   assert.equal(c.inspector.getState().preview.request.line.value,14.5);
   field.value="x=15";els["object-fields"].fire("input");assert.equal(els["object-apply"].disabled,true);
-  els["object-form"].fire("submit");click("object-apply");
+  previewFields(c,els);click("object-apply");
   assert.deepEqual(c.getRecords(),[{objectId:"missing-barrel",type:"reflect",line:"x = 15"}]);
   assert.deepEqual(c.room.objects[0].vertices,[[27,5.5],[24,5.5],[24,3],[27,3]]);
   assert.deepEqual(c.room.objects[0].vertexIds,["D","C","B","A"]);
@@ -188,7 +189,7 @@ function cast(f,id,type,raw){
  assert.equal(c.inspector.selectObject(id),true);
  assert.equal(c.inspector.selectType(type),true);
  for(const field of els["object-fields"].querySelectorAll())field.value=String(raw[field.name]??"");
- els["object-form"].fire("submit");
+ previewFields(c,els);
  const preview=c.inspector.getState().preview;
  if(preview.ok)els["object-apply"].fire("click");
  return preview;
@@ -742,134 +743,90 @@ test("world click directly selects an enchanted object, four spells reflect perm
  c.destroy();
 });
 
-test("graphical translation writes the canonical vector, previews freely, cancels safely and commits only on Apply",()=>{
- const f=fixture(true),{controller:c,els,view,frame}=f,click=id=>els[id].fire("click");
+
+function stagedFixture(level,point,spell){
+ const f=fixture(true),{controller:c,els}=f,click=id=>els[id].fire("click");
  const world=(x,y,event="click")=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire(event,{clientX:p.x,clientY:p.y,pointerType:"mouse"});};
  const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
- c.setLevel("level1");c.setActive(true);world(6,3.25);click("palette-translate");
- assert.equal(els["spell-graphical-tools"].hidden,false);assert.equal(els["spell-pick-label"].textContent,"Choose A′ destination");
- assert.equal(els["spell-rotation-buttons"].hidden,true);
+ const submit=()=>els["object-form"].fire("submit"),back=()=>click("spell-back"),step=()=>c.inspector.getState().step;
+ c.setLevel(level);c.setActive(true);world(...point);click("palette-"+spell);
+ return {...f,c,click,world,field,submit,back,step};
+}
+test("translation shows only vector entry, picks exact signed values, and never casts until review Apply",()=>{
+ const {c,els,frame,click,world,field,submit,back,step}=stagedFixture("level1",[6,3.25],"translate");
+ assert.equal(step(),"vector");assert.equal(els["spell-pick-label"].textContent,"Choose A′ destination");
+ assert.equal(els["spell-palette-options"].hidden,true);assert.equal(els["spell-rotation-buttons"].hidden,true);
+ assert.equal(els["spell-scale-buttons"].hidden,true);assert.equal(els["spell-mirror-buttons"].hidden,true);
+ assert.equal(els["object-apply"].hidden,true);submit();assert.equal(step(),"vector");assert.equal(els["object-result"].dataset.state,"invalid");
  click("grid-toggle");assert.equal(c.getCoordinateState().grid,false);
- click("spell-pick");assert.equal(c.inspector.getState().parameterPicking,true);
- assert.equal(els["spell-palette"].hidden,true);assert.equal(els["spell-pick-indicator"].hidden,false);
+ click("spell-pick");assert.equal(c.inspector.getState().parameterPicking,true);assert.equal(els["spell-palette"].hidden,false);
+ assert.equal(els["object-fields"].hidden,true);assert.equal(els["spell-pick-indicator"].hidden,false);
  els["spell-snap"].value="0.5";els["spell-snap"].fire("change");
- world(8.43,4.23,"pointermove");frame(2);
- assert.deepEqual(c.inspector.getState().parameterTarget.raw,{dx:5.5,dy:1});
- assert.equal(c.getRecords().length,0);assert.equal(field("dx").value,"");
+ world(8.43,4.23,"pointermove");frame(2);assert.deepEqual(c.inspector.getState().parameterTarget.raw,{dx:5.5,dy:1});
+ submit();assert.equal(c.inspector.getState().parameterPicking,true);
  world(20,20);assert.equal(c.inspector.getState().parameterPicking,true);
- world(8.43,4.23);assert.equal(field("dx").value,"5.5");assert.equal(field("dy").value,"1");
- assert.deepEqual(c.inspector.getState().preview.request,{type:"translate",dx:5.5,dy:1});assert.equal(c.getRecords().length,0);
- assert.equal(c.getCoordinateState().grid,false,"temporary picking grid must not change preference");
- click("spell-pick");assert.equal(els["object-apply"].disabled,true);
- // Unit fixture dispatches keydown through its document listener.
- c.inspector.setParameterPicking(false);
- assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(field("dx").value,"5.5");assert.equal(els["spell-palette"].hidden,false);
- click("spell-pick");world(15,3);
- assert.equal(field("dx").value,"12");assert.equal(field("dy").value,"0");assert.ok(c.inspector.getState().preview.ok);
- const picked=c.inspector.getState().preview;
- els["object-form"].fire("submit");assert.deepEqual(c.inspector.getState().preview,picked);
- click("spell-pick");field("dx").value="11";els["object-fields"].fire("input");
- assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(c.inspector.getState().preview,null);assert.equal(els["object-apply"].disabled,true);
- click("spell-pick");world(15,3);click("object-apply");
- assert.equal(c.getRecords().length,1);assert.equal(c.room.objects[0].vertices[0][0],15);
- assert.equal(els["spell-graphical-tools"].hidden,true);assert.equal(els["spell-pick-indicator"].hidden,true);
- c.destroy();
+ world(8.43,4.23);assert.equal(step(),"review");assert.equal(field("dx").value,"5.5");assert.equal(field("dy").value,"1");
+ assert.deepEqual(c.inspector.getState().preview.request,{type:"translate",dx:5.5,dy:1});
+ assert.equal(c.getCoordinateState().grid,false);assert.equal(c.getRecords().length,0);
+ back();assert.equal(step(),"vector");assert.equal(c.inspector.getState().preview,null);assert.equal(field("dx").value,"5.5");
+ click("spell-pick");click("spell-minimize");assert.equal(c.inspector.getState().minimized,true);assert.equal(c.inspector.getState().parameterPicking,true);
+ click("spell-minimize");c.inspector.setParameterPicking(false);assert.equal(step(),"vector");assert.equal(field("dx").value,"5.5");
+ click("spell-pick");world(15,3);const picked=c.inspector.getState().preview;assert.ok(picked.ok);assert.equal(step(),"review");
+ back();submit();assert.deepEqual(c.inspector.getState().preview,picked);
+ back();click("spell-pick");field("dx").value="11";els["object-fields"].fire("input");assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(c.inspector.getState().preview,null);assert.equal(els["object-apply"].disabled,true);
+ click("spell-pick");world(15,3);click("object-apply");assert.equal(c.getRecords().length,1);assert.equal(c.room.objects[0].vertices[0][0],15);assert.equal(els["spell-palette"].hidden,true);c.destroy();
 });
-test("graphical rotation centre and exact angle/direction choices share the validator; invalid hinge and cancellation use no moves",()=>{
- const f=fixture(true),{controller:c,els}=f,click=id=>els[id].fire("click");
- const world=(x,y)=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});};
- const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
- c.setLevel("level2");c.setActive(true);world(14.25,5);click("palette-rotate");
- assert.equal(els["spell-rotation-buttons"].hidden,false);
- click("spell-pick");world(14,8);assert.equal(field("cx").value,"14");assert.equal(field("cy").value,"8");
- assert.equal(c.inspector.getState().preview,null);
- click("spell-angle-180");click("spell-direction-clockwise");
- assert.equal(field("angle").value,"180");assert.equal(field("direction").value,"clockwise");
- assert.equal(els["spell-angle-180"].attributes["aria-pressed"],"true");
- click("spell-angle-90");click("spell-direction-anticlockwise");assert.ok(c.inspector.getState().preview.ok);
+test("rotation proceeds centre then angle then direction, with backward revision and hinge validation",()=>{
+ const {c,els,click,world,field,submit,back,step}=stagedFixture("level2",[14.25,5],"rotate");
+ assert.equal(step(),"centre");assert.equal(els["spell-rotation-buttons"].hidden,true);
+ click("spell-angle-90");assert.equal(field("angle").value,""); // out-of-step activation cannot advance
+ click("spell-pick");world(12,7);assert.equal(step(),"angle");assert.equal(field("cx").value,"12");assert.equal(els["spell-direction-group"].hidden,true);
+ click("spell-angle-90");assert.equal(step(),"direction");assert.equal(els["spell-angle-group"].hidden,true);
+ click("spell-direction-anticlockwise");assert.equal(step(),"review");assert.equal(c.inspector.getState().preview.code,"hinge");assert.equal(els["object-apply"].disabled,true);
+ back();back();back();assert.equal(step(),"centre");assert.equal(field("angle").value,"90");assert.equal(field("direction").value,"anticlockwise");
+ click("spell-pick");world(14,8);assert.equal(step(),"angle");click("spell-angle-180");assert.equal(step(),"direction");assert.match(els["spell-step-values"].textContent,/either direction/);click("spell-direction-clockwise");
+ back();back();click("spell-angle-90");click("spell-direction-anticlockwise");assert.ok(c.inspector.getState().preview.ok);
  const picked=c.inspector.getState().preview;assert.deepEqual(picked.request,{type:"rotate",angle:90,direction:"anticlockwise",centre:[14,8]});
- els["object-form"].fire("submit");assert.deepEqual(c.inspector.getState().preview,picked);
- click("spell-pick");world(12,7);assert.equal(c.inspector.getState().preview.code,"hinge");assert.equal(els["object-apply"].disabled,true);
- assert.equal(c.getRecords().length,0);
- click("spell-pick");world(14,8);assert.ok(c.inspector.getState().preview.ok);
- click("object-apply");assert.equal(c.getRecords().length,1);assert.deepEqual(c.room.objects[0].vertices[0],[19,8]);
- c.setLevel("level2");c.setActive(true);world(14.25,5);click("palette-rotate");click("spell-pick");click("object-close");
- assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(els["spell-pick-indicator"].hidden,true);
- c.destroy();
+ back();back();back();submit();click("spell-angle-90");click("spell-direction-anticlockwise");assert.deepEqual(c.inspector.getState().preview,picked);
+ assert.equal(c.getRecords().length,0);click("object-apply");assert.equal(c.getRecords().length,1);assert.deepEqual(c.room.objects[0].vertices[0],[19,8]);c.destroy();
 });
-
-test("reflection graphical controls write vertical, horizontal and exact diagonal equations; cancelled selection keeps the original preview",()=>{
- const f=fixture(true),{controller:c,els,frame}=f,click=id=>els[id].fire("click");
- const world=(x,y,event="click")=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire(event,{clientX:p.x,clientY:p.y,pointerType:"mouse"});};
- const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
- c.setLevel("level4");c.setActive(true);world(4.5,4);click("palette-reflect");
- assert.equal(els["spell-mirror-buttons"].hidden,false);assert.equal(els["spell-linked-mirror"].hidden,true);
- assert.equal(els["spell-scale-buttons"].hidden,true);
- click("spell-mirror-y");assert.equal(c.inspector.getState().parameterPicking,true);
+test("reflection supports all four equations, separate axis positioning, diagonal shortcuts and back/cancel",()=>{
+ const {c,els,click,world,field,frame,submit,back,step}=stagedFixture("level4",[4.5,4],"reflect");
+ assert.equal(step(),"mirror");assert.equal(els["spell-mirror-buttons"].hidden,false);assert.equal(els["spell-pick-controls"].hidden,true);
+ click("spell-mirror-y");assert.equal(step(),"line");assert.equal(c.inspector.getState().parameterPicking,true);
  world(9,1);assert.equal(field("line").value,"y = 1");assert.equal(c.inspector.getState().preview.ok,false);
- click("spell-mirror-positive");assert.equal(field("line").value,"y=x");
- click("spell-mirror-negative");assert.equal(field("line").value,"y=-x");assert.equal(c.getRecords().length,0);
- click("spell-mirror-x");world(14.8,6,"pointermove");frame(2);
- assert.deepEqual(c.inspector.getState().parameterTarget.raw,{line:"x = 15"});
- world(15,6);assert.equal(field("line").value,"x = 15");assert.ok(c.inspector.getState().preview.ok);
- const before=c.inspector.getState().preview;
- click("spell-mirror-y");assert.equal(els["object-apply"].disabled,true);
- c.inspector.setParameterPicking(false);assert.deepEqual(c.inspector.getState().preview,before);assert.equal(field("line").value,"x = 15");
- assert.equal(els["spell-mirror-x"].attributes["aria-pressed"],"true");
- els["object-form"].fire("submit");assert.deepEqual(c.inspector.getState().preview,before);
- click("object-apply");assert.equal(c.getRecords().length,1);assert.equal(c.room.objects[0].vertices.some(p=>p[0]===27),true);
- c.destroy();
+ back();back();assert.equal(step(),"mirror");
+ click("spell-mirror-positive");assert.equal(step(),"review");assert.equal(field("line").value,"y=x");back();assert.equal(step(),"mirror");
+ click("spell-mirror-negative");assert.equal(field("line").value,"y=-x");back();
+ click("spell-mirror-x");world(14.8,6,"pointermove");frame(2);assert.deepEqual(c.inspector.getState().parameterTarget.raw,{line:"x = 15"});
+ world(15,6);assert.ok(c.inspector.getState().preview.ok);const before=c.inspector.getState().preview;
+ back();assert.equal(step(),"line");click("spell-pick");c.inspector.setParameterPicking(false);assert.equal(field("line").value,"x = 15");assert.equal(c.inspector.getState().preview,null);assert.equal(els["object-apply"].disabled,true);submit();assert.deepEqual(c.inspector.getState().preview,before);
+ click("object-apply");assert.equal(c.getRecords().length,1);assert.ok(c.room.objects[0].vertices.some(p=>p[0]===27));c.destroy();
 });
-test("enlargement uses the exact same factor field and validator for presets, graphical centres and typed fractions",()=>{
- const f=fixture(true),{controller:c,els}=f,click=id=>els[id].fire("click");
- const world=(x,y)=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});};
- const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
- c.setLevel("level3");c.setActive(true);world(23.5,4);click("palette-enlarge");
- assert.equal(els["spell-scale-buttons"].hidden,false);assert.match(els["spell-scale-range"].textContent,/0\.5–3/);
- click("spell-factor-half");assert.equal(field("factor").value,"1/2");assert.equal(c.inspector.getState().preview,null);
- click("spell-pick");world(25,3);assert.deepEqual(c.inspector.getState().preview.request,{type:"enlarge",factor:.5,centre:[25,3]});
- const half=c.inspector.getState().preview;
- field("factor").value="0.5";els["object-fields"].fire("input");els["object-form"].fire("submit");
- assert.deepEqual(c.inspector.getState().preview,half);
- field("factor").value="4";els["object-fields"].fire("input");els["object-form"].fire("submit");
- assert.equal(c.inspector.getState().preview.code,"scale-limit");assert.equal(els["object-apply"].disabled,true);
- click("spell-factor-three");assert.ok(c.inspector.getState().preview.ok);assert.equal(els["spell-factor-three"].attributes["aria-pressed"],"true");
- assert.equal(c.getRecords().length,0);
- click("spell-pick");c.inspector.setParameterPicking(false);assert.equal(field("factor").value,"3");
- click("object-apply");assert.equal(c.getRecords().length,1);assert.ok(c.room.objects[0].vertices.some(p=>p[0]===25&&p[1]===12));
- c.destroy();
+test("enlargement asks centre first, then range-aware exact factor, and preserves typed fractions",()=>{
+ const {c,els,click,world,field,submit,back,step}=stagedFixture("level3",[23.5,4],"enlarge");
+ assert.equal(step(),"centre");assert.equal(els["spell-scale-buttons"].hidden,true);click("spell-factor-three");assert.equal(field("factor").value,"");
+ click("spell-pick");world(25,3);assert.equal(step(),"factor");assert.equal(els["spell-scale-buttons"].hidden,false);assert.match(els["spell-scale-range"].textContent,/0\.5–3/);
+ click("spell-factor-half");assert.equal(field("factor").value,"1/2");assert.deepEqual(c.inspector.getState().preview.request,{type:"enlarge",factor:.5,centre:[25,3]});assert.match(els["spell-summary"].textContent,/Scale factor 1\/2/);
+ const half=c.inspector.getState().preview;back();field("factor").value="0.5";submit();assert.deepEqual(c.inspector.getState().preview,half);
+ back();field("factor").value="4";submit();assert.equal(c.inspector.getState().preview.code,"scale-limit");assert.equal(els["object-apply"].disabled,true);
+ back();field("factor").value="2/3";submit();assert.match(els["spell-summary"].textContent,/Scale factor 2\/3 about \(25, 3\)/);
+ back();back();assert.equal(step(),"centre");assert.equal(field("factor").value,"2/3");click("spell-pick");c.inspector.setParameterPicking(false);assert.equal(field("cx").value,"25");submit();assert.equal(step(),"factor");click("spell-factor-three");assert.ok(c.inspector.getState().preview.ok);assert.equal(c.getRecords().length,0);click("object-apply");assert.equal(c.getRecords().length,1);assert.ok(c.room.objects[0].vertices.some(p=>p[0]===25&&p[1]===12));c.destroy();
 });
-test("linked mirror shortcut reads the current rail after translation and rejects incompatible typed lines",()=>{
- const f=fixture(true),{controller:c,els}=f,click=id=>els[id].fire("click");
- const world=(x,y)=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});};
- const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
- c.setLevel("level31");c.setActive(true);world(10,17.35);click("palette-translate");
- field("dx").value="9";field("dy").value="0";els["object-form"].fire("submit");assert.ok(c.inspector.getState().preview.ok);click("object-apply");
- world(8,4.5);click("palette-reflect");
- assert.equal(els["spell-linked-mirror"].hidden,false);assert.match(els["spell-linked-mirror"].textContent,/x = 19/);
- for(const id of ["spell-mirror-y","spell-mirror-positive","spell-mirror-negative"])assert.equal(els[id].disabled,true);
- field("line").value="x = 18";els["object-form"].fire("submit");assert.equal(c.inspector.getState().preview.code,"mirror-line");
- click("spell-linked-mirror");assert.equal(field("line").value,"x = 19");assert.ok(c.inspector.getState().preview.ok);
- assert.equal(c.getRecords().length,1);click("object-apply");assert.equal(c.getRecords().length,2);
- c.destroy();
+test("linked reflector reads the translated rail and independently validates typed mirror equations",()=>{
+ const {c,els,click,world,field,submit,back,step}=stagedFixture("level31",[10,17.35],"translate");
+ field("dx").value="9";field("dy").value="0";submit();assert.ok(c.inspector.getState().preview.ok);click("object-apply");
+ world(8,4.5);click("palette-reflect");assert.equal(step(),"mirror");
+ assert.match(els["spell-linked-mirror"].textContent,/x = 19/);for(const id of ["spell-mirror-y","spell-mirror-positive","spell-mirror-negative"])assert.equal(els[id].disabled,true);
+ field("line").value="x = 18";submit();assert.equal(c.inspector.getState().preview.code,"mirror-line");back();
+ click("spell-linked-mirror");assert.equal(field("line").value,"x = 19");assert.ok(c.inspector.getState().preview.ok);assert.equal(c.getRecords().length,1);click("object-apply");assert.equal(c.getRecords().length,2);c.destroy();
 });
-
-test("preview feedback exposes exact request and immediately refreshes a cancelled pick against the moving apprentice",()=>{
- const f=fixture(true),{controller:c,els,view,frame}=f,click=id=>els[id].fire("click");
- c.setLevel("level1");c.setActive(true);c.setObjectMode(true);c.inspector.selectObject("brook-beam");c.inspector.selectType("translate");
- const input=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
- input("dx").value="12";input("dy").value="0";els["object-form"].fire("submit");
- assert.equal(els["spell-preview-state"].textContent,"Preview ready");assert.match(els["spell-summary"].textContent,/12 horizontal, 0 vertical/);
- click("spell-pick");assert.equal(c.getTutorialState().step,"Choose on grid");
- assert.equal(els["spell-summary"].hidden,true);assert.equal(els["object-preview"].disabled,true);
- els["object-form"].fire("submit");assert.equal(c.inspector.getState().parameterPicking,true,"Enter cannot accidentally preview while picking");
+test("back and cancelled picking cannot restore a stale Apply after the apprentice moves",()=>{
+ const {c,els,click,world,field,submit,back,step,view,frame}=stagedFixture("level1",[6,3.25],"translate");
+ field("dx").value="12";field("dy").value="0";submit();assert.equal(els["spell-preview-state"].textContent,"Preview ready");
+ back();click("spell-pick");assert.equal(c.getTutorialState().step,"Choose on grid");submit();assert.equal(c.inspector.getState().parameterPicking,true);
  view.fire("keydown",{code:"ArrowRight"});view.fire("keydown",{code:"Space"});frame(45);view.fire("keyup",{code:"Space"});view.fire("keyup",{code:"ArrowRight"});frame(35);
- assert.ok(c.getPlayer().x>4&&Math.abs(c.getPlayer().y-3.5)<.05);
- c.inspector.setParameterPicking(false);
- assert.equal(c.inspector.getState().preview.ok,false);assert.equal(els["object-apply"].disabled,true);assert.equal(els["spell-preview-state"].textContent,"Revise parameters");assert.equal(c.getRecords().length,0);
- c.setLevel("level3");c.setActive(true);c.setObjectMode(true);c.inspector.selectObject("cheesy-wedge");c.inspector.selectType("enlarge");
- input("factor").value="2/3";input("cx").value="25";input("cy").value="3";els["object-form"].fire("submit");
- assert.match(els["spell-summary"].textContent,/Scale factor 2\/3 about \(25, 3\)/);
- click("object-clear");assert.equal(els["spell-summary"].hidden,true);assert.equal(els["spell-preview-state"].textContent,"Choose parameters");
- c.destroy();
+ assert.ok(c.getPlayer().x>4&&Math.abs(c.getPlayer().y-3.5)<.05);c.inspector.setParameterPicking(false);
+ assert.equal(c.inspector.getState().preview,null);assert.equal(els["object-apply"].disabled,true);submit();assert.equal(c.inspector.getState().preview.ok,false);assert.equal(els["spell-preview-state"].textContent,"Revise parameters");assert.equal(c.getRecords().length,0);
+ click("spell-palette-close");assert.equal(els["spell-palette"].hidden,true);c.destroy();
 });

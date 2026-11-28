@@ -97,13 +97,13 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(actionBar)actionBar.hidden=!editing||parameterPicking||(!review&&!names.length);
     if(previewButton){previewButton.hidden=review||parameterPicking||!names.length;previewButton.textContent=nextSpellStep(type,step,lineStep)==="review"?"Preview":"Next";}
     if(reviseButton)reviseButton.hidden=!review;
-    if(extra){extra.hidden=!selected||(!review&&!listOpen);if(!review)extra.open=false;}
+    if(extra){extra.hidden=!selected||(!review&&Boolean(type))||(!review&&!listOpen);if(!review)extra.open=false;}
     result.hidden=!editing||parameterPicking||(!review&&!draftError);
     if(draftError&&!review){result.textContent=draftError;result.dataset.state="invalid";}
   }
   function invalidatePreview(){preview=null;previewRaw=null;previewPose=null;draftError="";result.dataset.state="";}
   function changeStep(next,{focus=false}={}){
-    resetParameterPick();invalidatePreview();step=next;minimized=false;syncPanels();syncApply();onChange();
+    resetParameterPick();invalidatePreview();step=next;minimized=false;syncPanels();syncApply();if(cardContent)cardContent.scrollTop=0;onChange();
     if(focus)stepTitle?.focus?.({preventScroll:true});
   }
   function advanceStep({focus=false}={}){
@@ -238,7 +238,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function showPreview(raw){
     if(!active||!selected||!type)return null;
     resetParameterPick();minimized=false;draftError="";step="review";writeRaw(raw);
-    previewRaw=readRaw();previewPose=pose();preview=calculate(previewRaw);syncPanels();renderPreview();onChange();return preview;
+    previewRaw=readRaw();previewPose=pose();preview=calculate(previewRaw);syncPanels();renderPreview();if(cardContent)cardContent.scrollTop=0;onChange();return preview;
   }
   // Refresh only when the apprentice's collision-relevant pose changed.
   // Commit still performs its own full validation against the latest pose.

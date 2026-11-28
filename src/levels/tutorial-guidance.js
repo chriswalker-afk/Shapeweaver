@@ -180,7 +180,7 @@ export function contextualGuide(room,player,inspection,{casting=false,picking=fa
     if(!inspection.type)return {step:"Choose transformation",text:"Choose one of the coloured spell symbols beside the object. Dimmed symbols are unavailable."};
     if(inspection.preview?.ok)return {step:"Apply or revise",text:"Check the ghost image and mathematical values. If the image helps, choose Apply; otherwise revise for free."};
     if(inspection.preview&&!inspection.preview.ok)return {step:"Revise",text:"Read the feedback and change the values or pick again. Rejected previews use no moves."};
-    const current={vector:"Pick the highlighted vertex's image or enter the signed column vector.",centre:"Choose the centre on the grid or enter exact coordinates.",angle:"Choose the angle of rotation.",direction:"Choose clockwise or anticlockwise.",mirror:"Choose a mirror line or enter its equation.",line:"Position the mirror on the grid or enter its equation.",factor:"Choose or enter a scale factor."}[inspection.step];
+    const current={vector:"Pick the highlighted vertex's image or enter the signed column vector: horizontal first, vertical second.",centre:"Choose the centre on the grid or enter exact coordinates.",angle:"Choose the angle of rotation.",direction:"Choose clockwise or anticlockwise.",mirror:"Choose a mirror line or enter its equation.",line:"Position the mirror on the grid or enter its equation.",factor:"Choose or enter a scale factor."}[inspection.step];
     return {step:"Enter parameters",text:(current??(room.chapter===1&&inspection.type===c.type?c.fields:(FIELD_GUIDES[inspection.type]??"Enter the mathematical parameters.")))+" Preview is free."};
   }
   if(situation.ready||situation.travel)return {step:"Traverse",text:c.traverse};

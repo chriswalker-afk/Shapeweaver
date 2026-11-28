@@ -111,3 +111,5 @@ PR44 — persistent magical glow and direct mouse/touch interaction, four spellb
 PR45 — exact graphical translation destination and rotation centre picking, snap controls, angle/direction buttons, live construction guides and shared numeric preview/apply. PR46 next: selectable reflection mirror lines and enlargement centre/scale factor controls.
 
 PR46 — selectable vertical/horizontal mirrors, fixed diagonal equations, exact linked mirror selection and graphical enlargement centres with range-aware scale shortcuts. PR47 next: tutorials and final gameplay UX polish, real-device review and full campaign acceptance.
+
+PR47 — action-led tutorial rail, mathematical preview feedback, distinct cast actions, adaptive palette and editor, camera/picking consistency and final gameplay acceptance. After green CI and exact production verification, complete physical-device visual acceptance, then resume the public puzzle workshop roadmap.

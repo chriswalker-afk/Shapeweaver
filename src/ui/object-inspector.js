@@ -7,7 +7,7 @@ import {screenToWorld} from "../rendering/camera.js";
 import {parsePreviewRequest,parseMirrorLine} from "../transformations/preview-math.js";
 import {SNAP_STEPS} from "../geometry/coordinates.js";
 import {translationReference,requiredRotationCentre,graphicalSpellTarget,scalePresetAllowed} from "../geometry/spell-picking.js";
-import {transformationFeedback} from "./transformation-feedback.js";
+import {describeSpellRequest,transformationFeedback} from "./transformation-feedback.js";
 const format=p=>"("+p[0]+", "+p[1]+")";
 const refsText=refs=>refs.map(r=>r.id+" "+format(r.point)).join(" · ");
 export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,actions={}){
@@ -17,7 +17,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   let engine=createObjectEngine(room);
   const select=$("object-select"),spell=$("object-spell"),form=$("object-form"),fields=$("object-fields");
   const result=$("object-result"),refs=$("object-references"),permissions=$("object-permissions");
-  const apply=$("object-apply"),note=$("object-preview-note");
+  const apply=$("object-apply"),note=$("object-preview-note"),previewState=$("spell-preview-state"),summary=$("spell-summary"),previewButton=$("object-preview");
   let active=false,selected=null,preview=null,type=null,listOpen=false,previewRaw=null,previewPose=null;
   const palette=$("spell-palette"),paletteName=$("spell-palette-name");
   const paletteButtons=SPELLS.map(s=>[s,$("palette-"+s.id)]);
@@ -61,6 +61,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(detailsTitle){detailsTitle.hidden=!available||listOpen;detailsTitle.textContent=available?(object?.label??object?.id??"Object")+" · "+getSpell(type).label:"";}
     panel.dataset.graphical=String(available);
     panel.dataset.list=String(listOpen);
+    panel.dataset.spell=type??"";
     if(pickButton){pickButton.setAttribute("aria-pressed",String(parameterPicking));pickButton.disabled=!available;}
     if(pickLabel)pickLabel.textContent=parameterPicking?"Cancel point selection":title;
     if(snapInput)snapInput.value=String(parameterSnap);
@@ -74,7 +75,11 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(value&&!graphicalType())return false;
     if(value&&type==="reflect")mirrorAxis=currentRail()?"x":axis==="x"||axis==="y"?axis:lineKind()==="y"?"y":"x";
     resetParameterPick();parameterPicking=Boolean(value);
-    syncPanels();syncApply();onChange();
+    syncPanels();
+    // A cancelled pick can restore an older preview. Refresh it against the
+    // current apprentice immediately rather than wait for the next physics tick.
+    if(!parameterPicking)refreshPreview();
+    syncApply();onChange();
     if(parameterPicking)actions.focusWorld?.(true);
     return parameterPicking;
   }
@@ -121,7 +126,12 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function pathScope(){return {translate:"translation-path",rotate:"rotation-path",enlarge:"enlargement-path",reflect:"reflection-destination"}[type];}
   function syncApply(){
     if(apply){apply.hidden=!canApply();apply.disabled=parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent=type?"Apply "+getSpell(type).label.toLowerCase():"Apply";}
-    if(note)note.textContent=canApply()?"Preview, then apply when clear.":"Preview only for this spell/room.";
+    if(note)note.textContent=canApply()?"Preview is free. Apply uses one move.":"Practice preview only.";
+    const state=parameterPicking?"picking":preview?.ok?"clear":preview?"invalid":"draft";
+    if(previewState){previewState.dataset.state=state;previewState.textContent=parameterPicking?"Choose on the grid":preview?.ok?"Preview ready":preview?"Revise parameters":"Choose parameters";}
+    if(summary){const description=parameterPicking?"":describeSpellRequest(preview?.request,previewRaw);summary.hidden=!description;summary.textContent=description;}
+    if(previewButton)previewButton.disabled=parameterPicking;
+    panel.dataset.preview=state;
   }
   function makeField(id,label,placeholder="",parent=fields){
     const wrap=document.createElement("label"),input=document.createElement("input");
@@ -164,7 +174,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function selectType(next){
     const o=engine.get(selected);
-    resetParameterPick();type=o?.permissions.includes(next)?next:null;preview=null;previewRaw=null;previewPose=null;result.dataset.state="";spell.value=type??"";buildFields();result.textContent=type==="reflect"?(mirrorRailFor(room,o)?"Read the current linked mirror line and enter its equation. Then Preview.":"Enter the mirror line: x = a, y = b, y = x or y = −x. Then Preview."):type?"Enter mathematical parameters, then Preview.":"Choose a permitted transformation.";onChange();
+    resetParameterPick();type=o?.permissions.includes(next)?next:null;preview=null;previewRaw=null;previewPose=null;result.dataset.state="";spell.value=type??"";buildFields();result.textContent=type==="reflect"?(mirrorRailFor(room,o)?"Use the linked mirror or enter its equation.":"Choose a mirror line or enter its equation."):type==="translate"?"Pick the image of the marked vertex or type a column vector.":type==="rotate"?"Choose angle, direction and centre.":type==="enlarge"?"Choose a scale factor and centre.":"Choose a permitted transformation.";onChange();
     return Boolean(type);
   }
   const pose=()=>{const p=getPlayer();return p?[p.x,p.y,p.climbing,p.completed,p.blockedRespawn].join("|"):"";};
@@ -208,7 +218,12 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
         const first=type==="rotate"&&!listOpen?angleButtons[0][1]:fields.querySelectorAll("input, select")[0];
         first?.focus?.({preventScroll:true});
       }
-      else actions.focusWorld?.();
+      else {
+        // On short screens spell details can fall below the viewport. Reveal
+        // their title without focusing a text box or opening a mobile keyboard.
+        actions.revealDetails?.();
+        actions.focusWorld?.();
+      }
     }
   });
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
@@ -232,7 +247,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   on(linkedButton,"click",()=>{const rail=currentRail();if(active&&type==="reflect"&&rail){writeRaw({line:railEquation(rail)});showPreview(readRaw());}});
   for(const [value,button] of scaleButtons)on(button,"click",()=>{if(scalePresetAllowed(engine.get(selected),value))graphicalChoice("enlarge","factor",value);});
   function readRaw(){const raw={};for(const input of fields.querySelectorAll("input, select"))raw[input.name]=input.value.replace(/\u2212/g,"-");return raw;}
-  on(form,"submit",event=>{event.preventDefault();showPreview(readRaw());});
+  on(form,"submit",event=>{event.preventDefault();if(!parameterPicking)showPreview(readRaw());});
   on(apply,"click",()=>{
     if(parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope())return;
     const raw=readRaw();

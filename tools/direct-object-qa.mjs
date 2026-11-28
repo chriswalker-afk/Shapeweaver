@@ -50,7 +50,13 @@ async function assertPalette(page,c,level,id,allowed){
  assert.ok(pb.y>=sb.y-1&&pb.y+pb.height<=sb.y+sb.height+1,c.name+" palette in stage");
  if(docked)assert.ok(pb.y>=cb.y+cb.height-1,c.name+" dock outside world");
  else{
-  const b=projectedBounds(createCamera(level.room.bounds,cb.width,cb.height),object.vertices);
+  const camera=createCamera(level.room.bounds,cb.width,cb.height);
+  const b=projectedBounds(camera,object.vertices);
+  const p=level.room.spawn,e=level.room.exit;
+  for(const [label,vertices] of [["apprentice",[[p.x-.33,p.y],[p.x+.33,p.y+1.55]]],["portal",[[e.x-e.width/2,e.y],[e.x+e.width/2,e.y+e.height]]]]){
+   const v=projectedBounds(camera,vertices),q={left:cb.x+v.left,right:cb.x+v.right,top:cb.y+v.top,bottom:cb.y+v.bottom};
+   assert.ok(pb.y+pb.height<=q.top+1||pb.y>=q.bottom-1||pb.x+pb.width<=q.left+1||pb.x>=q.right-1,c.name+" palette avoids "+label);
+  }
   const r={left:cb.x+b.left,right:cb.x+b.right,top:cb.y+b.top,bottom:cb.y+b.bottom};
   assert.ok(pb.y+pb.height<=r.top+1||pb.y>=r.bottom-1||pb.x+pb.width<=r.left+1||pb.x>=r.right-1,c.name+" palette must not cover the selected object");
   assert.ok(pb.y>=cb.y-1&&pb.y+pb.height<=cb.y+cb.height+1,c.name+" overlay fits playfield");

@@ -115,7 +115,8 @@ try{
    await clickWorld(page,c,gate,{x:14.25,y:5},"stubborn-gate");await assertPalette(page,c,gate,"stubborn-gate",["rotate"]);
    await page.keyboard.press("Escape");assert.ok(await palette(page).isHidden());
    await clickWorld(page,c,gate,{x:14.25,y:5},"stubborn-gate");await clickWorld(page,c,gate,{x:1,y:10});
-   assert.ok(await palette(page).isHidden());assert.ok(await editor.isHidden());
+    // Await the trusted touch-generated click; no retry or alternate close.
+    await palette(page).waitFor({state:"hidden",timeout:2500});assert.ok(await editor.isHidden());assert.equal(await stage(page).getAttribute("data-selected-object"),"");
    // Accessible list remains an alternative, not a movement mode.
    await page.locator("#object-toggle").focus();await page.keyboard.press("Enter");assert.ok(await editor.isVisible());
    await page.locator("#object-select").selectOption("stubborn-gate");assert.ok(await page.locator("#palette-rotate").isEnabled());

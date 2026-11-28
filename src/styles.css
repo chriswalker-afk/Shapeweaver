@@ -971,3 +971,8 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view .spell-palette .spell-pick-controls select{max-width:100%;min-height:44px}
 #room-view .spell-palette .spell-palette-options{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:370px){#room-view .spell-palette-options .spell-choice{font-size:.61rem;padding:.25rem .08rem}}
+
+/* Taps on the game and card are single deliberate actions, not double-tap
+   zoom gestures. Keep browser pinch zoom and scrolling available. */
+#room-view #room-canvas,#room-view .spell-palette button{touch-action:manipulation}
+#room-view .spell-palette #spell-drag{touch-action:none}

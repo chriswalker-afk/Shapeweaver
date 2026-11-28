@@ -40,5 +40,8 @@ export async function exposeWorldPoint(page,x,y,touch=false){
    await dragSpell(page,Math.max(1,Math.min(vp.width-1,gx+desiredX-pb.x))-gx,Math.max(1,Math.min(vp.height-1,gy+desiredY-pb.y))-gy,touch);
   }
  }
+ // Allow the resized card and browser hit-test tree to settle. The caller
+ // still performs exactly one real tap.
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.ok(await hit(),"grid target must be exposed before selecting it");
 }

@@ -56,6 +56,27 @@ function mirrorSegment(line,b){
   if(line.kind==="y=x"){const lo=Math.max(b.minX,b.minY),hi=Math.min(b.maxX,b.maxY);return lo<=hi?[[lo,lo],[hi,hi]]:null;}
   const lo=Math.max(b.minX,-b.maxY),hi=Math.min(b.maxX,-b.minY);return lo<=hi?[[lo,-lo],[hi,-hi]]:null;
 }
+/** Subtle persistent outline; the caller supplies only engine-selectable objects.
+ * Layered strokes avoid costly animated blur and remain useful in reduced motion. */
+export function drawEnchantedObjects(ctx,camera,bounds,objects,selected,hovered){
+  ctx.save();
+  const a=screen(camera,[bounds.minX,bounds.maxY]),b=screen(camera,[bounds.maxX,bounds.minY]);
+  ctx.beginPath();ctx.rect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.clip();
+  ctx.lineJoin="round";
+  for(const o of objects){
+    const strong=o.id===hovered||o.id===selected;
+    path(ctx,camera,o.vertices);
+    for(const [width,colour] of [[7,strong?"#ffe0a244":"#ffe0a21b"],[4,strong?"#ffe0a288":"#ffe0a23b"],[1.2,strong?"#ffe9ba":"#f9dea39e"]]){
+      ctx.lineWidth=width;ctx.strokeStyle=colour;ctx.stroke();
+    }
+    if(o.id===hovered&&o.id!==selected){
+      const pts=o.vertices.map(v=>screen(camera,v)),left=Math.min(...pts.map(p=>p.x)),right=Math.max(...pts.map(p=>p.x)),top=Math.min(...pts.map(p=>p.y));
+      ctx.font="600 11px system-ui, sans-serif";const t=o.label??o.id,w=ctx.measureText(t).width;
+      label(ctx,t,Math.max(6,Math.min(camera.width-w-6,(left+right-w)/2)),Math.max(12,top-12),"#ffe9bb");
+    }
+  }
+  ctx.restore();
+}
 /** Draw above grid. Original geometry, reference vertices, ghost and mathematical construction guides. */
 export function drawObjectOverlay(ctx,camera,bounds,objects,selected,preview,{shapeSockets=[],deliveries=[],gridPlan=null,axes=false}={}){
   ctx.save();

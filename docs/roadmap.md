@@ -105,3 +105,5 @@ Split campaign browser QA into four independent 36-level viewport jobs, run focu
 
 ## Gameplay UX redesign (PR43–47)
 PR43 — clearer gameplay HUD and in-stage gamepad controls, grouped secondary tools and confirmed reset, without altering spell rules or movement mode. PR44 — persistent object glows, direct pointer selection and four-icon contextual palette; separate mouse and keyboard movement. PR45 — graphical Translation and Rotation inputs with exact numerical alternatives. PR46 — graphical Reflection and Enlargement inputs. PR47 — tutorials, popup/camera placement, touch, accessibility and final all-campaign acceptance. See [Gameplay UX](gameplay-ux.md). Public workshop follows core interaction changes.
+
+PR44 — persistent magical glow and direct mouse/touch interaction, four spellbook icons with object-specific permission states, keyboard-accessible Find object fallback, independent movement and live preview safety. PR45 next: Translation and Rotation graphical parameter picking.

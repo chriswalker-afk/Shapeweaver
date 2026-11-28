@@ -168,10 +168,10 @@ export function contextualGuide(room,player,inspection,{casting=false,picking=fa
   if(player.blockedRespawn)return {step:"Recover",text:"You need to recover before moving. "+(canUndo?"Use Undo or Reset.":"Use Reset.")};
   if(player.completed)return {step:"Complete",text:"Well done! You reached the portal using "+moves+" "+(room.tutorial.spells?"transformation":c.name.toLowerCase())+(moves===1?"":"s")+"."};
   if(casting)return {step:"Cast",text:"The transformation is being applied. Movement resumes when the animation finishes."};
-  if(picking)return {step:"Read coordinates",text:"Use the grid to inspect coordinates. Close Pick point before selecting an object or moving."};
+  if(picking)return {step:"Read coordinates",text:"Use the grid to inspect coordinates. Close Pick point to select an enchanted object. You can still move."};
   if(inspection?.active){
-    if(situation.travel)return {step:"Traverse",text:"Close Objects, then "+c.traverse.charAt(0).toLowerCase()+c.traverse.slice(1)};
-    if(situation.ready)return {step:"Traverse",text:(room.chapter===1?"The object is in a useful position. Close Objects, then ":"The route appears ready. Close Objects, then ")+c.traverse.charAt(0).toLowerCase()+c.traverse.slice(1)};
+    if(situation.travel)return {step:"Traverse",text:"You can close the spell palette and "+c.traverse.charAt(0).toLowerCase()+c.traverse.slice(1)};
+    if(situation.ready)return {step:"Traverse",text:(room.chapter===1?"The object is in a useful position. You can close the spell palette and ":"The route appears ready. You can close the spell palette and ")+c.traverse.charAt(0).toLowerCase()+c.traverse.slice(1)};
     if(!inspection.selected)return {step:"Select object",text:"Select an outlined object on the map or choose one from the list. The apprentice does not need to stand beside it."};
     if(!inspection.type)return {step:"Choose transformation",text:"Read the selected object's allowed transformations and choose one."};
     if(inspection.preview?.ok)return {step:"Apply or revise",text:"Compare the ghost image with the obstacle. If it helps, select Apply. A clear preview is not necessarily a useful solution."};
@@ -179,7 +179,7 @@ export function contextualGuide(room,player,inspection,{casting=false,picking=fa
     return {step:"Enter parameters",text:(room.chapter===1&&inspection.type===c.type?c.fields:(FIELD_GUIDES[inspection.type]??"Enter the mathematical parameters."))+" Preview is free."};
   }
   if(situation.ready||situation.travel)return {step:"Traverse",text:c.traverse};
-  return {step:"Explore",text:room.chapter===1?c.objective+" Move: arrows / WASD or on-screen buttons. Jump: Space. Open Objects to inspect. Hints are optional.":room.chapter===2?campaignGoal(room)+" Inspect the objects and plan how they could work together. Hints are optional.":room.chapter===3?campaignGoal(room)+" Plan a sequence on the same object. Use Hints only if needed.":room.chapter===4?campaignGoal(room)+" Consider how the pieces can support one another. Hints are optional.":room.chapter===6?campaignGoal(room)+" Compare the dimensions of the objects and obstacles. Plan the transformations and movement. Hints are optional.":campaignGoal(room)+" Consider which objects and mechanisms are linked, and plan the order of casts and movement. Hints are optional."};
+  return {step:"Explore",text:room.chapter===1?c.objective+" Move: arrows / WASD or on-screen buttons. Jump: Space. Click or tap a glowing object to choose a spell. Hints are optional.":room.chapter===2?campaignGoal(room)+" Inspect the objects and plan how they could work together. Hints are optional.":room.chapter===3?campaignGoal(room)+" Plan a sequence on the same object. Use Hints only if needed.":room.chapter===4?campaignGoal(room)+" Consider how the pieces can support one another. Hints are optional.":room.chapter===6?campaignGoal(room)+" Compare the dimensions of the objects and obstacles. Plan the transformations and movement. Hints are optional.":campaignGoal(room)+" Consider which objects and mechanisms are linked, and plan the order of casts and movement. Hints are optional."};
 }
 /** Stage 5 is the only stage that supplies parameter values as a worked answer.
  * Validate the proposed cast against the live world and apprentice before suggesting Apply.

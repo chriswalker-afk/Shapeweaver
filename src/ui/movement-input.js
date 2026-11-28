@@ -23,6 +23,12 @@ export function mountMovementInput(document,view,enabled,onChange=()=>{}){
     if(!event.repeat)press("key:"+event.code,action);
   });
   on(view,"keyup",event=>{if(KEY[event.code])release("key:"+event.code);});
+  on(document,"focusin",event=>{
+    if(!event.target?.closest?.("input, select, textarea, [contenteditable]"))return;
+    // A held movement key must not keep walking when the user begins typing.
+    for(const source of [...held.keys()])if(source.startsWith("key:")||source.startsWith("button:"))release(source);
+    if(!pressed("jump"))jump=false;
+  });
   on(view,"blur",clear);
   on(document,"visibilitychange",()=>{if(document.hidden)clear();});
   for(const button of buttons){

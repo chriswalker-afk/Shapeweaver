@@ -229,11 +229,21 @@
               <button type="button" id="grid-toggle" class="hud-button hud-view-tool" aria-label="Grid" aria-pressed="true" title="Toggle coordinate grid"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span data-hud-label>Grid: on</span></button>
               <button type="button" id="quick-camera" class="hud-button hud-view-tool" aria-label="Close-up or full room" aria-pressed="false" title="Zoom in and follow the apprentice; press again for the full room"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M12 8v8M8 12h8"/></svg><span data-hud-label>Close-up</span></button>
             </div>
-            <button type="button" id="object-toggle" class="hud-button object-primary" aria-label="Objects" aria-pressed="false" aria-controls="object-panel" title="Choose an enchanted object"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 11-11 3 3L7 23ZM16 2v4M14 4h4M5 3v4M3 5h4M21 14v4M19 16h4"/></svg><span data-hud-label>Objects</span></button>
+            <button type="button" id="object-toggle" class="hud-button object-primary" aria-label="Find object" aria-expanded="false" aria-controls="object-panel" title="Find an object by name or use the glowing objects in the world"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 11-11 3 3L7 23ZM16 2v4M14 4h4M5 3v4M3 5h4M21 14v4M19 16h4"/></svg><span data-hud-label>Find object</span></button>
           </div>
           <div class="room-playfield" id="room-playfield">
-            <canvas id="room-canvas" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space A D W S Z" aria-label="Gatehouse puzzle. Arrow keys or WASD to move; Space or Z to jump. Coordinate picking and object inspection pause movement."></canvas>
+            <canvas id="room-canvas" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space A D W S Z" aria-label="Gatehouse puzzle. Arrow keys or WASD to move; Space or Z to jump. Click or tap an enchanted object to choose a spell."></canvas>
           </div>
+          <section id="spell-palette" class="spell-palette" aria-label="Choose a spell for the selected object" data-docked="false" hidden>
+            <div class="spell-palette-heading"><strong id="spell-palette-name" aria-live="polite">Enchanted object</strong><button id="spell-palette-close" type="button" aria-label="Close spell palette" title="Close spell palette">×</button></div>
+            <div class="spell-palette-options" role="group" aria-label="Transformations">
+              <button type="button" id="palette-translate" class="spell-choice" data-spell="translate" style="--spell-accent:#4EADC3" aria-label="Translation" aria-pressed="false" disabled><img src="./assets/ui/translate.svg" alt="" width="32" height="32"><span>Translation</span></button>
+              <button type="button" id="palette-reflect" class="spell-choice" data-spell="reflect" style="--spell-accent:#A57ACB" aria-label="Reflection" aria-pressed="false" disabled><img src="./assets/ui/reflect.svg" alt="" width="32" height="32"><span>Reflection</span></button>
+              <button type="button" id="palette-rotate" class="spell-choice" data-spell="rotate" style="--spell-accent:#D5A044" aria-label="Rotation" aria-pressed="false" disabled><img src="./assets/ui/rotate.svg" alt="" width="32" height="32"><span>Rotation</span></button>
+              <button type="button" id="palette-enlarge" class="spell-choice" data-spell="enlarge" style="--spell-accent:#65A77A" aria-label="Enlargement" aria-pressed="false" disabled><img src="./assets/ui/enlarge.svg" alt="" width="32" height="32"><span>Enlargement</span></button>
+            </div>
+            <p class="spell-palette-note">Dimmed spells are unavailable for this object.</p>
+          </section>
           <div class="movement-controls gamepad-dock" id="movement-controls" role="group" aria-label="Character movement">
             <div class="gamepad-direction" role="group" aria-label="Direction controls">
               <button type="button" class="gamepad-button" data-move="left" aria-label="Walk left" title="Walk left (A or left arrow)"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 4 6 12l9 8Z"/></svg></button>
@@ -258,13 +268,13 @@
           <button type="button" id="coordinate-close">Done picking</button>
           <output id="coordinate-result" role="status" aria-live="polite">Click or tap the room, or enter coordinates.</output>
         </section>
-        <section id="object-panel" class="object-panel" aria-label="Object inspector and transformation previews" hidden>
+        <section id="object-panel" class="object-panel" aria-label="Object and spell details" hidden>
           <div class="object-top">
             <label>Object <select id="object-select"></select></label>
             <label>Transformation <select id="object-spell" disabled></select></label>
             <span id="object-permissions"></span>
             <div class="locate-controls" role="group" aria-label="Locate selected geometry"><button type="button" id="object-locate" disabled>Locate object</button><button type="button" id="object-image" disabled>Locate image</button></div>
-            <button type="button" id="object-close">Back to movement</button>
+            <button type="button" id="object-close">Close spell details</button>
           </div>
           <p id="object-references" class="object-references"></p>
           <form id="object-form" class="object-form" novalidate hidden>

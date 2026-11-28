@@ -23,6 +23,11 @@ test("keyboard and simultaneous touch inputs stay independent and clear correctl
  view.fire("keydown",{code:"KeyA",target:{closest:s=>s.includes("input")}});assert.equal(input.sample().move,0);
  left.fire("pointerdown",{pointerId:3,button:0});assert.equal(input.sample().move,-1);
  view.fire("blur");assert.equal(input.sample().move,0);
+ view.fire("keydown",{code:"KeyD"});assert.equal(input.sample().move,1);
+ doc.fire("focusin",{target:{closest:()=>true}});assert.equal(input.sample().move,0);
+ right.fire("pointerdown",{pointerId:4,button:0});view.fire("keydown",{code:"KeyD"});
+ doc.fire("focusin",{target:{closest:()=>true}});assert.equal(input.sample().move,1,"typing does not release independent touch input");
+ right.fire("pointerup",{pointerId:4});assert.equal(input.sample().move,0);
  enabled=false;view.fire("keydown",{code:"KeyD"});assert.equal(input.sample().move,0);
  input.destroy();assert.ok([view,doc,left,right,jump].every(n=>n.listeners.size===0));
 });

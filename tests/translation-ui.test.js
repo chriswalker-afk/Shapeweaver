@@ -12,8 +12,11 @@ function node(tag="div"){
   fire(k,event={}){listeners.get(k)?.({preventDefault(){},...event})},focus(){this.focused=true}};
 }
 function fixture(reduce,withApp=false,modal=false){
- const ids="room-canvas room-stage room-status quick-camera focus-toggle motion-toggle sound-toggle object-locate object-image room-tools-toggle room-secondary-tools climb-controls coordinate-close play-status room-heading room-chapter movement-controls camera-overview camera-inspect camera-left camera-right camera-up camera-down camera-zoom-in camera-zoom-out grid-toggle axes-toggle pick-toggle coordinate-panel coordinate-snap coordinate-x coordinate-y coordinate-form coordinate-result coordinate-clear object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note tutorial-tools tutorial-guide tutorial-hint tutorial-guidance-toggle tutorial-hint-panel tutorial-hint-title tutorial-hint-text tutorial-hint-previous tutorial-hint-next tutorial-hint-close tutorial-moves reset-practice undo-cast return-safety recovery-count world app-status title-view spellbook-view title-art room-view spell-name spell-description spell-example spell-image spell-detail translation-vector open-spellbook close-spellbook spellbook-heading open-room open-continue open-home continue-detail continue-note home-progress-text home-stars-text home-progress-bar close-room results-view results-heading results-level results-stars results-message results-stats results-thresholds results-best results-history results-empty results-replay results-next results-title".split(" ");
+ const ids="room-canvas room-stage room-status quick-camera focus-toggle motion-toggle sound-toggle object-locate object-image room-tools-toggle room-secondary-tools climb-controls coordinate-close play-status room-heading room-chapter movement-controls spell-palette spell-palette-name spell-palette-close palette-translate palette-reflect palette-rotate palette-enlarge camera-overview camera-inspect camera-left camera-right camera-up camera-down camera-zoom-in camera-zoom-out grid-toggle axes-toggle pick-toggle coordinate-panel coordinate-snap coordinate-x coordinate-y coordinate-form coordinate-result coordinate-clear object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note tutorial-tools tutorial-guide tutorial-hint tutorial-guidance-toggle tutorial-hint-panel tutorial-hint-title tutorial-hint-text tutorial-hint-previous tutorial-hint-next tutorial-hint-close tutorial-moves reset-practice undo-cast return-safety recovery-count world app-status title-view spellbook-view title-art room-view spell-name spell-description spell-example spell-image spell-detail translation-vector open-spellbook close-spellbook spellbook-heading open-room open-continue open-home continue-detail continue-note home-progress-text home-stars-text home-progress-bar close-room results-view results-heading results-level results-stars results-message results-stats results-thresholds results-best results-history results-empty results-replay results-next results-title".split(" ");
  const els=Object.fromEntries(ids.map(id=>[id,node()])),rect={left:0,top:0,width:1000,height:500};
+ // Fake DOM omits palette layout measurement; real browser tests check positions.
+ els["spell-palette"].offsetWidth=350;els["spell-palette"].offsetHeight=130;
+ els["room-stage"].offsetLeft=0;els["room-stage"].offsetTop=0;
  const ctx={save(){},restore(){},setTransform(){},createLinearGradient(){return{addColorStop(){}}},createRadialGradient(){return{addColorStop(){}}},
  fillRect(){},drawImage(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},clip(){},rect(){},translate(){},rotate(){},ellipse(){},arc(){},strokeRect(){},quadraticCurveTo(){},strokeText(){},fillText(){},measureText(s){return{width:s.length*7}},setLineDash(){}};
  els["room-canvas"].getContext=()=>ctx;els["room-canvas"].getBoundingClientRect=()=>rect;els["room-stage"].getBoundingClientRect=()=>rect;
@@ -706,5 +709,35 @@ test("reset confirmation pauses movement, cancellation keeps the attempt and con
  click("reset-practice");click("room-reset-confirm");assert.equal(els["room-reset-dialog"].open,false);
  assert.equal(c.getRecords().length,0);assert.equal(c.room.objects[0].vertices[0][0],3);assert.equal(c.getToolsOpen(),false);
  click("room-tools-toggle");click("reset-practice");c.setActive(false);assert.equal(els["room-reset-dialog"].open,false);
+ c.destroy();
+});
+
+test("world click directly selects an enchanted object, four spells reflect permissions, and movement stays independent",()=>{
+ const f=fixture(true),{controller:c,els,view,frame}=f,click=id=>els[id].fire("click");
+ c.setLevel("level1");c.setActive(true);
+ const target=worldToScreen(c.getCamera(),{x:6,y:3.25});
+ els["room-canvas"].fire("pointermove",{clientX:target.x,clientY:target.y,pointerType:"mouse"});frame(2);
+ assert.equal(els["room-stage"].attributes["data-hovered-object"],"brook-beam");
+ els["room-canvas"].fire("click",{clientX:target.x,clientY:target.y});
+ assert.equal(c.inspector.getState().selected,"brook-beam");assert.equal(els["spell-palette"].hidden,false);
+ assert.equal(els["object-panel"].hidden,true);assert.equal(els["palette-translate"].disabled,false);
+ for(const s of ["rotate","enlarge","reflect"])assert.equal(els["palette-"+s].disabled,true);
+ click("palette-translate");assert.equal(c.inspector.getState().type,"translate");assert.equal(els["object-panel"].hidden,false);
+ assert.equal(els["movement-controls"].hidden,false);
+ for(const field of els["object-fields"].querySelectorAll())field.value=field.name==="dx"?"12":"0";
+ els["object-form"].fire("submit");assert.ok(c.inspector.getState().preview.ok);
+ view.fire("keydown",{code:"ArrowRight"});view.fire("keydown",{code:"Space"});frame(45);view.fire("keyup",{code:"Space"});view.fire("keyup",{code:"ArrowRight"});frame(35);
+ assert.ok(c.getPlayer().x>4&&c.getPlayer().grounded&&Math.abs(c.getPlayer().y-3.5)<.05,"jump onto beam with spell editor open: "+JSON.stringify(c.getPlayer()));
+ assert.equal(c.inspector.getState().selected,"brook-beam");
+ assert.equal(c.inspector.getState().preview.ok,false,"apprentice on beam invalidates live preview");
+ assert.equal(els["object-apply"].disabled,true);click("object-apply");assert.equal(c.getRecords().length,0);
+ click("spell-palette-close");assert.equal(c.inspector.getState().active,false);assert.equal(els["spell-palette"].hidden,true);
+ c.setLevel("level1");c.setActive(true);
+ const p=worldToScreen(c.getCamera(),{x:7,y:3.25});
+ els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});
+ const empty=worldToScreen(c.getCamera(),{x:20,y:10});
+ els["room-canvas"].fire("click",{clientX:empty.x,clientY:empty.y});
+ assert.equal(c.inspector.getState().selected,null);assert.equal(els["spell-palette"].hidden,true);
+ c.setPicking(true);const start=c.getPlayer().x;view.fire("keydown",{code:"ArrowRight"});frame(8);view.fire("keyup",{code:"ArrowRight"});assert.ok(c.getPlayer().x>start);
  c.destroy();
 });

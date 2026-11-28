@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {mountObjectInspector} from "../src/ui/object-inspector.js";
 import {GATEHOUSE_PREVIEW} from "../src/levels/gatehouse-preview.js";
 import {createCamera,worldToScreen} from "../src/rendering/camera.js";
-import {drawObjectOverlay} from "../src/rendering/object-overlay.js";
+import {ACROSS_THE_BROOK} from "../src/levels/across-the-brook.js";
+import {previewTranslation,commitTranslation} from "../src/transformations/translation.js";
+import {drawEnchantedObjects,drawObjectOverlay} from "../src/rendering/object-overlay.js";
 function element(tag="div"){
   const listeners=new Map(),attributes={};
   return {tag,listeners,attributes,children:[],dataset:{},value:"",hidden:false,disabled:false,
@@ -53,4 +55,30 @@ test("selected shape socket labels appear with source labels, without changing r
  assert.equal(JSON.stringify(slot),snapshot);
  labels.length=0;drawObjectOverlay(ctx,camera,room.bounds,[source],null,null,{shapeSockets:[slot]});
  assert.equal(labels.some(l=>l==="S1"),false);
+});
+
+test("cast always revalidates the latest player position even before the periodic preview refresh",()=>{
+ const ids="object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note spell-palette spell-palette-name spell-palette-close palette-translate palette-reflect palette-rotate palette-enlarge".split(" ");
+ const els=Object.fromEntries(ids.map(id=>[id,element()]));let player={x:1.5,y:3},commits=0,ui;
+ ui=mountObjectInspector({getElementById:id=>els[id],createElement:tag=>element(tag)},ACROSS_THE_BROOK,()=>player,()=>{},v=>ui.setActive(v),{
+  canApply:()=>true,preview:(_,id,raw)=>previewTranslation(ACROSS_THE_BROOK,player,id,raw),
+  apply:(_,id,raw)=>{const tx=commitTranslation(ACROSS_THE_BROOK,player,id,raw);if(tx.ok)commits++;return tx;}
+ });
+ ui.setActive(true,{list:false});ui.selectObject("brook-beam",{direct:true});
+ assert.equal(els["spell-palette"].hidden,false);assert.equal(els["object-panel"].hidden,true);
+ els["palette-translate"].fire("click",{detail:1});assert.equal(ui.getState().type,"translate");
+ for(const field of els["object-fields"].querySelectorAll())field.value=field.name==="dx"?"12":"0";
+ els["object-form"].fire("submit");assert.ok(ui.getState().preview.ok);assert.equal(els["object-apply"].disabled,false);
+ player={x:6,y:3.5}; // standing on the source beam
+ els["object-apply"].fire("click");assert.equal(commits,0);assert.equal(ui.getState().preview.code,"player-supported");assert.equal(els["object-apply"].disabled,true);
+ player={x:1.5,y:3};assert.equal(ui.refreshPreview(),true);assert.ok(ui.getState().preview.ok);assert.equal(els["object-apply"].disabled,false);
+ assert.equal(ui.refreshPreview(),false);
+ ui.setActive(false);assert.equal(els["spell-palette"].hidden,true);assert.equal(ui.refreshPreview(),false);ui.destroy();
+});
+test("glow renderer preserves canvas state and only names the supplied hovered object",()=>{
+ const camera=createCamera(ACROSS_THE_BROOK.bounds,1000,500),object=ACROSS_THE_BROOK.objects[0],labels=[],strokes=[];
+ let depth=0;const ctx={save(){depth++},restore(){depth--},beginPath(){},rect(){},clip(){},moveTo(){},lineTo(){},closePath(){},stroke(){strokes.push(this.strokeStyle)},measureText(t){return {width:t.length*7}},strokeText(){},fillText(t){labels.push(t)}};
+ drawEnchantedObjects(ctx,camera,ACROSS_THE_BROOK.bounds,[object],null,null);assert.equal(depth,0);assert.equal(strokes.length,3);assert.equal(labels.length,0);
+ drawEnchantedObjects(ctx,camera,ACROSS_THE_BROOK.bounds,[object],null,object.id);assert.deepEqual(labels,[object.label]);assert.equal(depth,0);
+ const count=strokes.length;drawEnchantedObjects(ctx,camera,ACROSS_THE_BROOK.bounds,[],null,null);assert.equal(strokes.length,count);
 });

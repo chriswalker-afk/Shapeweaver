@@ -23,7 +23,8 @@ import {createPlayer,stepPlayer} from "../physics/platformer.js";
 import {createFixedLoop} from "../core/fixed-loop.js";
 import {mountMovementInput} from "./movement-input.js";
 import {mountObjectInspector} from "./object-inspector.js";
-import {drawObjectOverlay,drawReflectionFlash} from "../rendering/object-overlay.js";
+import {createPaletteLayout} from "./spell-palette.js";
+import {drawEnchantedObjects,drawObjectOverlay,drawReflectionFlash} from "../rendering/object-overlay.js";
 import {castProgress,drawCastAura} from "../rendering/cast-effects.js";
 import { SNAP_STEPS,pickCoordinate,parseCoordinate,formatCoordinate,clientToScreen } from "../geometry/coordinates.js";
 
@@ -52,7 +53,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   const $=id=>document.getElementById(id);
   let physics=createPhysicsWorld(room),animation=null,history=createAttemptHistory(),hintStage=0,result=null;
   let player=createPlayer(physics),active=false,lastEvent=null,objectMode=false,inspector=null;
-  let guidanceEnabled=true,situation=tutorialSituation(room,player);
+  let guidanceEnabled=true,situation=tutorialSituation(room,player),hovered=null,previewTick=0;
+  const paletteLayout=createPaletteLayout(document.getElementById("spell-palette"),playfield);
   let lastSafe=rememberSafePosition(physics,player);
   const playStatus=$("play-status"),followButton=$("follow-toggle"),movementPanel=$("movement-controls");
   const toolsButton=$("room-tools-toggle"),secondaryTools=$("room-secondary-tools"),climbControls=$("climb-controls");
@@ -79,15 +81,22 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     motionButton?.setAttribute("aria-pressed",String(preferences.reduced));setText(motionButton,preferences.reduced?"Motion: reduced":reducedMotion()?"Motion: system (reduced)":"Motion: system");
   }
   updatePresentation();
-  const input=mountMovementInput(document,view,()=>active&&!resetDialog?.open&&!animation&&!picking&&!objectMode&&!player.completed&&!player.blockedRespawn);
+  const input=mountMovementInput(document,view,()=>active&&!resetDialog?.open&&!animation&&!player.completed&&!player.blockedRespawn);
   const loop=createFixedLoop(view,()=>{
     if(!active||document.hidden||resetDialog?.open)return;
     if(animation){dirty=true;animation.elapsed+=FIXED_DT;if(reducedMotion()||animation.elapsed>=animation.duration){if(animation.mechanismChanged)cue("mechanism");animation=null;if(playStatus)playStatus.textContent=readyMessage();updateGuide();}return;}
-    if(picking||objectMode)return;
     const previous=player,next=stepPlayer(physics,player,input.sample());
     const moved=["x","y","pose","facing","phase","checkpoint","grounded","completed","blockedRespawn"].some(k=>next[k]!==previous[k]);
     if(moved||next.event)dirty=true;
     player=next;lastSafe=rememberSafePosition(physics,player,lastSafe);
+    // Do not run expensive swept-path validation every physics tick.
+    if(++previewTick>=12){previewTick=0;if(objectMode&&inspector?.refreshPreview()){dirty=true;updateGuide();}}
+    if(next.event==="exit"||next.event==="respawn"||next.event==="reset-required"){
+      hovered=null;paletteLayout.reset();
+      if(objectMode){objectMode=false;inspector?.setActive(false);}
+      if(picking)picking=false;
+      if(locating){follow=true;locating=false;}
+    }
     if(next.event&&next.event!==lastEvent){
       if(next.event==="respawn"||next.event==="exit"||next.event==="reset-required")input.clear();
       if(next.event==="checkpoint")cue("checkpoint");else if(next.event==="respawn"||next.event==="reset-required")cue("return");else if(next.event==="exit")cue("complete");
@@ -111,7 +120,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   inspector=mountObjectInspector(document,room,()=>player,()=>{updateGuide();redraw();},setObjectMode,{
     canApply:type=>Boolean(roomSpells(room).includes(type)&&!animation&&!player.completed&&!player.blockedRespawn),
     preview:(type,id,raw)=>TUTORIALS[type].preview(room,player,id,raw),
-    apply:applySpell
+    apply:applySpell,focusWorld:()=>canvas.focus?.({preventScroll:true})
   });
   function updateControls(){
     if(secondaryTools)secondaryTools.hidden=!toolsOpen;
@@ -126,7 +135,9 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     if(axesButton)axesButton.textContent=axes?"Axes: on":"Axes: off";
     if(pickButton)pickButton.textContent=picking?"Picking point":"Pick point";
     if(panel)panel.hidden=!picking;
-    if(canvas.style)canvas.style.cursor=picking||objectMode?"crosshair":"default";
+    if(canvas.style)canvas.style.cursor=picking?"crosshair":hovered?"pointer":"default";
+    host.setAttribute?.("data-hovered-object",hovered??"");
+    host.setAttribute?.("data-selected-object",inspector?.getState().selected??"");
     updateRecoveryControls();
     if(!camera)return;
     const b=room.bounds,e=.0001;
@@ -139,10 +150,10 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const inspection=inspector?.getState();if(locateButton)locateButton.disabled=!objectMode||!inspection?.selected;if(imageButton)imageButton.disabled=!objectMode||!inspection?.preview?.geometry;
     const gridStatus=grid&&plan?" · Grid "+plan.minorStep+(plan.minorStep===1?" unit":" units"):"";
     const zoomLabel=Number(camera.zoom.toFixed(2));
-    const label=(mode==="overview"?"Full room":"Inspect · "+zoomLabel+"× fit")+gridStatus+" · "+(animation?"Casting "+actionLabel().toLowerCase():picking||objectMode?"Movement paused":room.tutorial?"Level "+room.number:"Practice room");
+    const label=(mode==="overview"?"Full room":"Inspect · "+zoomLabel+"× fit")+gridStatus+" · "+(animation?"Casting "+actionLabel().toLowerCase():picking?"Picking coordinates":room.tutorial?"Level "+room.number:"Practice room");
     if(status.textContent!==label)status.textContent=label;
     followButton?.setAttribute("aria-pressed",String(follow));
-    if(movementPanel)movementPanel.hidden=picking||objectMode||Boolean(animation)||player.blockedRespawn;
+    if(movementPanel)movementPanel.hidden=Boolean(animation)||player.blockedRespawn||player.completed;
     if(pickButton)pickButton.disabled=Boolean(animation);
     if($("object-toggle"))$("object-toggle").disabled=Boolean(animation);
   }
@@ -156,7 +167,12 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     plan=drawCoordinateOverlay(ctx,camera,room.bounds,{grid,axes,picking,point});
     if(animation?.type==="reflect")drawReflectionFlash(ctx,camera,room.bounds,animation.transition.line,progress);
     if(animation&&animation.type!=="reflect"&&!reducedMotion())for(const id of [animation.transition.id,...(animation.transition.attached??[]).map(o=>o.id)])drawCastAura(ctx,camera,frame.objects.find(o=>o.id===id),animation.type,progress);
-    if(objectMode&&inspector){const s=inspector.getState();drawObjectOverlay(ctx,camera,room.bounds,s.objects,s.selected,s.preview,{shapeSockets:room.shapeSockets??[],deliveries:(room.deliveries??[]).map(t=>({...t,filled:deliveryFilled(room,t)})),gridPlan:plan,axes});}
+    const s=inspector?.getState();
+    if(s&&!animation&&!player.completed){
+      drawEnchantedObjects(ctx,camera,room.bounds,s.objects,s.selected,hovered);
+      if(s.selected)drawObjectOverlay(ctx,camera,room.bounds,s.objects.filter(o=>o.id===s.selected),s.selected,s.preview,{shapeSockets:room.shapeSockets??[],deliveries:(room.deliveries??[]).map(t=>({...t,filled:deliveryFilled(room,t)})),gridPlan:plan,axes});
+      paletteLayout.update(camera,s.objects.find(o=>o.id===s.selected));
+    }
     updateControls();
   });
   if(!viewport)status.textContent="Canvas 2D is unavailable in this browser.";
@@ -193,15 +209,15 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   function setPicking(value){
     if(animation)return false;
     if(value)toolsOpen=true;
-    picking=Boolean(value);if(picking&&objectMode){objectMode=false;inspector?.setActive(false);}input.clear();updateGuide();redraw();
+    picking=Boolean(value);hovered=null;if(picking&&objectMode){objectMode=false;inspector?.setActive(false);}updateGuide();redraw();
     if(message)message.textContent=point?formatCoordinate(point):"Click or tap the room, or enter coordinates.";
     return picking;
   }
-  function setObjectMode(value){
-    if(!inspector||animation)return false;
+  function setObjectMode(value,{list=true}={}){
+    if(!inspector||animation||player.completed||player.blockedRespawn)return false;
     objectMode=Boolean(value);
     if(objectMode)picking=false;
-    inspector.setActive(objectMode);input.clear();updateGuide();redraw();
+    hovered=null;inspector.setActive(objectMode,{list});paletteLayout.reset();updateGuide();redraw();
     if(!objectMode){if(locating){follow=true;locating=false;redraw();}canvas.focus?.({preventScroll:true});}
     return objectMode;
   }
@@ -250,14 +266,28 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   on(snapInput,"change",()=>setSnap(Number(snapInput.value)));
   on(form,"submit",event=>{event.preventDefault();enterPoint(xInput?.value,yInput?.value);});
   on($("coordinate-clear"),"click",clearPoint);
+  function screenPoint(event){return camera?clientToScreen(canvas.getBoundingClientRect(),event.clientX,event.clientY,camera):null;}
+  on(canvas,"pointermove",event=>{
+    if(!active||animation||picking||event.pointerType==="touch"||player.completed||player.blockedRespawn)return;
+    const p=screenPoint(event),id=inspector?.hit(camera,p)?.id??null;
+    if(id!==hovered){hovered=id;dirty=true;}
+  });
+  on(canvas,"pointerleave",()=>{if(hovered){hovered=null;dirty=true;}});
   on(canvas,"click",event=>{
-    if(!camera||(!picking&&!objectMode))return;
-    const p=clientToScreen(canvas.getBoundingClientRect(),event.clientX,event.clientY,camera);
-    if(p){if(objectMode)inspector?.pick(camera,p);else pickAt(p);}
+    if(!camera||animation||resetDialog?.open||player.completed||player.blockedRespawn)return;
+    const p=screenPoint(event);if(!p)return;
+    if(picking){pickAt(p);return;}
+    if(!active||!inspector)return;
+    const hit=inspector.hit(camera,p);
+    if(hit){
+      if(!objectMode)setObjectMode(true,{list:false});
+      if(inspector.getState().selected!==hit.id){paletteLayout.reset();inspector.selectObject(hit.id,{direct:true});}
+    }else if(objectMode)setObjectMode(false);
+    canvas.focus?.({preventScroll:true});
   });
   function setActive(value){
     active=Boolean(value);input.clear();
-    if(active){dirty=true;updatePresentation();viewport?.resize();loop.start();}else{loop.stop();if(!result)audio.silence();animation=null;objectMode=false;inspector?.setActive(false);}
+    if(active){dirty=true;updatePresentation();viewport?.resize();loop.start();}else{loop.stop();if(!result)audio.silence();animation=null;hovered=null;paletteLayout.reset();objectMode=false;inspector?.setActive(false);}
     if(!active){hintStage=0;if(resetDialog?.open)resetDialog.close();}
     updateGuide();
   }
@@ -300,14 +330,14 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   }
   function setGuidance(value){guidanceEnabled=Boolean(value);updateGuide();redraw();return guidanceEnabled;}
   function applySpell(type,id,raw){
-    if(!roomSpells(room).includes(type)||!objectMode||animation)return {ok:false,code:"unavailable",message:"That spell is not available now."};
+    if(!roomSpells(room).includes(type)||!objectMode||animation||resetDialog?.open||player.completed||player.blockedRespawn)return {ok:false,code:"unavailable",message:"That spell is not available now."};
     const tx=TUTORIALS[type].commit(room,player,id,raw);
     if(!tx.ok)return tx;
     // Commit geometry + collision index together; animation is presentation only.
     history=recordCast(history,physics,player,lastSafe,tx.record);
     const mechanismChanged=room.objects.some(o=>o.kind==="linked-gate"&&o.open!==tx.room.objects.find(v=>v.id===o.id)?.open)||(room.deliveries??[]).some(t=>deliveryFilled(room,t)!==deliveryFilled(tx.room,t));
     room=tx.room;physics=tx.physics;situation=tutorialSituation(room,player);lastSafe=rememberSafePosition(physics,player,lastSafe);hintStage=0;
-    objectMode=false;inspector?.setActive(false);inspector?.replaceRoom(room);input.clear();
+    objectMode=false;hovered=null;paletteLayout.reset();inspector?.setActive(false);inspector?.replaceRoom(room);input.clear();
     if(locating){follow=true;locating=false;}
     cue(reducedMotion()&&mechanismChanged?"mechanism":type);
     if(!reducedMotion())animation={type,transition:tx.transition,elapsed:0,duration:TUTORIALS[type].duration,mechanismChanged};
@@ -315,7 +345,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     updateGuide();redraw();canvas.focus?.({preventScroll:true});return tx;
   }
   function clearRecoveryInteraction(){
-    animation=null;hintStage=0;lastEvent=null;input.clear();follow=true;locating=false;objectMode=false;picking=false;point=null;
+    animation=null;hintStage=0;lastEvent=null;hovered=null;paletteLayout.reset();input.clear();follow=true;locating=false;objectMode=false;picking=false;point=null;
     inspector?.setActive(false);inspector?.replaceRoom(room);
     if(xInput)xInput.value="";if(yInput)yInput.value="";
     if(message)message.textContent="No point selected";
@@ -350,7 +380,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     mode="overview";zoom=null;focus=null;toolsOpen=false;
     const heading=$("room-heading"),chapter=$("room-chapter");
     if(heading)heading.textContent=initialRoom.title;
-    canvas.setAttribute("aria-label",initialRoom.title+". Arrow keys or WASD to move; Space or Z to jump. Coordinate picking and object inspection pause movement.");
+    canvas.setAttribute("aria-label",initialRoom.title+". Arrow keys or WASD to move; Space or Z to jump. Click or tap a glowing object to choose a spell. Movement remains available while inspecting objects.");
     if(chapter)chapter.textContent=initialRoom.tutorial?"Chapter "+(["","I","II","III","IV","V","VI","VII"][initialRoom.chapter]??String(initialRoom.chapter))+" · Level "+initialRoom.number+" · "+roomSpells(initialRoom).map(t=>TUTORIALS[t].label).join(" + "):"Chapter I · Interactive object practice";
     if(attempt?.room?.id===initialRoom.id&&attempt.player&&!attempt.player.completed){
       room=attempt.room;physics=createPhysicsWorld(room);player={...attempt.player};history=attempt.history;lastSafe=attempt.lastSafe;result=null;situation=tutorialSituation(room,player);

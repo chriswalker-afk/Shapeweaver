@@ -185,7 +185,7 @@ try{
    await page.locator("#object-select").selectOption(id);
    assert.ok(await page.locator("#object-locate").isEnabled());
    if(index===0){await page.locator("#object-locate").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");await page.locator("#quick-camera").click();}
-   await page.locator("#object-spell").selectOption(type);
+   assert.ok(await page.locator("#palette-"+type).isEnabled());await page.locator("#palette-"+type).click();
    for(const [key,value] of Object.entries(fields)){
     const field=page.locator('#object-fields [name="'+key+'"]');
     if(await field.evaluate(e=>e.tagName==="SELECT"))await field.selectOption(value);else await field.fill(value);
@@ -219,7 +219,7 @@ try{
    await capture(page,name+"-level"+(index+5)+"-initial.png",index+5);
    for(const [move,[id,type,fields]] of spells.entries()){
     await page.locator("#object-toggle").click();
-    await page.locator("#object-select").selectOption(id);await page.locator("#object-spell").selectOption(type);
+    await page.locator("#object-select").selectOption(id);assert.ok(await page.locator("#palette-"+type).isEnabled());await page.locator("#palette-"+type).click();
     for(const [key,value] of Object.entries(fields)){
      const field=page.locator('#object-fields [name="'+key+'"]');
      if(await field.evaluate(e=>e.tagName==="SELECT"))await field.selectOption(value);else await field.fill(value);

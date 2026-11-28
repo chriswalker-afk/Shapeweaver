@@ -1,12 +1,12 @@
 import {deliveryFilled} from "../mechanisms/delivery.js";
-import {mirrorRailFor,railEquation} from "../mechanisms/movable-mirrors.js";
+import {mirrorRailFor,railEquation,railMirrorValue} from "../mechanisms/movable-mirrors.js";
 import {dockedSocket} from "../mechanisms/hinge-sockets.js";
 import {createObjectEngine} from "../core/object-engine.js";
 import {getSpell,SPELLS} from "./identity.js";
 import {screenToWorld} from "../rendering/camera.js";
-import {parsePreviewRequest} from "../transformations/preview-math.js";
+import {parsePreviewRequest,parseMirrorLine} from "../transformations/preview-math.js";
 import {SNAP_STEPS} from "../geometry/coordinates.js";
-import {translationReference,requiredRotationCentre,graphicalSpellTarget} from "../geometry/spell-picking.js";
+import {translationReference,requiredRotationCentre,graphicalSpellTarget,scalePresetAllowed} from "../geometry/spell-picking.js";
 import {transformationFeedback} from "./transformation-feedback.js";
 const format=p=>"("+p[0]+", "+p[1]+")";
 const refsText=refs=>refs.map(r=>r.id+" "+format(r.point)).join(" · ");
@@ -24,13 +24,38 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const graphical=$("spell-graphical-tools"),pickButton=$("spell-pick"),pickLabel=$("spell-pick-label"),pickHelp=$("spell-pick-help"),snapInput=$("spell-snap"),indicator=$("spell-pick-indicator"),rotationButtons=$("spell-rotation-buttons"),detailsTitle=$("spell-details-title");
   const angleButtons=["90","180","270"].map(v=>[v,$("spell-angle-"+v)]);
   const directionButtons=["clockwise","anticlockwise"].map(v=>[v,$("spell-direction-"+v)]);
-  let parameterPicking=false,parameterSnap=1,parameterTarget=null,pickMessage="";
-  const graphicalType=()=>active&&["translate","rotate"].includes(type);
+  const mirrorButtons=[["x","x"],["y","y"],["y=x","positive"],["y=-x","negative"]].map(([value,id])=>[value,$("spell-mirror-"+id)]);
+  const scaleButtons=[["1/2","half"],["3/2","three-halves"],["2","two"],["3","three"]].map(([value,id])=>[value,$("spell-factor-"+id)]);
+  const mirrorGroup=$("spell-mirror-buttons"),scaleGroup=$("spell-scale-buttons"),scaleRange=$("spell-scale-range"),linkedButton=$("spell-linked-mirror");
+  let parameterPicking=false,parameterSnap=1,parameterTarget=null,pickMessage="",mirrorAxis="x";
+  const graphicalType=()=>active&&["translate","rotate","reflect","enlarge"].includes(type);
+  const currentRail=()=>mirrorRailFor(room,engine.get(selected));
+  const lineKind=()=>parseMirrorLine(field("line")?.value)?.kind;
+  const pickOptions=()=>({mirrorAxis,linkedMirror:currentRail()?railMirrorValue(currentRail()):null});
   const field=name=>Array.from(fields.querySelectorAll("input, select")).find(e=>e.name===name);
   function writeRaw(values){for(const [key,value] of Object.entries(values)){const input=field(key);if(input)input.value=String(value);}}
   function syncGraphical(){
     const available=Boolean(graphicalType()),object=engine.get(selected),ref=type==="translate"?translationReference(object):null,centre=type==="rotate"?requiredRotationCentre(object):null;
-    const title=type==="translate"?"Choose "+(ref?.id??"A")+"′ destination":"Choose centre";
+    const rail=type==="reflect"?currentRail():null;
+    const line=type==="reflect"?lineKind():null;
+    const chosenMirror=parameterPicking?mirrorAxis:line;
+    const axis=parameterPicking?mirrorAxis:line==="y"?"y":"x";
+    const title=type==="translate"?"Choose "+(ref?.id??"A")+"′ destination":type==="reflect"?"Position "+(axis==="x"?"vertical":"horizontal")+" mirror":"Choose centre";
+    if(mirrorGroup)mirrorGroup.hidden=!available||type!=="reflect";
+    if(scaleGroup)scaleGroup.hidden=!available||type!=="enlarge";
+    if(scaleRange)scaleRange.textContent=object?.scaleRange?"Allowed per cast: "+object.scaleRange.join("–")+". Enter any allowed fraction or decimal.":"Enter an exact positive fraction or decimal.";
+    if(linkedButton){linkedButton.hidden=!rail;linkedButton.textContent=rail?"Use linked mirror: "+railEquation(rail):"";}
+    for(const [value,button] of mirrorButtons)if(button){
+      button.disabled=Boolean(rail&&value!=="x");
+      button.title=button.disabled?"This object must use its linked vertical mirror.":value==="x"?"Choose a vertical line on the grid":value==="y"?"Choose a horizontal line on the grid":value;
+      button.setAttribute("aria-pressed",String(type==="reflect"&&chosenMirror===value));
+    }
+    const factor=parsePreviewRequest("enlarge",{factor:field("factor")?.value,cx:0,cy:0})?.factor;
+    for(const [value,button] of scaleButtons)if(button){
+      const allowed=type==="enlarge"&&scalePresetAllowed(object,value);
+      button.disabled=!allowed;button.title=allowed?"Set scale factor "+value:"Outside this object's allowed scale range";
+      button.setAttribute("aria-pressed",String(allowed&&factor===parsePreviewRequest("enlarge",{factor:value,cx:0,cy:0})?.factor));
+    }
     if(graphical)graphical.hidden=!available;
     if(rotationButtons)rotationButtons.hidden=!available||type!=="rotate"||listOpen;
     if(detailsTitle){detailsTitle.hidden=!available||listOpen;detailsTitle.textContent=available?(object?.label??object?.id??"Object")+" · "+getSpell(type).label:"";}
@@ -39,14 +64,15 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(pickButton){pickButton.setAttribute("aria-pressed",String(parameterPicking));pickButton.disabled=!available;}
     if(pickLabel)pickLabel.textContent=parameterPicking?"Cancel point selection":title;
     if(snapInput)snapInput.value=String(parameterSnap);
-    if(pickHelp)pickHelp.textContent=parameterPicking?(pickMessage||"Click or tap a point in the room. Escape cancels."):(ref?ref.id+" = "+format(ref.point)+". Pick its image "+ref.id+"′ or enter the vector.":centre?"Pick the marked centre or enter its exact coordinates.":"Pick a centre or enter its exact coordinates.");
+    if(pickHelp)pickHelp.textContent=parameterPicking?(pickMessage||(type==="reflect"?"Click or tap to position the mirror. Escape cancels.":"Click or tap a point in the room. Escape cancels.")):(ref?ref.id+" = "+format(ref.point)+". Pick its image "+ref.id+"′ or enter the vector.":type==="reflect"?(rail?"Use the current linked mirror "+railEquation(rail)+", or enter its exact equation.":"Choose a vertical or horizontal mirror, a fixed diagonal, or type an equation."):centre?"Pick the marked centre or enter its exact coordinates.":type==="enlarge"?"Choose a centre and scale factor; lengths change in the same ratio.":"Pick a centre or enter its exact coordinates.");
     if(indicator){indicator.hidden=!parameterPicking;indicator.textContent=parameterPicking?(pickMessage||title+" · click or tap the grid"):"";}
     for(const [value,button] of angleButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("angle")?.value===value));
     for(const [value,button] of directionButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("direction")?.value===value));
   }
   function resetParameterPick(){parameterPicking=false;parameterTarget=null;pickMessage="";}
-  function setParameterPicking(value){
+  function setParameterPicking(value,axis=null){
     if(value&&!graphicalType())return false;
+    if(value&&type==="reflect")mirrorAxis=currentRail()?"x":axis==="x"||axis==="y"?axis:lineKind()==="y"?"y":"x";
     resetParameterPick();parameterPicking=Boolean(value);
     syncPanels();syncApply();onChange();
     if(parameterPicking)actions.focusWorld?.(true);
@@ -54,19 +80,19 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function trackParameter(camera,p){
     if(!parameterPicking)return false;
-    const next=p?graphicalSpellTarget(camera,room.bounds,engine.get(selected),type,p,parameterSnap):null;
+    const next=p?graphicalSpellTarget(camera,room.bounds,engine.get(selected),type,p,parameterSnap,pickOptions()):null;
     if(JSON.stringify(next)===JSON.stringify(parameterTarget))return false;
     parameterTarget=next;return true;
   }
   function pickParameter(camera,p){
     if(!parameterPicking)return false;
-    const target=graphicalSpellTarget(camera,room.bounds,engine.get(selected),type,p,parameterSnap);
+    const target=graphicalSpellTarget(camera,room.bounds,engine.get(selected),type,p,parameterSnap,pickOptions());
     if(!target){pickMessage="Choose a point inside the room.";parameterTarget=null;syncGraphical();onChange();return true;}
     resetParameterPick();writeRaw(target.raw);syncPanels();
     preview=null;previewRaw=null;previewPose=null;result.dataset.state="";
     const raw=readRaw();
     if(parsePreviewRequest(type,raw))showPreview(raw);
-    else{result.textContent="Centre selected: "+format([target.point.x,target.point.y])+". Choose angle and direction.";syncApply();onChange();}
+    else{result.textContent="Centre selected: "+format([target.point.x,target.point.y])+(type==="enlarge"?". Choose a scale factor.":". Choose angle and direction.");syncApply();onChange();}
     return true;
   }
   const listeners=[];
@@ -185,15 +211,23 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
   on(pickButton,"click",()=>setParameterPicking(!parameterPicking));
   on(snapInput,"change",()=>{const value=Number(snapInput.value);if(SNAP_STEPS.includes(value))parameterSnap=value;parameterTarget=null;pickMessage="";syncGraphical();onChange();});
-  function graphicalRotationChoice(key,value){
-    if(!active||type!=="rotate")return;
+  function graphicalChoice(spellType,key,value){
+    if(!active||type!==spellType)return;
     writeRaw({[key]:value});
     const raw=readRaw();
     if(!parameterPicking&&parsePreviewRequest(type,raw)){showPreview(raw);return;}
-    preview=null;previewRaw=null;previewPose=null;result.dataset.state="";result.textContent="Choose all rotation parameters.";syncGraphical();syncApply();onChange();
+    preview=null;previewRaw=null;previewPose=null;result.dataset.state="";result.textContent=type==="enlarge"?"Choose a centre and scale factor.":"Choose all rotation parameters.";syncGraphical();syncApply();onChange();
   }
-  for(const [value,button] of angleButtons)on(button,"click",event=>{graphicalRotationChoice("angle",value);if(event.detail!==0)actions.focusWorld?.();});
-  for(const [value,button] of directionButtons)on(button,"click",event=>{graphicalRotationChoice("direction",value);if(event.detail!==0)actions.focusWorld?.();});
+  for(const [value,button] of angleButtons)on(button,"click",event=>{graphicalChoice("rotate","angle",value);if(event.detail!==0)actions.focusWorld?.();});
+  for(const [value,button] of directionButtons)on(button,"click",event=>{graphicalChoice("rotate","direction",value);if(event.detail!==0)actions.focusWorld?.();});
+  function chooseMirror(value){
+    if(!active||type!=="reflect"||(currentRail()&&value!=="x"))return;
+    if(value==="x"||value==="y"){setParameterPicking(true,value);return;}
+    writeRaw({line:value});showPreview(readRaw());
+  }
+  for(const [value,button] of mirrorButtons)on(button,"click",()=>chooseMirror(value));
+  on(linkedButton,"click",()=>{const rail=currentRail();if(active&&type==="reflect"&&rail){writeRaw({line:railEquation(rail)});showPreview(readRaw());}});
+  for(const [value,button] of scaleButtons)on(button,"click",()=>{if(scalePresetAllowed(engine.get(selected),value))graphicalChoice("enlarge","factor",value);});
   function readRaw(){const raw={};for(const input of fields.querySelectorAll("input, select"))raw[input.name]=input.value.replace(/\u2212/g,"-");return raw;}
   on(form,"submit",event=>{event.preventDefault();showPreview(readRaw());});
   on(apply,"click",()=>{

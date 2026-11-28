@@ -848,3 +848,15 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view .object-panel input,#room-view .object-panel select{max-width:100%;min-width:0}
 #room-view .spell-graphical-tools button:focus-visible,#room-view .spell-graphical-tools select:focus-visible{outline:3px solid #ffe1a0;outline-offset:2px}
 @media(max-width:650px){#room-view .spell-graphical-tools{padding:.35rem}#room-view .spell-pick-help{flex-basis:100%}#room-view .spell-choice-group{max-width:100%}}
+
+/* PR46 — all four spell submenus share the same exact parameter form. */
+#room-view .spell-special-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .7rem;min-width:0}
+#room-view .spell-special-buttons .spell-choice-group button{display:inline-flex;align-items:center;justify-content:center;gap:.25rem}
+#room-view .spell-special-buttons svg{flex:none}
+#room-view .spell-special-buttons button:disabled{opacity:.48;cursor:default}
+#room-view .spell-mirror-buttons{color:#e5d0ff}
+#room-view #spell-mirror-buttons .spell-choice-group button[aria-pressed="true"]{background:#d5b8ed;color:#30243c;border-color:#ecd9ff}
+#room-view #spell-scale-buttons .spell-choice-group button[aria-pressed="true"]{background:#b8dfb5;color:#26392f;border-color:#d9f3cf}
+#room-view .spell-linked-mirror{min-height:44px;border-color:#bca0da!important;background:#463355!important;color:#f3e5ff!important;border-radius:.4rem!important;white-space:normal;text-align:left;max-width:100%}
+#room-view #spell-scale-range{flex-basis:12rem}
+@media(max-width:650px){#room-view .spell-special-buttons{max-width:100%}#room-view #spell-scale-range{flex-basis:100%}}

@@ -1,5 +1,5 @@
 import {worldToScreen} from "./camera.js";
-import {referencePoints} from "../transformations/preview-math.js";
+import {referencePoints,parseMirrorLine} from "../transformations/preview-math.js";
 import {translationReference,requiredRotationCentre} from "../geometry/spell-picking.js";
 import {signedRadians} from "../geometry/rotation-sweep.js";
 const COLOURS={translate:"#72d2e3",rotate:"#f2c477",enlarge:"#9cdaa4",reflect:"#c5a2f2"};
@@ -80,7 +80,7 @@ export function drawEnchantedObjects(ctx,camera,bounds,objects,selected,hovered)
 }
 /** Show a source marker and a live snapped cursor, without applying anything. */
 export function drawSpellPickGuide(ctx,camera,bounds,object,type,target){
-  if(!["translate","rotate"].includes(type))return;
+  if(!["translate","rotate","reflect","enlarge"].includes(type))return;
   const c=COLOURS[type],a=screen(camera,[bounds.minX,bounds.maxY]),b=screen(camera,[bounds.maxX,bounds.minY]);
   ctx.save();ctx.beginPath();ctx.rect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.clip();
   const ref=type==="translate"?translationReference(object):null,centre=type==="rotate"?requiredRotationCentre(object):null;
@@ -88,10 +88,14 @@ export function drawSpellPickGuide(ctx,camera,bounds,object,type,target){
   if(source){ctx.strokeStyle=c;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(source.x,source.y,7,0,Math.PI*2);ctx.stroke();}
   if(target){
     const p=worldToScreen(camera,target.point);
+    if(type==="reflect"){
+      const mirror=parseMirrorLine(target.raw.line),segment=mirror&&mirrorSegment(mirror,bounds);
+      if(segment){ctx.strokeStyle=c;ctx.lineWidth=2.4;ctx.setLineDash?.([6,4]);line(ctx,screen(camera,segment[0]),screen(camera,segment[1]));ctx.setLineDash?.([]);}
+    }
     if(ref&&source){ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.setLineDash?.([4,4]);line(ctx,source,p);ctx.setLineDash?.([]);}
     ctx.strokeStyle="#211c31";ctx.lineWidth=4;line(ctx,{x:p.x-8,y:p.y},{x:p.x+8,y:p.y});line(ctx,{x:p.x,y:p.y-8},{x:p.x,y:p.y+8});
     ctx.strokeStyle=c;ctx.lineWidth=2;line(ctx,{x:p.x-8,y:p.y},{x:p.x+8,y:p.y});line(ctx,{x:p.x,y:p.y-8},{x:p.x,y:p.y+8});
-    const text=(ref?ref.id+"′ ":target.marked?"Marked centre ":"Centre ")+"("+target.point.x+", "+target.point.y+")";
+    const text=type==="reflect"?target.raw.line+(target.marked?" · linked mirror":""):(ref?ref.id+"′ ":target.marked?"Marked centre ":"Centre ")+"("+target.point.x+", "+target.point.y+")";
     ctx.font="600 11px system-ui, sans-serif";const w=ctx.measureText(text).width;
     label(ctx,text,Math.max(6,Math.min(camera.width-w-6,p.x+10)),Math.max(12,Math.min(camera.height-12,p.y-14)),c);
   }
@@ -145,6 +149,14 @@ export function drawObjectOverlay(ctx,camera,bounds,objects,selected,preview,{sh
         const a=screen(camera,refs[i].point),b=screen(camera,geometry.points[i].point);
         ctx.strokeStyle=c;ctx.lineWidth=1;line(ctx,a,b);
         if(Math.hypot(a.x-b.x,a.y-b.y)>5)dot(ctx,{x:(a.x+b.x)/2,y:(a.y+b.y)/2},c,2);
+        // One unobtrusive right-angle marker makes the perpendicular
+        // correspondence explicit without crowding every vertex.
+        const distance=Math.hypot(b.x-a.x,b.y-a.y);
+        if(i===0&&distance>=30){
+          const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},ux=(b.x-a.x)/distance,uy=(b.y-a.y)/distance,t=5;
+          const q={x:m.x-ux*t,y:m.y-uy*t},r={x:q.x-uy*t,y:q.y+ux*t},s={x:m.x-uy*t,y:m.y+ux*t};
+          ctx.setLineDash?.([]);line(ctx,q,r);line(ctx,r,s);ctx.setLineDash?.([5,4]);
+        }
       }
     }
     if(request.centre){

@@ -5,7 +5,7 @@ import {mkdir,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {createStaticServer} from "./serve.mjs";
 import {verifyDist} from "./verify-dist.mjs";
-import {LEVELS} from "../src/levels/campaign.js";
+import {GATEHOUSE_PREVIEW} from "../src/levels/gatehouse-preview.js";
 import {createPhysicsWorld} from "../src/physics/collision.js";
 const root=fileURLToPath(new URL("../dist/",import.meta.url));
 await verifyDist(root);
@@ -22,8 +22,7 @@ const report=[],cases=[
  {name:"tablet",width:768,height:1024,touch:true},
  {name:"enlarged-text",width:390,height:844,touch:true,zoom:2}
 ];
-const ladder=LEVELS.find(l=>createPhysicsWorld(l.room).ladders.length>0);
-assert.ok(ladder,"campaign has a ladder room");
+assert.ok(createPhysicsWorld(GATEHOUSE_PREVIEW).ladders.length>0,"practice has a climbable ladder");
 const box=async(locator)=>{const b=await locator.boundingBox();assert.ok(b,"expected visible "+locator);return b;};
 const centre=b=>({x:b.x+b.width/2,y:b.y+b.height/2});
 const held=(page,action)=>page.locator('[data-move="'+action+'"][data-held="true"]');
@@ -136,8 +135,7 @@ try{
    await page.locator("#room-reset-cancel").click();assert.equal(await moves.innerText(),"Moves: 1");
    await reset(page,true);assert.equal(await moves.innerText(),"Moves: 0");assert.ok(await page.locator("#undo-cast").isDisabled());
    await page.locator("#close-room").click();await page.locator("#campaign-view").waitFor();
-   await page.locator("#library-back").click();await page.locator('.chapter-card[data-chapter="'+ladder.chapter+'"]').click();
-   await page.locator('.library-level[data-level="'+ladder.number+'"]').click();await page.locator("#library-play").click();
+   await page.locator("#close-campaign").click();await page.locator("#open-room").click();
    await page.locator("#climb-controls").waitFor();await geometry(page,c);
    if(c.name==="portrait"||c.name==="landscape")await page.screenshot({path:out+"/"+c.name+"-ladder.png",fullPage:true});
    assert.deepEqual(errors,[]);

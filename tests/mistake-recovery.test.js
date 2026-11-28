@@ -97,7 +97,7 @@ test("invalid feedback is specific, free and does not reveal level answers",()=>
   const message=transformationFeedback({ok:false,code:"parameters",message:"Enter all required mathematical parameters."},type);
   assert.match(message,phrase);assert.match(message,/No move used/);
  }
- assert.match(transformationFeedback({ok:false,code:"player-supported",message:"Move off."},"reflect"),/step off/);
+ assert.match(transformationFeedback({ok:false,code:"player-supported",message:"Move off."},"reflect"),/step off/i);
  assert.match(transformationFeedback({ok:false,code:"path-bounds",message:"Outside room."},"rotate"),/entire arc/);
  assert.match(transformationFeedback({ok:false,code:"unsupported",message:"No support."},"enlarge"),/supporting surface/);
  assert.equal(transformationFeedback({ok:true,message:"Clear."},"translate"),"Clear.");

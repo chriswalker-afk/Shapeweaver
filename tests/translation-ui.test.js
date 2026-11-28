@@ -726,8 +726,8 @@ test("world click directly selects an enchanted object, four spells reflect perm
  assert.equal(els["movement-controls"].hidden,false);
  for(const field of els["object-fields"].querySelectorAll())field.value=field.name==="dx"?"12":"0";
  els["object-form"].fire("submit");assert.ok(c.inspector.getState().preview.ok);
- view.fire("keydown",{code:"ArrowRight"});frame(45);view.fire("keyup",{code:"ArrowRight"});frame(12);
- assert.ok(c.getPlayer().x>4,"movement continues with spell editor open");
+ view.fire("keydown",{code:"ArrowRight"});view.fire("keydown",{code:"Space"});frame(45);view.fire("keyup",{code:"Space"});view.fire("keyup",{code:"ArrowRight"});frame(35);
+ assert.ok(c.getPlayer().x>4&&c.getPlayer().grounded&&Math.abs(c.getPlayer().y-3.5)<.05,"jump onto beam with spell editor open: "+JSON.stringify(c.getPlayer()));
  assert.equal(c.inspector.getState().selected,"brook-beam");
  assert.equal(c.inspector.getState().preview.ok,false,"apprentice on beam invalidates live preview");
  assert.equal(els["object-apply"].disabled,true);click("object-apply");assert.equal(c.getRecords().length,0);

@@ -90,12 +90,13 @@ try{
    await page.locator('#object-fields [name="dx"]').fill("12");await page.locator('#object-fields [name="dy"]').fill("0");
    await page.locator('#object-form button[type="submit"]').click();
    const apply=page.locator("#object-apply");assert.ok(await apply.isEnabled());
-   // The apprentice walks onto the source beam; its previously safe preview
+   // The apprentice jumps onto the raised source beam; its previously safe preview
    // must now be invalidated, not committed using the stale player pose.
-   await canvas(page).focus();await page.keyboard.down("ArrowRight");
+   await canvas(page).focus();await page.keyboard.down("ArrowRight");await page.keyboard.down("Space");
    try{
+    await page.keyboard.up("Space");
     await page.waitForFunction(()=>document.getElementById("object-result").dataset.state==="invalid",null,{timeout:4000});
-   }finally{await page.keyboard.up("ArrowRight");}
+   }finally{await page.keyboard.up("ArrowRight");await page.keyboard.up("Space");}
    assert.ok(await apply.isDisabled());assert.equal(await moves.innerText(),"Moves: 0");
    assert.equal(await stage(page).getAttribute("data-selected-object"),"brook-beam");
    await canvas(page).focus();await page.keyboard.down("ArrowLeft");

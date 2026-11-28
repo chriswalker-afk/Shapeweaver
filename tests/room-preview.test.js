@@ -28,6 +28,7 @@ function fixture(){
 }
 test("room coordinate controls, exact input, picking, resize and cleanup",()=>{
   const f=fixture(),{els,rect}=f,room=mountRoomPreview(f.document,f.view);
+  room.setActive(true);
   const click=id=>els[id].fire("click");
   assert.deepEqual(room.getCoordinateState(),{grid:true,axes:true,picking:false,snap:1,point:null});
   assert.equal(els["coordinate-panel"].hidden,true);

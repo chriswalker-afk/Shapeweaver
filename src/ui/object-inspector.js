@@ -124,7 +124,12 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   on(toggle,"click",()=>{if(active&&listOpen)onToggle(false);else onToggle(true,{list:true});});
   on($("object-close"),"click",()=>onToggle(false));on($("spell-palette-close"),"click",()=>onToggle(false));
-  for(const [s,b] of paletteButtons)on(b,"click",()=>{if(!b.disabled&&selectType(s.id)){fields.querySelectorAll("input, select")[0]?.focus?.({preventScroll:true});}});
+  for(const [s,b] of paletteButtons)on(b,"click",event=>{
+    if(!b.disabled&&selectType(s.id)){
+      if(event.detail===0)fields.querySelectorAll("input, select")[0]?.focus?.({preventScroll:true});
+      else actions.focusWorld?.();
+    }
+  });
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
   function readRaw(){const raw={};for(const input of fields.querySelectorAll("input, select"))raw[input.name]=input.value.replace(/\u2212/g,"-");return raw;}
   on(form,"submit",event=>{event.preventDefault();showPreview(readRaw());});

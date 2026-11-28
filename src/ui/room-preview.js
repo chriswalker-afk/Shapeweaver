@@ -115,7 +115,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   inspector=mountObjectInspector(document,room,()=>player,()=>{updateGuide();redraw();},setObjectMode,{
     canApply:type=>Boolean(roomSpells(room).includes(type)&&!animation&&!player.completed&&!player.blockedRespawn),
     preview:(type,id,raw)=>TUTORIALS[type].preview(room,player,id,raw),
-    apply:applySpell
+    apply:applySpell,focusWorld:()=>canvas.focus?.({preventScroll:true})
   });
   function updateControls(){
     if(secondaryTools)secondaryTools.hidden=!toolsOpen;

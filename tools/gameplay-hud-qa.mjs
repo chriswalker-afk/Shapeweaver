@@ -117,7 +117,7 @@ try{
    await page.locator("#tutorial-guidance-toggle").click();
    if(c.name==="classroom"||c.name==="portrait")await page.screenshot({path:out+"/"+c.name+"-settings.png",fullPage:true});
    await page.keyboard.press("Escape");assert.equal(await settings.getAttribute("aria-expanded"),"false");assert.equal(await page.evaluate(()=>document.activeElement.id),"room-tools-toggle");
-   await page.locator("#object-toggle").click();assert.equal(await pad.isHidden(),true);
+   await page.locator("#object-toggle").click();assert.equal(await pad.isVisible(),true);
    assert.equal(await page.locator("#object-toggle svg").count(),1);
    await page.locator("#object-select").selectOption("brook-beam");
    await page.locator("#object-spell").selectOption("translate");

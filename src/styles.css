@@ -811,3 +811,14 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view .spell-palette[data-docked="true"] .spell-choice img{width:24px;height:24px}
 @media(max-width:650px){#room-view .spell-palette[data-docked="true"] .spell-palette-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(64px,4rem)),1fr))}#room-view .spell-palette[data-docked="true"] .spell-choice{flex-direction:column}}
 @media(pointer:coarse){#room-view .spell-palette-heading button{min-width:44px;min-height:44px}}
+
+/* Compact layouts remain touch-safe on hybrid devices, even when the most
+   recent input switches the browser's reported primary pointer to fine. */
+@media(max-width:900px), (max-height:520px){
+ #room-view .game-hud .hud-button,#room-view .stage-tools .hud-button{min-width:44px;min-height:44px}
+}
+@media(any-pointer:coarse){
+ #room-view .game-hud .hud-button,#room-view .stage-tools .hud-button,#room-view .room-secondary-tools button{min-width:44px;min-height:44px}
+}
+
+@media(max-width:900px),(max-height:520px){#room-view .spell-palette-heading button{min-width:44px;min-height:44px}}

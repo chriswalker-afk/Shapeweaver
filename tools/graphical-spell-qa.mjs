@@ -32,6 +32,13 @@ async function arm(page){
  assert.equal(await page.locator("#tutorial-guide").getAttribute("data-step"),"Choose on grid");
  assert.equal(await page.locator("#spell-preview-state").textContent(),"Choose on the grid");
 }
+async function assertActionVisible(page){
+ const info=await page.evaluate(()=>{
+  const card=document.getElementById("spell-palette"),button=document.getElementById("object-apply"),b=button.getBoundingClientRect(),c=card.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+  return {width:b.width,height:b.height,visible:!button.hidden&&b.top>=c.top-1&&b.bottom<=c.bottom+1&&b.left>=c.left-1&&b.right<=c.right+1&&button.contains(hit)};
+ });
+ assert.ok(info.visible&&info.height>=44&&info.width>=44,"Apply is visible without scrolling the review body "+JSON.stringify(info));
+}
 async function checkValues(page,values){
  for(const [name,value] of Object.entries(values))assert.equal(Number(await field(page,name).inputValue()),value,name+" exact value");
 }
@@ -99,6 +106,7 @@ try{
    await arm(page);await worldClick(page,c,brook,{x:15,y:3});await checkValues(page,{dx:12,dy:0});await stepIs(page,"review");assert.ok(await apply(page).isEnabled());assert.equal(await moves(page).innerText(),"Moves: 0");
    assert.equal(await guide.getAttribute("data-step"),"Apply or revise");assert.equal(await page.locator("#spell-preview-state").innerText(),"Preview ready");assert.match(await page.locator("#spell-summary").innerText(),/12 horizontal, 0 vertical/);
    assert.notEqual(await apply(page).evaluate(e=>getComputedStyle(e).backgroundColor),await page.locator("#object-clear").evaluate(e=>getComputedStyle(e).backgroundColor));
+   await assertActionVisible(page);
    const graphical=await page.locator("#object-result").innerText();await backSpell(page);await page.locator("#object-preview").click();assert.equal(await page.locator("#object-result").innerText(),graphical);
    await page.screenshot({path:out+"/"+c.name+"-translation.png",fullPage:true});
    await backSpell(page);await arm(page);await page.keyboard.press("Escape");await field(page,"dx").fill("11");assert.ok(await apply(page).isDisabled());
@@ -112,7 +120,7 @@ try{
    await page.locator("#spell-angle-90").click();await stepIs(page,"direction");await page.screenshot({path:out+"/"+c.name+"-direction.png",fullPage:true});await page.locator("#spell-direction-anticlockwise").click();
    assert.equal(await field(page,"angle").inputValue(),"90");assert.equal(await field(page,"direction").inputValue(),"anticlockwise");assert.ok(await apply(page).isEnabled());assert.equal(await moves(page).innerText(),"Moves: 0");
    const rotation=await page.locator("#object-result").innerText();await backSpell(page,3);await enterSpellParameters(page,"rotate",{angle:"90",direction:"anticlockwise",cx:"14",cy:"8"});assert.equal(await page.locator("#object-result").innerText(),rotation);
-   await page.screenshot({path:out+"/"+c.name+"-rotation.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");assert.ok(await card.isHidden());
+   await assertActionVisible(page);await page.screenshot({path:out+"/"+c.name+"-rotation.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");assert.ok(await card.isHidden());
    let cheese;
    if(c.name==="desktop"){
     await canvas(page).focus();await page.keyboard.down("ArrowRight");try{await page.locator("#results-view").waitFor({state:"visible",timeout:15000});}finally{await page.keyboard.up("ArrowRight");}
@@ -125,14 +133,14 @@ try{
    const half=await page.locator("#object-result").innerText();await backSpell(page);await field(page,"factor").fill("0.5");await page.locator("#object-preview").click();assert.equal(await page.locator("#object-result").innerText(),half);
    await backSpell(page);await field(page,"factor").fill("4");await page.locator("#object-preview").click();assert.ok(await apply(page).isDisabled());assert.equal(await page.locator("#spell-preview-state").innerText(),"Revise parameters");assert.equal(await guide.getAttribute("data-step"),"Revise");
    await backSpell(page);await page.locator("#spell-factor-three").click();assert.ok(await apply(page).isEnabled());await backSpell(page,2);await arm(page);await page.keyboard.press("Escape");await page.locator("#object-preview").click();await page.locator("#spell-factor-three").click();assert.ok(await apply(page).isEnabled());
-   await page.screenshot({path:out+"/"+c.name+"-enlargement.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
+   await assertActionVisible(page);await page.screenshot({path:out+"/"+c.name+"-enlargement.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
    const barrel=await openLevel(page,4);await worldClick(page,c,barrel,{x:4.5,y:4});await page.locator("#palette-reflect").click();await stepIs(page,"mirror");await geometry(page,c);await page.screenshot({path:out+"/"+c.name+"-mirror.png",fullPage:true});
    await page.locator("#spell-mirror-y").click();await stepIs(page,"line");assert.equal(await pick(page).getAttribute("aria-pressed"),"true");await worldClick(page,c,barrel,{x:9,y:1});assert.equal(await field(page,"line").inputValue(),"y = 1");assert.ok(await apply(page).isDisabled());await backSpell(page,2);
    for(const [id,value] of [["positive","y=x"],["negative","y=-x"]]){await page.locator("#spell-mirror-"+id).click();await stepIs(page,"review");assert.equal(await field(page,"line").inputValue(),value);assert.equal(await moves(page).innerText(),"Moves: 0");await backSpell(page);}
    await page.locator("#spell-mirror-x").click();await stepIs(page,"line");assert.ok(await card.isVisible());await worldClick(page,c,barrel,{x:15,y:6});assert.equal(await field(page,"line").inputValue(),"x = 15");assert.ok(await apply(page).isEnabled());
    await backSpell(page);await arm(page);await page.keyboard.press("Escape");assert.equal(await field(page,"line").inputValue(),"x = 15");assert.ok(await apply(page).isDisabled());await page.locator("#object-preview").click();assert.ok(await apply(page).isEnabled());assert.match(await page.locator("#spell-summary").innerText(),/Mirror line: x = 15/);
    const reflection=await page.locator("#object-result").innerText();await backSpell(page);await page.locator("#object-preview").click();assert.equal(await page.locator("#object-result").innerText(),reflection);
-   await page.screenshot({path:out+"/"+c.name+"-reflection.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
+   await assertActionVisible(page);await page.screenshot({path:out+"/"+c.name+"-reflection.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
    if(c.name==="desktop"||c.name==="portrait"){
     const linked=await openLevel(page,31);await worldClick(page,c,linked,{x:10,y:17.35});await page.locator("#palette-translate").click();await enterSpellParameters(page,"translate",{dx:"9",dy:"0"});assert.ok(await apply(page).isEnabled());await apply(page).click();
     await worldClick(page,c,linked,{x:8,y:4.5});await page.locator("#palette-reflect").click();for(const id of ["y","positive","negative"])assert.ok(await page.locator("#spell-mirror-"+id).isDisabled());

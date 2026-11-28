@@ -976,3 +976,17 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
    zoom gestures. Keep browser pinch zoom and scrolling available. */
 #room-view #room-canvas,#room-view .spell-palette button{touch-action:manipulation}
 #room-view .spell-palette #spell-drag{touch-action:none}
+
+/* Acceptance: a short landscape screen must never conceal Apply / Revise
+   below scrollable review details. Keep the action footer on the card. */
+#room-view .spell-palette .spell-card-content{flex:1 1 auto;min-height:0}
+#room-view .spell-palette #spell-action-footer{flex:0 0 auto;display:flex;align-items:stretch;gap:.3rem;max-width:100%;padding:.2rem 0 0;border-top:1px solid #7d6886;min-width:0}
+#room-view .spell-palette #spell-action-footer button{flex:1 1 auto;min-width:44px;min-height:44px;padding:.3rem .45rem;border-radius:.45rem;border:1px solid #8c725e;background:#211c31;color:#f3e4c7;font:700 .76rem/1.2 var(--sans,system-ui,sans-serif);white-space:normal}
+#room-view .spell-palette #spell-action-footer .preview-action{color:#302438;background:#e6c18c;border-color:#f6d9a2}
+#room-view .spell-palette #spell-action-footer button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-height:520px) and (orientation:landscape){
+ #room-view .spell-palette[data-step="review"] .spell-step-heading{display:none}
+ #room-view .spell-palette[data-step="review"] .spell-action-bar{padding:0;border:0}
+ #room-view .spell-palette[data-step="review"] .spell-preview-info{gap:.1rem}
+ #room-view .spell-palette[data-step="review"] #spell-summary{font-size:.78rem}
+}

@@ -29,7 +29,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const scaleButtons=[["1/2","half"],["3/2","three-halves"],["2","two"],["3","three"]].map(([value,id])=>[value,$("spell-factor-"+id)]);
   const mirrorGroup=$("spell-mirror-buttons"),scaleGroup=$("spell-scale-buttons"),scaleRange=$("spell-scale-range"),linkedButton=$("spell-linked-mirror");
   const cardContent=$("spell-card-content"),paletteOptions=$("spell-palette-options"),paletteNote=$("spell-palette-note"),backButton=$("spell-back"),minimizeButton=$("spell-minimize"),currentIcon=$("spell-current-icon");
-  const listPanel=$("spell-object-list"),stepHeading=$("spell-step-heading"),stepTitle=$("spell-step-title"),stepCount=$("spell-step-count"),stepValues=$("spell-step-values"),pickControls=$("spell-pick-controls"),angleGroup=$("spell-angle-group"),directionGroup=$("spell-direction-group"),actionBar=$("spell-action-bar"),extra=$("spell-extra"),reviseButton=$("object-clear");
+  const listPanel=$("spell-object-list"),stepHeading=$("spell-step-heading"),stepTitle=$("spell-step-title"),stepCount=$("spell-step-count"),stepValues=$("spell-step-values"),pickControls=$("spell-pick-controls"),angleGroup=$("spell-angle-group"),directionGroup=$("spell-direction-group"),actionBar=$("spell-action-bar"),actionFooter=$("spell-action-footer"),extra=$("spell-extra"),reviseButton=$("object-clear");
   let step="choose",lineStep=false,minimized=false,draftError="",fieldWrappers=new Map();
   let parameterPicking=false,parameterSnap=1,parameterTarget=null,pickMessage="",mirrorAxis="x";
   const graphicalType=()=>active&&["translate","rotate","reflect","enlarge"].includes(type);
@@ -94,7 +94,8 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     const names=parameterPicking?[]:stepFields(step);
     for(const [name,wrapper] of fieldWrappers)wrapper.hidden=!names.includes(name);
     fields.hidden=!editing||!names.length;
-    if(actionBar)actionBar.hidden=!editing||parameterPicking||(!review&&!names.length);
+    if(actionBar)actionBar.hidden=!editing||!review;
+    if(actionFooter)actionFooter.hidden=minimized||!editing||parameterPicking||(!review&&!names.length);
     if(previewButton){previewButton.hidden=review||parameterPicking||!names.length;previewButton.textContent=nextSpellStep(type,step,lineStep)==="review"?"Preview":"Next";}
     if(reviseButton)reviseButton.hidden=!review;
     if(extra){extra.hidden=!selected||(!review&&Boolean(type))||(!review&&!listOpen);if(!review)extra.open=false;}

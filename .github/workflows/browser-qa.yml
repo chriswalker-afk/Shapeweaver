@@ -30,6 +30,7 @@ jobs:
       - run: node tools/library-qa.mjs
       - run: node tools/gameplay-hud-qa.mjs
       - run: node tools/direct-object-qa.mjs
+      - run: node tools/graphical-spell-qa.mjs
       - run: node tools/workshop-browser-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -66,6 +67,13 @@ jobs:
         with:
           name: shapeweaver-direct-object-review
           path: browser-qa/direct-object-review/
+          if-no-files-found: warn
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shapeweaver-graphical-spell-review
+          path: browser-qa/graphical-spell-review/
           if-no-files-found: warn
           overwrite: true
   campaign:

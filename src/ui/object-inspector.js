@@ -49,7 +49,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(value&&!graphicalType())return false;
     resetParameterPick();parameterPicking=Boolean(value);
     syncPanels();syncApply();onChange();
-    if(parameterPicking)actions.focusWorld?.();
+    if(parameterPicking)actions.focusWorld?.(true);
     return parameterPicking;
   }
   function trackParameter(camera,p){
@@ -192,8 +192,8 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(!parameterPicking&&parsePreviewRequest(type,raw)){showPreview(raw);return;}
     preview=null;previewRaw=null;previewPose=null;result.dataset.state="";result.textContent="Choose all rotation parameters.";syncGraphical();syncApply();onChange();
   }
-  for(const [value,button] of angleButtons)on(button,"click",()=>graphicalRotationChoice("angle",value));
-  for(const [value,button] of directionButtons)on(button,"click",()=>graphicalRotationChoice("direction",value));
+  for(const [value,button] of angleButtons)on(button,"click",event=>{graphicalRotationChoice("angle",value);if(event.detail!==0)actions.focusWorld?.();});
+  for(const [value,button] of directionButtons)on(button,"click",event=>{graphicalRotationChoice("direction",value);if(event.detail!==0)actions.focusWorld?.();});
   function readRaw(){const raw={};for(const input of fields.querySelectorAll("input, select"))raw[input.name]=input.value.replace(/\u2212/g,"-");return raw;}
   on(form,"submit",event=>{event.preventDefault();showPreview(readRaw());});
   on(apply,"click",()=>{

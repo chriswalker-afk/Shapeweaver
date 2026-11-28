@@ -37,7 +37,7 @@ async function assertPalette(page,c,level,id,allowed){
  assert.equal(await stage(page).getAttribute("data-selected-object"),id);
  const object=level.room.objects.find(o=>o.id===id);
  assert.equal(await page.locator("#spell-palette-name").innerText(),object.label??id);
- assert.equal(await palette(page).locator("[data-spell]").count(),4);
+ assert.equal(await palette(page).locator("#spell-palette-options .spell-choice[data-spell]").count(),4);
  for(const s of SPELLS){
   const button=page.locator("#palette-"+s.id);
   assert.equal(await button.isDisabled(),!allowed.includes(s.id));

@@ -25,3 +25,5 @@ Implement as cohesive PR48; no workshop work. Inspect rendered examples for each
 
 ## Implementation
 The step controller shares the original canonical fields and validators. Only current inputs are displayed. The same card owns the object list, parameters and final review. Back preserves values but invalidates the old preview, requiring a fresh complete preview before Apply. Pointer capture is restricted to the grip; arrow keys (Shift for larger movements), Home and the Reset card position action support keyboard repositioning. Minimise retains a reachable header even while picking. On very short or enlarged-text layouts only the card body may scroll, and its header remains reachable. The overlay occupies no stage grid track.
+
+Acceptance now drives each visible step in the 144-case campaign and production checks, and exercises real card dragging and staged graphical/typed equivalence in the six-layout graphical suite. Screenshots cover each step; manual visual review remains outstanding.

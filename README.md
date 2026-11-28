@@ -108,3 +108,6 @@ PR45 adds `node tools/graphical-spell-qa.mjs` after a production build. Six layo
 
 ### Final gameplay acceptance (PR47)
 The existing six-layout graphical acceptance now checks the tutorial rail, progressive hints, exact preview summary, differentiated cast actions and one complete graphical rotation-to-results-to-next-level journey. The direct-object suite checks palette avoidance of the apprentice and portal. See [gameplay UX and physical-device checklist](docs/gameplay-ux.md#final-acceptance-checklist).
+
+### In-scene spell acceptance (PR48)
+The original four-icon palette now owns one progressive spell card and canonical parameter form. Browser QA enters each visible step rather than a long form. Graphical acceptance covers six viewport/text layouts, actual pointer/touch dragging, all four staged spells, exact values, preview safety and real completion; screenshots include icons, centre, angle, direction, factor, mirror and review states. No below-scene spell editor or extra stage layout track. See [in-scene spell editor](docs/in-scene-spell-editor.md).

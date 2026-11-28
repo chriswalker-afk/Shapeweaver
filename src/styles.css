@@ -823,3 +823,28 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 
 
 @media(max-width:900px),(max-height:520px){#room-view .spell-palette-heading button{min-width:44px;min-height:44px}}
+
+/* PR45: precise graphical input, with the original numeric values in one form. */
+#room-view .spell-graphical-tools{flex:1 1 100%;display:grid;gap:.4rem;min-width:0;padding:.38rem .5rem;border:1px solid #75627e;border-radius:.5rem;background:#352b44}
+#room-view .object-panel[data-graphical="true"][data-list="false"] .object-list-field,
+#room-view .object-panel[data-graphical="true"][data-list="false"] .rotation-exact-choice{display:none}
+#room-view .spell-details-title{font:700 1rem/1.2 var(--display);color:#f6deb4;overflow-wrap:anywhere}
+#room-view .spell-pick-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem;min-width:0}
+#room-view .spell-pick-button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.4rem .65rem;border:1px solid #79bdcc;background:#324e61;color:#ecf8f7;font-weight:700;border-radius:.45rem;max-width:100%;white-space:normal;text-align:left}
+#room-view .spell-pick-button svg{flex:none}
+#room-view .spell-pick-button[aria-pressed="true"]{background:#d6b271;color:#2e263b;border-color:#ffe3aa}
+#room-view .spell-snap-field{flex:0 1 auto;min-width:0}
+#room-view .spell-snap-field select{min-height:44px;max-width:100%}
+#room-view .spell-pick-help{flex:1 1 11rem;color:#eee1d1;overflow-wrap:anywhere;min-width:0}
+#room-view .spell-rotation-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;min-width:0}
+#room-view .spell-choice-group{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;min-width:0}
+#room-view .spell-choice-group>span{font-size:.75rem;font-weight:700;color:#eed8ac}
+#room-view .spell-choice-group button{min-height:44px;min-width:44px;border:1px solid #9a815e;border-radius:.4rem;background:#30263e;color:#f5dfbc;font-weight:650;white-space:normal}
+#room-view .spell-choice-group button[aria-pressed="true"]{background:#e5bd7f;color:#30243c;border-color:#ffe1a8}
+#room-view .spell-pick-indicator{flex:1 1 10rem;color:#a8e9ee;background:#272b40;border-left:2px solid #72d2e3;border-radius:.2rem;padding:.3rem .45rem;font-size:.75rem;overflow-wrap:anywhere;min-width:0}
+#room-view .object-panel .vector-entry{max-width:100%;min-width:0}
+#room-view .object-panel .vector-entry label{grid-template-columns:minmax(0,1fr) minmax(3.25rem,5rem);min-width:0}
+#room-view .object-panel .vector-entry input{width:100%;min-width:0}
+#room-view .object-panel input,#room-view .object-panel select{max-width:100%;min-width:0}
+#room-view .spell-graphical-tools button:focus-visible,#room-view .spell-graphical-tools select:focus-visible{outline:3px solid #ffe1a0;outline-offset:2px}
+@media(max-width:650px){#room-view .spell-graphical-tools{padding:.35rem}#room-view .spell-pick-help{flex-basis:100%}#room-view .spell-choice-group{max-width:100%}}

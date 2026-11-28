@@ -102,3 +102,6 @@ PR43 adds a focused production browser check: `node tools/gameplay-hud-qa.mjs` a
 
 ### Direct-object acceptance
 PR44 adds `node tools/direct-object-qa.mjs` after a production build. It checks the actual world click/tap and four existing spell icons at six layouts, palette containment or docking, independent movement with a live preview, rejection when the apprentice moves into an unsafe pose, and the keyboard-accessible object list. The browser workflow publishes `shapeweaver-direct-object-review`; campaign shards exercise all 144 cases through the contextual spell icons as well.
+
+### Graphical spell parameters
+PR45 adds `node tools/graphical-spell-qa.mjs` after a production build. Six layouts exercise actual click/tap destination and centre picking, exact values, snapping, cancellation, close-up mapping, permitted angle/direction buttons, invalid hinge and the same free preview as typed input. It publishes `shapeweaver-graphical-spell-review`; all previous workflow gates remain required.

@@ -12,7 +12,7 @@ function node(tag="div"){
   fire(k,event={}){listeners.get(k)?.({preventDefault(){},...event})},focus(){this.focused=true}};
 }
 function fixture(reduce,withApp=false,modal=false){
- const ids="room-canvas room-stage room-status quick-camera focus-toggle motion-toggle sound-toggle object-locate object-image room-tools-toggle room-secondary-tools climb-controls coordinate-close play-status room-heading room-chapter movement-controls spell-palette spell-palette-name spell-palette-close palette-translate palette-reflect palette-rotate palette-enlarge camera-overview camera-inspect camera-left camera-right camera-up camera-down camera-zoom-in camera-zoom-out grid-toggle axes-toggle pick-toggle coordinate-panel coordinate-snap coordinate-x coordinate-y coordinate-form coordinate-result coordinate-clear object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note tutorial-tools tutorial-guide tutorial-hint tutorial-guidance-toggle tutorial-hint-panel tutorial-hint-title tutorial-hint-text tutorial-hint-previous tutorial-hint-next tutorial-hint-close tutorial-moves reset-practice undo-cast return-safety recovery-count world app-status title-view spellbook-view title-art room-view spell-name spell-description spell-example spell-image spell-detail translation-vector open-spellbook close-spellbook spellbook-heading open-room open-continue open-home continue-detail continue-note home-progress-text home-stars-text home-progress-bar close-room results-view results-heading results-level results-stars results-message results-stats results-thresholds results-best results-history results-empty results-replay results-next results-title".split(" ");
+ const ids="room-canvas room-stage room-status quick-camera focus-toggle motion-toggle sound-toggle object-locate object-image room-tools-toggle room-secondary-tools climb-controls coordinate-close play-status room-heading room-chapter movement-controls spell-palette spell-palette-name spell-palette-close spell-graphical-tools spell-pick spell-pick-label spell-pick-help spell-snap spell-pick-indicator spell-details-title spell-rotation-buttons spell-angle-90 spell-angle-180 spell-angle-270 spell-direction-clockwise spell-direction-anticlockwise palette-translate palette-reflect palette-rotate palette-enlarge camera-overview camera-inspect camera-left camera-right camera-up camera-down camera-zoom-in camera-zoom-out grid-toggle axes-toggle pick-toggle coordinate-panel coordinate-snap coordinate-x coordinate-y coordinate-form coordinate-result coordinate-clear object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-close object-clear object-apply object-preview-note tutorial-tools tutorial-guide tutorial-hint tutorial-guidance-toggle tutorial-hint-panel tutorial-hint-title tutorial-hint-text tutorial-hint-previous tutorial-hint-next tutorial-hint-close tutorial-moves reset-practice undo-cast return-safety recovery-count world app-status title-view spellbook-view title-art room-view spell-name spell-description spell-example spell-image spell-detail translation-vector open-spellbook close-spellbook spellbook-heading open-room open-continue open-home continue-detail continue-note home-progress-text home-stars-text home-progress-bar close-room results-view results-heading results-level results-stars results-message results-stats results-thresholds results-best results-history results-empty results-replay results-next results-title".split(" ");
  const els=Object.fromEntries(ids.map(id=>[id,node()])),rect={left:0,top:0,width:1000,height:500};
  // Fake DOM omits palette layout measurement; real browser tests check positions.
  els["spell-palette"].offsetWidth=350;els["spell-palette"].offsetHeight=130;
@@ -739,5 +739,61 @@ test("world click directly selects an enchanted object, four spells reflect perm
  els["room-canvas"].fire("click",{clientX:empty.x,clientY:empty.y});
  assert.equal(c.inspector.getState().selected,null);assert.equal(els["spell-palette"].hidden,true);
  c.setPicking(true);const start=c.getPlayer().x;view.fire("keydown",{code:"ArrowRight"});frame(8);view.fire("keyup",{code:"ArrowRight"});assert.ok(c.getPlayer().x>start);
+ c.destroy();
+});
+
+test("graphical translation writes the canonical vector, previews freely, cancels safely and commits only on Apply",()=>{
+ const f=fixture(true),{controller:c,els,view,frame}=f,click=id=>els[id].fire("click");
+ const world=(x,y,event="click")=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire(event,{clientX:p.x,clientY:p.y,pointerType:"mouse"});};
+ const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
+ c.setLevel("level1");c.setActive(true);world(6,3.25);click("palette-translate");
+ assert.equal(els["spell-graphical-tools"].hidden,false);assert.equal(els["spell-pick-label"].textContent,"Choose A′ destination");
+ assert.equal(els["spell-rotation-buttons"].hidden,true);
+ click("grid-toggle");assert.equal(c.getCoordinateState().grid,false);
+ click("spell-pick");assert.equal(c.inspector.getState().parameterPicking,true);
+ assert.equal(els["spell-palette"].hidden,true);assert.equal(els["spell-pick-indicator"].hidden,false);
+ els["spell-snap"].value="0.5";els["spell-snap"].fire("change");
+ world(8.43,4.23,"pointermove");frame(2);
+ assert.deepEqual(c.inspector.getState().parameterTarget.raw,{dx:5.5,dy:1});
+ assert.equal(c.getRecords().length,0);assert.equal(field("dx").value,"");
+ world(20,20);assert.equal(c.inspector.getState().parameterPicking,true);
+ world(8.43,4.23);assert.equal(field("dx").value,"5.5");assert.equal(field("dy").value,"1");
+ assert.deepEqual(c.inspector.getState().preview.request,{type:"translate",dx:5.5,dy:1});assert.equal(c.getRecords().length,0);
+ assert.equal(c.getCoordinateState().grid,false,"temporary picking grid must not change preference");
+ click("spell-pick");assert.equal(els["object-apply"].disabled,true);
+ // Unit fixture dispatches keydown through its document listener.
+ c.inspector.setParameterPicking(false);
+ assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(field("dx").value,"5.5");assert.equal(els["spell-palette"].hidden,false);
+ click("spell-pick");world(15,3);
+ assert.equal(field("dx").value,"12");assert.equal(field("dy").value,"0");assert.ok(c.inspector.getState().preview.ok);
+ const picked=c.inspector.getState().preview;
+ els["object-form"].fire("submit");assert.deepEqual(c.inspector.getState().preview,picked);
+ click("spell-pick");field("dx").value="11";els["object-fields"].fire("input");
+ assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(c.inspector.getState().preview,null);assert.equal(els["object-apply"].disabled,true);
+ click("spell-pick");world(15,3);click("object-apply");
+ assert.equal(c.getRecords().length,1);assert.equal(c.room.objects[0].vertices[0][0],15);
+ assert.equal(els["spell-graphical-tools"].hidden,true);assert.equal(els["spell-pick-indicator"].hidden,true);
+ c.destroy();
+});
+test("graphical rotation centre and exact angle/direction choices share the validator; invalid hinge and cancellation use no moves",()=>{
+ const f=fixture(true),{controller:c,els}=f,click=id=>els[id].fire("click");
+ const world=(x,y)=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});};
+ const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
+ c.setLevel("level2");c.setActive(true);world(14.25,5);click("palette-rotate");
+ assert.equal(els["spell-rotation-buttons"].hidden,false);
+ click("spell-pick");world(14,8);assert.equal(field("cx").value,"14");assert.equal(field("cy").value,"8");
+ assert.equal(c.inspector.getState().preview,null);
+ click("spell-angle-180");click("spell-direction-clockwise");
+ assert.equal(field("angle").value,"180");assert.equal(field("direction").value,"clockwise");
+ assert.equal(els["spell-angle-180"].attributes["aria-pressed"],"true");
+ click("spell-angle-90");click("spell-direction-anticlockwise");assert.ok(c.inspector.getState().preview.ok);
+ const picked=c.inspector.getState().preview;assert.deepEqual(picked.request,{type:"rotate",angle:90,direction:"anticlockwise",centre:[14,8]});
+ els["object-form"].fire("submit");assert.deepEqual(c.inspector.getState().preview,picked);
+ click("spell-pick");world(12,7);assert.equal(c.inspector.getState().preview.code,"hinge");assert.equal(els["object-apply"].disabled,true);
+ assert.equal(c.getRecords().length,0);
+ click("spell-pick");world(14,8);assert.ok(c.inspector.getState().preview.ok);
+ click("object-apply");assert.equal(c.getRecords().length,1);assert.deepEqual(c.room.objects[0].vertices[0],[19,8]);
+ c.setLevel("level2");c.setActive(true);world(14.25,5);click("palette-rotate");click("spell-pick");click("object-close");
+ assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(els["spell-pick-indicator"].hidden,true);
  c.destroy();
 });

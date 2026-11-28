@@ -1,0 +1,104 @@
+// Actual pointer/touch input through the production viewport and spell form.
+import {chromium} from "playwright";
+import {fileURLToPath} from "node:url";
+import {mkdir,writeFile} from "node:fs/promises";
+import assert from "node:assert/strict";
+import {createStaticServer} from "./serve.mjs";
+import {verifyDist} from "./verify-dist.mjs";
+import {LEVELS} from "../src/levels/campaign.js";
+import {createCamera,worldToScreen} from "../src/rendering/camera.js";
+const root=fileURLToPath(new URL("../dist/",import.meta.url));await verifyDist(root);
+const server=createStaticServer({root,basePath:"/Shapeweaver/"});await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+const browser=await chromium.launch({headless:true}),url="http://127.0.0.1:"+server.address().port+"/Shapeweaver/",out="browser-qa/graphical-spell-review";await mkdir(out,{recursive:true});
+const cases=[{name:"desktop",width:1366,height:768},{name:"small-desktop",width:1024,height:600},{name:"landscape",width:844,height:390,touch:true},{name:"portrait",width:390,height:844,touch:true},{name:"compact",width:320,height:568,touch:true},{name:"text-zoom",width:390,height:844,touch:true,zoom:2}],report=[];
+const field=(page,name)=>page.locator('#object-fields [name="'+name+'"]'),canvas=page=>page.locator("#room-canvas"),pick=page=>page.locator("#spell-pick"),apply=page=>page.locator("#object-apply"),moves=page=>page.locator("#tutorial-moves");
+async function worldClick(page,c,level,point,mode="overview"){
+ await canvas(page).scrollIntoViewIfNeeded();
+ const b=await canvas(page).boundingBox();assert.ok(b);
+ const focus={x:level.room.spawn.x,y:level.room.spawn.y+.8},camera=createCamera(level.room.bounds,b.width,b.height,mode,focus);
+ const p=worldToScreen(camera,point);assert.ok(p.x>=0&&p.x<=b.width&&p.y>=0&&p.y<=b.height,c.name+" target is inside the actual camera");
+ const x=b.x+p.x,y=b.y+p.y;
+ if(c.touch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
+}
+async function arm(page){
+ await pick(page).click();assert.equal(await pick(page).getAttribute("aria-pressed"),"true");
+ assert.ok(await page.locator("#spell-palette").isHidden(),"palette must not intercept point picking");
+ assert.ok(await page.locator("#spell-pick-indicator").isVisible());
+ assert.ok(await page.locator("#movement-controls").isVisible());
+ assert.equal(await page.locator("#room-stage").getAttribute("data-parameter-picking"),"true");
+ assert.equal(await apply(page).isDisabled(),true);
+}
+async function checkValues(page,values){
+ for(const [name,value] of Object.entries(values))assert.equal(Number(await field(page,name).inputValue()),value,name+" exact value");
+}
+async function geometry(page,c){
+ const info=await page.evaluate(()=>{
+  const canvas=document.getElementById("room-canvas").getBoundingClientRect(),panel=document.getElementById("object-panel");
+  return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,canvasHeight:canvas.height,panelWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,buttons:[...document.querySelectorAll("#spell-graphical-tools button")].filter(e=>e.getClientRects().length).map(e=>({id:e.id,height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width}))};
+ });
+ assert.ok(info.documentWidth<=info.width+1,c.name+" document overflow "+JSON.stringify(info));
+ assert.ok(info.panelScrollWidth<=info.panelWidth+1,c.name+" spell panel overflow "+JSON.stringify(info));
+ assert.ok(info.canvasHeight>=138,c.name+" playable area");
+ for(const b of info.buttons)assert.ok(b.height>=44&&b.width>=44,c.name+" spell button size "+JSON.stringify(b));
+}
+async function openGate(page){
+ await page.locator("#close-room").click();await page.locator("#campaign-view").waitFor();
+ const level=LEVELS[1],tile=page.locator('.library-level[data-level="2"]');
+ if(!await tile.count()){await page.locator("#library-back").click();await page.locator('.chapter-card[data-chapter="'+level.chapter+'"]').click();}
+ await tile.click();await page.locator("#library-play").click();await canvas(page).waitFor();return level;
+}
+try{
+ for(const c of cases){
+  const page=await browser.newPage({viewport:{width:c.width,height:c.height},hasTouch:Boolean(c.touch),reducedMotion:"reduce"}),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  try{
+   await page.goto(url);await page.locator("#open-continue").click();
+   if(c.zoom)await page.evaluate(n=>document.documentElement.style.fontSize=(100*n)+"%",c.zoom);
+   await canvas(page).waitFor();
+   const brook=LEVELS[0];await worldClick(page,c,brook,{x:7,y:3.25});await page.locator("#palette-translate").click();
+   assert.match(await pick(page).innerText(),/Choose A′ destination/);await geometry(page,c);
+   const grid=page.locator("#grid-toggle"),gridBefore=await grid.getAttribute("aria-pressed");if(gridBefore==="true")await grid.click();
+   const expectedGrid=await grid.getAttribute("aria-pressed");
+   await page.locator("#spell-snap").selectOption("0.5");
+   await arm(page);await worldClick(page,c,brook,{x:8.5,y:4.5});await checkValues(page,{dx:5.5,dy:1.5});
+   assert.equal(await moves(page).innerText(),"Moves: 0");
+   assert.equal(await grid.getAttribute("aria-pressed"),expectedGrid,"temporary grid does not change preference");
+   await arm(page);await page.keyboard.press("Escape");assert.equal(await pick(page).getAttribute("aria-pressed"),"false");
+   assert.ok(await page.locator("#spell-palette").isVisible());await checkValues(page,{dx:5.5,dy:1.5});
+   if(c.name==="desktop"){
+    // At a fixed known initial focus, verify actual close-up click mapping.
+    await arm(page);await page.locator("#quick-camera").click();
+    assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");
+    await worldClick(page,c,brook,{x:5.5,y:4.5},"inspect");await checkValues(page,{dx:2.5,dy:1.5});
+    await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"false");
+   }
+   await arm(page);await worldClick(page,c,brook,{x:15,y:3});await checkValues(page,{dx:12,dy:0});
+   assert.ok(await apply(page).isEnabled());assert.equal(await moves(page).innerText(),"Moves: 0");
+   const graphical=await page.locator("#object-result").innerText();
+   await page.locator('#object-form button[type="submit"]').click();assert.equal(await page.locator("#object-result").innerText(),graphical);
+   await page.screenshot({path:out+"/"+c.name+"-translation.png",fullPage:true});
+   await arm(page);await field(page,"dx").fill("11");assert.equal(await pick(page).getAttribute("aria-pressed"),"false");assert.ok(await apply(page).isDisabled());
+   await arm(page);await worldClick(page,c,brook,{x:15,y:3});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
+   assert.ok(await page.locator("#spell-pick-indicator").isHidden());
+   const gate=await openGate(page);await worldClick(page,c,gate,{x:14.25,y:5});await page.locator("#palette-rotate").click();
+   assert.ok(await page.locator("#spell-rotation-buttons").isVisible());await geometry(page,c);
+   await page.locator("#spell-angle-90").click();await page.locator("#spell-direction-anticlockwise").click();
+   assert.equal(await page.locator("#spell-angle-90").getAttribute("aria-pressed"),"true");
+   assert.equal(await page.locator("#spell-direction-anticlockwise").getAttribute("aria-pressed"),"true");
+   await arm(page);await worldClick(page,c,gate,{x:12,y:7});await checkValues(page,{cx:12,cy:7});
+   assert.ok(await apply(page).isDisabled());assert.match(await page.locator("#object-result").innerText(),/hinge/i);
+   await arm(page);await worldClick(page,c,gate,{x:14,y:8});await checkValues(page,{cx:14,cy:8});
+   assert.equal(await field(page,"angle").inputValue(),"90");assert.equal(await field(page,"direction").inputValue(),"anticlockwise");
+   assert.ok(await apply(page).isEnabled());assert.equal(await moves(page).innerText(),"Moves: 0");
+   const rotation=await page.locator("#object-result").innerText();await page.locator('#object-form button[type="submit"]').click();assert.equal(await page.locator("#object-result").innerText(),rotation);
+   await page.screenshot({path:out+"/"+c.name+"-rotation.png",fullPage:true});
+   await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
+   assert.ok(await page.locator("#spell-palette").isHidden());assert.ok(await page.locator("#spell-pick-indicator").isHidden());
+   assert.deepEqual(errors,[]);
+   report.push({name:c.name,width:c.width,height:c.height,zoom:c.zoom??1,translation:true,rotation:true,typedEquivalence:true,snap:true,cancel:true,invalidHinge:true,closeUp:c.name==="desktop"});
+  }catch(error){await page.screenshot({path:out+"/"+c.name+"-failure.png",fullPage:true}).catch(()=>{});throw error;}
+  finally{await page.close();}
+ }
+ assert.equal(report.length,cases.length);
+ console.log("GRAPHICAL SPELL ACCEPTANCE: "+report.length+" layouts; exact point picking, rotation choices, cancellation and numeric equivalence passed.");
+}finally{await writeFile(out+"/report.json",JSON.stringify(report,null,2));await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

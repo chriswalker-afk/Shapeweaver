@@ -229,6 +229,7 @@
               <button type="button" id="grid-toggle" class="hud-button hud-view-tool" aria-label="Grid" aria-pressed="true" title="Toggle coordinate grid"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span data-hud-label>Grid: on</span></button>
               <button type="button" id="quick-camera" class="hud-button hud-view-tool" aria-label="Close-up or full room" aria-pressed="false" title="Zoom in and follow the apprentice; press again for the full room"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M12 8v8M8 12h8"/></svg><span data-hud-label>Close-up</span></button>
             </div>
+            <span id="spell-pick-indicator" class="spell-pick-indicator" role="status" hidden></span>
             <button type="button" id="object-toggle" class="hud-button object-primary" aria-label="Find object" aria-expanded="false" aria-controls="object-panel" title="Find an object by name or use the glowing objects in the world"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 11-11 3 3L7 23ZM16 2v4M14 4h4M5 3v4M3 5h4M21 14v4M19 16h4"/></svg><span data-hud-label>Find object</span></button>
           </div>
           <div class="room-playfield" id="room-playfield">
@@ -270,14 +271,26 @@
         </section>
         <section id="object-panel" class="object-panel" aria-label="Object and spell details" hidden>
           <div class="object-top">
-            <label>Object <select id="object-select"></select></label>
-            <label>Transformation <select id="object-spell" disabled></select></label>
+            <label class="object-list-field">Object <select id="object-select"></select></label>
+            <label class="object-list-field">Transformation <select id="object-spell" disabled></select></label>
+            <strong id="spell-details-title" class="spell-details-title" hidden></strong>
             <span id="object-permissions"></span>
             <div class="locate-controls" role="group" aria-label="Locate selected geometry"><button type="button" id="object-locate" disabled>Locate object</button><button type="button" id="object-image" disabled>Locate image</button></div>
             <button type="button" id="object-close">Close spell details</button>
           </div>
           <p id="object-references" class="object-references"></p>
           <form id="object-form" class="object-form" novalidate hidden>
+            <section id="spell-graphical-tools" class="spell-graphical-tools" aria-label="Graphical spell parameters" hidden>
+              <div class="spell-pick-controls">
+                <button type="button" id="spell-pick" class="spell-pick-button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg><span id="spell-pick-label">Choose point</span></button>
+                <label class="spell-snap-field" for="spell-snap">Snap <select id="spell-snap"><option value="1">1 unit</option><option value="0.5">½ unit</option><option value="0.1">0.1 unit</option></select></label>
+                <span id="spell-pick-help" class="spell-pick-help"></span>
+              </div>
+              <div id="spell-rotation-buttons" class="spell-rotation-buttons" hidden>
+                <div class="spell-choice-group" role="group" aria-label="Rotation angle"><span>Angle</span><button type="button" id="spell-angle-90" aria-pressed="false">90°</button><button type="button" id="spell-angle-180" aria-pressed="false">180°</button><button type="button" id="spell-angle-270" aria-pressed="false">270°</button></div>
+                <div class="spell-choice-group" role="group" aria-label="Rotation direction"><span>Direction</span><button type="button" id="spell-direction-clockwise" aria-pressed="false"><span aria-hidden="true">↻</span> Clockwise</button><button type="button" id="spell-direction-anticlockwise" aria-pressed="false"><span aria-hidden="true">↺</span> Anticlockwise</button></div>
+              </div>
+            </section>
             <div id="object-fields" class="object-fields"></div>
             <button type="submit" class="preview-action">Preview</button><button type="button" id="object-clear">Clear</button>
             <button type="button" id="object-apply" class="preview-action" hidden disabled>Apply translation</button>

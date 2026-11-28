@@ -1,7 +1,7 @@
 const PARAMETER_HELP={
-  translate:"Enter both signed components of the column vector, including zero if needed.",
-  rotate:"Choose an angle and direction, and enter both centre coordinates.",
-  enlarge:"Enter a positive scale factor (a number or fraction) and both centre coordinates.",
+  translate:"Pick the marked vertex's image or enter both signed vector components, including zero." ,
+  rotate:"Choose an angle and direction, then pick the centre or enter both coordinates.",
+  enlarge:"Choose a positive scale factor (a number or fraction), then pick or enter the centre.",
   reflect:"Enter an equation of the form x = a, y = b, y = x or y = −x."
 };
 const ADVICE={
@@ -35,4 +35,21 @@ export function transformationFeedback(preview,type){
   if(preview.ok)return preview.message;
   const advice=preview.code==="parameters"?PARAMETER_HELP[type]:ADVICE[preview.code];
   return "Not applied. "+preview.message+(advice?" "+advice:"")+" No move used.";
+}
+
+/** Display only the actual parsed request. Preserve a typed exact fraction
+ * instead of silently turning a recurring fraction into a rounded decimal. */
+export function describeSpellRequest(request,raw=null){
+ if(!request)return "";
+ const n=value=>String(Object.is(value,-0)?0:value).replace(/^-/, "−"),point=p=>"("+p.map(n).join(", ")+")";
+ if(request.type==="translate")return "Column vector: "+n(request.dx)+" horizontal, "+n(request.dy)+" vertical";
+ if(request.type==="rotate")return request.angle+"° "+request.direction+" about "+point(request.centre);
+ if(request.type==="reflect")return "Mirror line: "+request.line.equation.replace(/-/g,"−");
+ if(request.type==="enlarge"){
+  const typed=String(raw?.factor??"").trim().replace(/\u2212/g,"-");
+  const parts=typed.match(/^([+-]?\d+)\s*\/\s*(\d+)$/);
+  const factor=parts&&Number(parts[1])/Number(parts[2])===request.factor?parts[1]+"/"+parts[2]:n(request.factor);
+  return "Scale factor "+factor+" about "+point(request.centre);
+ }
+ return "";
 }

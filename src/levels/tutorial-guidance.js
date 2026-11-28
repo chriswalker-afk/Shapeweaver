@@ -23,7 +23,7 @@ const CONFIG=deepFreeze({
     obstacle:"The brook is 10 units wide. A normal jump cannot cross it. How could you make a continuous path?",
     object:"Look for the long timber beam on the west bank. It is longer than the gap and could rest on both banks.",
     spell:"Translation moves every point by the same horizontal and vertical distances. Size and orientation stay unchanged.",
-    fields:"Enter both components of the column vector: horizontal first, vertical second. Right and up are positive; left and down are negative. Include zero when there is no movement in a direction. You can also choose the marked vertex's image directly on the grid.",
+    fields:"Choose A′ destination, then click the image of A on the grid. Or type the vector: horizontal first, vertical second. Right and up are positive.",
     traverse:"Walk towards the brook, jump onto the beam and cross it to the portal."
   },
   "gatehouse-02":{
@@ -32,7 +32,7 @@ const CONFIG=deepFreeze({
     obstacle:"The passage is blocked by a tall barrier. You need to create enough clearance to walk underneath.",
     object:"Look at the hinged gate. Its hinge is fixed to the stone bracket above the passage.",
     spell:"Rotation turns a shape about a fixed centre. You need an angle, a direction and a centre of rotation.",
-    fields:"Read the hinge H on the grid. Enter its x- and y-coordinates, choose the angle and clockwise or anticlockwise direction. Click the centre on the grid or type its exact coordinates. Preview the whole arc, not just the endpoint.",
+    fields:"Choose the angle and direction. Choose centre, then click the hinge H (or type its coordinates). Check the whole arc in the preview.",
     traverse:"Walk beneath the opened gate and continue to the portal."
   },
   "gatehouse-03":{
@@ -41,7 +41,7 @@ const CONFIG=deepFreeze({
     obstacle:"The ledge is 9 units above the floor. The current ramp may not be tall enough; you need a route up the step.",
     object:"The cheese wedge has a sloping top. Changing its size can extend that slope up to the ledge.",
     spell:"Enlargement multiplies lengths by a scale factor about a centre. Positive factors keep the shape similar and preserve its slope.",
-    fields:"Enter a positive scale factor (a fraction or decimal is allowed) and both coordinates of the centre. Choose the centre on the grid or enter its coordinates. A point at the centre stays fixed.",
+    fields:"Choose a scale factor and click the centre, or enter the exact values. A point at the centre stays fixed.",
     traverse:"Walk up the cheese ramp, onto the high ledge and towards the portal."
   },
   "gatehouse-04":{
@@ -50,7 +50,7 @@ const CONFIG=deepFreeze({
     obstacle:"The ledge is too high for one jump. Look for a way to make an intermediate step on the courtyard side of the wall.",
     object:"The timber barrel is trapped in the sealed store. You can select objects remotely, even when the apprentice cannot reach them.",
     spell:"Reflection flips a shape across a mirror line. Corresponding points are equal perpendicular distances from that line. This magical transfer may cross a wall, but its destination must be clear.",
-    fields:"Enter an equation for the mirror line, not a direction or a distance. Use x = a for a vertical line, y = b for a horizontal line, or y = x / y = −x for the supported diagonals. Choose a mirror direction and position its line on the grid, or enter the equation.",
+    fields:"Choose x = a for a vertical mirror or y = b for a horizontal mirror, then click the grid. You can also choose a diagonal or type an equation.",
     traverse:"Jump onto the barrel, release Jump to land, then jump again onto the raised ledge. Walk to the portal."
   }
 });
@@ -151,10 +151,10 @@ const CHALLENGE_GOALS=deepFreeze({
 });
 export function campaignGoal(room){return CHALLENGE_GOALS[room?.id]??"Reach the exit portal.";}
 const FIELD_GUIDES=Object.freeze({
- translate:"Enter the signed horizontal and vertical components of a column vector.",
- rotate:"Enter angle, direction and both centre coordinates.",
- enlarge:"Enter scale factor and both centre coordinates.",
- reflect:"Enter the mirror line equation."
+ translate:"Pick the reference point's image or enter the signed column vector.",
+ rotate:"Choose angle and direction; pick the centre or enter its coordinates.",
+ enlarge:"Choose a factor and pick the centre, or enter exact values.",
+ reflect:"Choose a mirror direction and position its line, or enter the equation."
 });
 export function castStatusMessage(room,situation,guidanceEnabled,firstChapterMessage){
  if(!guidanceEnabled)return "Transformation applied. Inspect the new arrangement.";
@@ -170,16 +170,20 @@ export function contextualGuide(room,player,inspection,{casting=false,picking=fa
   if(casting)return {step:"Cast",text:"The transformation is being applied. Movement resumes when the animation finishes."};
   if(picking)return {step:"Read coordinates",text:"Use the grid to inspect coordinates. Close Pick point to select an enchanted object. You can still move."};
   if(inspection?.active){
+    if(inspection.parameterPicking){
+      const task=inspection.type==="translate"?"the image of the highlighted vertex":inspection.type==="reflect"?"a point on the mirror line":"the centre";
+      return {step:"Choose on grid",text:"Click or tap "+task+". Escape cancels the pick; no moves are used."};
+    }
     if(situation.travel)return {step:"Traverse",text:"You can close the spell palette and "+c.traverse.charAt(0).toLowerCase()+c.traverse.slice(1)};
     if(situation.ready)return {step:"Traverse",text:(room.chapter===1?"The object is in a useful position. You can close the spell palette and ":"The route appears ready. You can close the spell palette and ")+c.traverse.charAt(0).toLowerCase()+c.traverse.slice(1)};
     if(!inspection.selected)return {step:"Select object",text:"Select an outlined object on the map or choose one from the list. The apprentice does not need to stand beside it."};
-    if(!inspection.type)return {step:"Choose transformation",text:"Read the selected object's allowed transformations and choose one."};
-    if(inspection.preview?.ok)return {step:"Apply or revise",text:"Compare the ghost image with the obstacle. If it helps, select Apply. A clear preview is not necessarily a useful solution."};
-    if(inspection.preview&&!inspection.preview.ok)return {step:"Revise",text:"Read the feedback, adjust the mathematical parameters and preview again. Rejected previews use no moves."};
+    if(!inspection.type)return {step:"Choose transformation",text:"Choose one of the coloured spell symbols beside the object. Dimmed symbols are unavailable."};
+    if(inspection.preview?.ok)return {step:"Apply or revise",text:"Check the ghost image and mathematical values. If the image helps, choose Apply; otherwise revise for free."};
+    if(inspection.preview&&!inspection.preview.ok)return {step:"Revise",text:"Read the feedback and change the values or pick again. Rejected previews use no moves."};
     return {step:"Enter parameters",text:(room.chapter===1&&inspection.type===c.type?c.fields:(FIELD_GUIDES[inspection.type]??"Enter the mathematical parameters."))+" Preview is free."};
   }
   if(situation.ready||situation.travel)return {step:"Traverse",text:c.traverse};
-  return {step:"Explore",text:room.chapter===1?c.objective+" Move: arrows / WASD or on-screen buttons. Jump: Space. Click or tap a glowing object to choose a spell. Hints are optional.":room.chapter===2?campaignGoal(room)+" Inspect the objects and plan how they could work together. Hints are optional.":room.chapter===3?campaignGoal(room)+" Plan a sequence on the same object. Use Hints only if needed.":room.chapter===4?campaignGoal(room)+" Consider how the pieces can support one another. Hints are optional.":room.chapter===6?campaignGoal(room)+" Compare the dimensions of the objects and obstacles. Plan the transformations and movement. Hints are optional.":campaignGoal(room)+" Consider which objects and mechanisms are linked, and plan the order of casts and movement. Hints are optional."};
+  return {step:"Explore",text:room.chapter===1?c.objective+" Click or tap a glowing object to choose a spell. Move with arrows / WASD or the gamepad; jump with Space or Jump.":room.chapter===2?campaignGoal(room)+" Inspect the objects and plan how they could work together. Hints are optional.":room.chapter===3?campaignGoal(room)+" Plan a sequence on the same object. Use Hints only if needed.":room.chapter===4?campaignGoal(room)+" Consider how the pieces can support one another. Hints are optional.":room.chapter===6?campaignGoal(room)+" Compare the dimensions of the objects and obstacles. Plan the transformations and movement. Hints are optional.":campaignGoal(room)+" Consider which objects and mechanisms are linked, and plan the order of casts and movement. Hints are optional."};
 }
 /** Stage 5 is the only stage that supplies parameter values as a worked answer.
  * Validate the proposed cast against the live world and apprentice before suggesting Apply.
@@ -198,7 +202,7 @@ export function tutorialHint(room,player,stage,situation=tutorialSituation(room,
     text=worked||"Undo or Reset to restore the original example.";
     if(raw){
       const result=validators[c.type](room,player,c.objectId,raw);
-      text+=result.ok?" Enter these parameters yourself, then Preview and Apply if clear.":" This example is not currently clear: "+result.message+" Move to safe ground or use Undo / Reset before trying again.";
+      text+=result.ok?" Enter these parameters yourself (on the grid or by typing), check the Preview, then Apply if clear.":" This example is not currently clear: "+result.message+" Move to safe ground or use Undo / Reset before trying again.";
     }
   }
   return {stage,label:HINT_STAGES[stage-1],text};

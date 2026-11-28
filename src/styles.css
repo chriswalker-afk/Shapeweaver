@@ -860,3 +860,42 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view .spell-linked-mirror{min-height:44px;border-color:#bca0da!important;background:#463355!important;color:#f3e5ff!important;border-radius:.4rem!important;white-space:normal;text-align:left;max-width:100%}
 #room-view #spell-scale-range{flex-basis:12rem}
 @media(max-width:650px){#room-view .spell-special-buttons{max-width:100%}#room-view #spell-scale-range{flex-basis:100%}}
+
+/* PR47: step-led tutorial rail and one clearly differentiated cast action. */
+#room-view .stage-tools #tutorial-guide{flex:1 0 100%;display:block;min-width:0;margin:0;font-size:.77rem;line-height:1.35;padding:.33rem .5rem;border-left:3px solid #d5ac70;background:#282337;color:#f5e5ca}
+#room-view .stage-tools #tutorial-guide[data-step="Choose on grid"]{border-left-color:#72d2e3}
+#room-view .stage-tools #tutorial-guide[data-step="Apply or revise"],#room-view .stage-tools #tutorial-guide[data-step="Traverse"]{border-left-color:#9cdaa4}
+#room-view .stage-tools #tutorial-guide[data-step="Revise"],#room-view .stage-tools #tutorial-guide[data-step="Recover"]{border-left-color:#efac9f}
+#room-view:has(#tutorial-hint-panel:not([hidden])) .stage-tools #tutorial-guide{display:none}
+#room-view .spell-action-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;flex:1 1 100%;gap:.35rem .65rem;border-top:1px solid #7d6886;padding:.45rem .15rem .15rem;min-width:0}
+#room-view .spell-preview-info{display:grid;flex:1 1 12rem;min-width:0;gap:.12rem;overflow-wrap:anywhere}
+#room-view #spell-preview-state{font-weight:750;color:#eddbc0;font-size:.79rem}
+#room-view #spell-preview-state[data-state="clear"]{color:#c8f4c8}
+#room-view #spell-preview-state[data-state="invalid"]{color:#ffd1c9}
+#room-view #spell-preview-state[data-state="picking"]{color:#a8e9ee}
+#room-view #spell-summary{font-size:.86rem;font-weight:700;color:#fff0d6;font-variant-numeric:tabular-nums}
+#room-view .spell-action-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;min-width:0;max-width:100%}
+#room-view .spell-action-buttons button{min-height:44px;border-radius:.45rem;white-space:normal}
+#room-view #object-preview{color:#f5e7d1;background:#393047;border-color:#ac9ab0}
+#room-view #object-apply{background:#e6c18c;color:#302438;border-color:#ffe0ac;font-weight:800}
+#room-view #object-apply:disabled{background:#484052;color:#c8bbc8;border-color:#83758a;opacity:1}
+#room-view #object-clear{color:#e0d1dd;background:transparent;border-color:#77657f}
+#room-view .object-panel[data-spell="reflect"] .spell-pick-button:not([aria-pressed="true"]){background:#49365b;border-color:#c5a2f2}
+#room-view .object-panel[data-spell="enlarge"] .spell-pick-button:not([aria-pressed="true"]){background:#354d43;border-color:#9cdaa4}
+#room-view .object-panel[data-spell="rotate"] .spell-pick-button:not([aria-pressed="true"]){background:#59452f;border-color:#f2c477}
+#room-view #object-result{padding:.32rem .45rem;background:#211c31;border-left:2px solid #77657f;border-radius:.2rem;min-width:0}
+#room-view #object-result[data-state="clear"]{border-left-color:#9cdaa4}
+#room-view #object-result[data-state="invalid"]{border-left-color:#efac9f}
+#room-view .spell-choice:focus-visible,#room-view .spell-palette-heading button:focus-visible,#room-view .spell-action-buttons button:focus-visible{outline:3px solid #ffe1a0;outline-offset:2px}
+#room-view .spell-palette-heading button{width:44px;height:44px;min-width:44px;min-height:44px}
+#room-view .object-panel button,#room-view .object-panel input,#room-view .object-panel select,#room-view .hint-actions button{min-height:44px}
+#room-view .object-panel .object-fields input{font-size:16px}
+@media(max-width:680px),(max-height:520px){
+ /* Use one page scroll rather than a tiny nested editor on touch/short screens.
+    Canvas stays measured and intact; picking reveals the canvas. */
+ #room-view .object-panel,#room-view .coordinate-panel{max-height:none;overflow:visible}
+ #room-view .spell-action-bar{align-items:stretch}
+ #room-view .spell-action-buttons{width:100%}
+ #room-view #object-apply{flex:1 1 auto}
+ #room-view .stage-tools #tutorial-guide{font-size:.72rem}
+}

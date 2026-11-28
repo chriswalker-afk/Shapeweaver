@@ -231,6 +231,7 @@
             </div>
             <span id="spell-pick-indicator" class="spell-pick-indicator" role="status" hidden></span>
             <button type="button" id="object-toggle" class="hud-button object-primary" aria-label="Find object" aria-expanded="false" aria-controls="object-panel" title="Find an object by name or use the glowing objects in the world"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 11-11 3 3L7 23ZM16 2v4M14 4h4M5 3v4M3 5h4M21 14v4M19 16h4"/></svg><span data-hud-label>Find object</span></button>
+            <span id="tutorial-guide" role="status" aria-live="polite" hidden></span>
           </div>
           <div class="room-playfield" id="room-playfield">
             <canvas id="room-canvas" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space A D W S Z" aria-label="Gatehouse puzzle. Arrow keys or WASD to move; Space or Z to jump. Click or tap an enchanted object to choose a spell."></canvas>
@@ -243,7 +244,7 @@
               <button type="button" id="palette-rotate" class="spell-choice" data-spell="rotate" style="--spell-accent:#D5A044" aria-label="Rotation" aria-pressed="false" disabled><img src="./assets/ui/rotate.svg" alt="" width="32" height="32"><span>Rotation</span></button>
               <button type="button" id="palette-enlarge" class="spell-choice" data-spell="enlarge" style="--spell-accent:#65A77A" aria-label="Enlargement" aria-pressed="false" disabled><img src="./assets/ui/enlarge.svg" alt="" width="32" height="32"><span>Enlargement</span></button>
             </div>
-            <p class="spell-palette-note">Dimmed spells are unavailable for this object.</p>
+            <p class="spell-palette-note">Choose a spell. Dimmed spells cannot be used on this object.</p>
           </section>
           <div class="movement-controls gamepad-dock" id="movement-controls" role="group" aria-label="Character movement">
             <div class="gamepad-direction" role="group" aria-label="Direction controls">
@@ -312,9 +313,11 @@
               </div>
             </section>
             <div id="object-fields" class="object-fields"></div>
-            <button type="submit" class="preview-action">Preview</button><button type="button" id="object-clear">Clear</button>
-            <button type="button" id="object-apply" class="preview-action" hidden disabled>Apply translation</button>
-            <span class="object-preview-note" id="object-preview-note">Preview only</span>
+            <div class="spell-action-bar">
+              <div class="spell-preview-info"><strong id="spell-preview-state">Choose parameters</strong><span id="spell-summary" hidden></span><span class="object-preview-note" id="object-preview-note">Preview only</span></div>
+              <div class="spell-action-buttons"><button type="submit" class="preview-action" id="object-preview">Preview</button><button type="button" id="object-clear">Clear preview</button>
+              <button type="button" id="object-apply" class="preview-action" hidden disabled>Apply translation</button></div>
+            </div>
           </form>
           <output id="object-result" role="status" aria-live="polite"></output>
         </section>
@@ -324,7 +327,7 @@
           <div class="reset-dialog-actions"><button id="room-reset-cancel" type="button" class="room-back" autofocus>Keep playing</button><button id="room-reset-confirm" type="button" class="hud-reset">Restart puzzle</button></div>
         </dialog>
         <footer class="room-footer">
-          <div class="play-info"><span id="room-status">Loading practice room…</span><span id="play-status" role="status">Arrows / WASD · Space to jump · Up/down on ladders</span><span id="recovery-count" hidden></span><span id="tutorial-guide" role="status" aria-live="polite" hidden></span></div>
+          <div class="play-info"><span id="room-status">Loading practice room…</span><span id="play-status" role="status">Arrows / WASD · Space to jump · Up/down on ladders</span><span id="recovery-count" hidden></span></div>
           <aside id="tutorial-hint-panel" class="tutorial-hint-panel" aria-labelledby="tutorial-hint-title" hidden>
             <div class="hint-content" aria-live="polite"><strong id="tutorial-hint-title"></strong><p id="tutorial-hint-text"></p></div>
             <div class="hint-actions" role="group" aria-label="Hint controls">

@@ -18,12 +18,12 @@ import { createCamera, panCamera, zoomCamera, frameBoundsCamera, MAX_ZOOM, ZOOM_
 import { loadWorldArt, renderWorld } from "../rendering/world-art.js";
 import { mountViewport } from "../rendering/viewport.js";
 import { drawCoordinateOverlay } from "../rendering/coordinate-grid.js";
-import {createPhysicsWorld} from "../physics/collision.js";
+import {createPhysicsWorld,playerBox} from "../physics/collision.js";
 import {createPlayer,stepPlayer} from "../physics/platformer.js";
 import {createFixedLoop} from "../core/fixed-loop.js";
 import {mountMovementInput} from "./movement-input.js";
 import {mountObjectInspector} from "./object-inspector.js";
-import {createPaletteLayout} from "./spell-palette.js";
+import {createPaletteLayout,projectedBounds} from "./spell-palette.js";
 import {drawEnchantedObjects,drawObjectOverlay,drawSpellPickGuide,drawReflectionFlash} from "../rendering/object-overlay.js";
 import {castProgress,drawCastAura} from "../rendering/cast-effects.js";
 import { SNAP_STEPS,pickCoordinate,parseCoordinate,formatCoordinate,clientToScreen } from "../geometry/coordinates.js";
@@ -120,7 +120,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   inspector=mountObjectInspector(document,room,()=>player,()=>{updateGuide();redraw();},setObjectMode,{
     canApply:type=>Boolean(roomSpells(room).includes(type)&&!animation&&!player.completed&&!player.blockedRespawn),
     preview:(type,id,raw)=>TUTORIALS[type].preview(room,player,id,raw),
-    apply:applySpell,focusWorld:(reveal=false)=>{if(reveal)canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});canvas.focus?.({preventScroll:true});}
+    apply:applySpell,revealDetails:()=>{const el=$("spell-details-title");if(el&&!el.hidden)el.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"instant"});},focusWorld:(reveal=false)=>{if(reveal)canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});canvas.focus?.({preventScroll:true});}
   });
   function updateControls(){
     if(secondaryTools)secondaryTools.hidden=!toolsOpen;
@@ -149,19 +149,23 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     if(controls["zoom-in"])controls["zoom-in"].disabled=camera.zoom>=MAX_ZOOM-e;
     if(controls["zoom-out"])controls["zoom-out"].disabled=camera.zoom<=1+e;
     quickCamera?.setAttribute("aria-pressed",String(mode==="inspect"));setText(quickCamera,mode==="inspect"?"Full room":"Close-up");
-    const inspection=inspector?.getState();if(locateButton)locateButton.disabled=!objectMode||!inspection?.selected;if(imageButton)imageButton.disabled=!objectMode||!inspection?.preview?.geometry;
-    const gridStatus=grid&&plan?" · Grid "+plan.minorStep+(plan.minorStep===1?" unit":" units"):"";
+    const inspection=inspector?.getState();if(locateButton)locateButton.disabled=!objectMode||!inspection?.selected;if(imageButton)imageButton.disabled=!objectMode||parameterPicking||!inspection?.preview?.geometry;
+    const gridStatus=(grid||parameterPicking)&&plan?" · Grid "+plan.minorStep+(plan.minorStep===1?" unit":" units"):"";
     const zoomLabel=Number(camera.zoom.toFixed(2));
     const label=(mode==="overview"?"Full room":"Inspect · "+zoomLabel+"× fit")+gridStatus+" · "+(animation?"Casting "+actionLabel().toLowerCase():parameterPicking?"Choosing spell point":picking?"Picking coordinates":room.tutorial?"Level "+room.number:"Practice room");
     if(status.textContent!==label)status.textContent=label;
     followButton?.setAttribute("aria-pressed",String(follow));
+    setText(followButton,follow&&mode==="inspect"&&(objectMode||picking)?"Follow: held":follow?"Follow: on":"Follow: off");
+    if(followButton)followButton.title="Camera follow is held during spell and coordinate selection; use the camera tools to reframe.";
     if(movementPanel)movementPanel.hidden=Boolean(animation)||player.blockedRespawn||player.completed;
     if(pickButton)pickButton.disabled=Boolean(animation);
     if($("object-toggle"))$("object-toggle").disabled=Boolean(animation);
   }
   viewport=mountViewport(canvas,playfield,view,(ctx,metrics)=>{
     const target=active&&follow&&!animation&&!picking&&!objectMode&&mode==="inspect"?{x:player.x,y:player.y+0.8}:focus;
+    const previousCamera=camera;
     camera=createCamera(room.bounds,metrics.width,metrics.height,mode,target,zoom);
+    if(previousCamera&&["width","height","cx","cy","scale"].some(k=>Math.abs(previousCamera[k]-camera[k])>1e-7))inspector?.trackParameter(camera,null);
     mode=camera.mode;zoom=camera.zoom;focus={x:camera.cx,y:camera.cy};
     const progress=animation?castProgress(animation.elapsed/animation.duration):0;
     const frame=animation?resolveMechanisms(TUTORIALS[animation.type].frame(room,animation.transition,progress)):room;
@@ -175,7 +179,15 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       if(s.selected)drawObjectOverlay(ctx,camera,room.bounds,s.objects.filter(o=>o.id===s.selected),s.selected,s.parameterPicking?null:s.preview,{shapeSockets:room.shapeSockets??[],deliveries:(room.deliveries??[]).map(t=>({...t,filled:deliveryFilled(room,t)})),gridPlan:plan,axes});
       const selectedObject=s.objects.find(o=>o.id===s.selected);
       if(s.parameterPicking&&selectedObject)drawSpellPickGuide(ctx,camera,room.bounds,selectedObject,s.type,s.parameterTarget);
-      paletteLayout.update(camera,selectedObject);
+      if(selectedObject){
+        const p=playerBox(player),e=room.exit;
+        // The exit is drawn about its centre x with its base at y.
+        const avoid=[projectedBounds(camera,[[p.minX,p.minY],[p.maxX,p.maxY]]),
+          projectedBounds(camera,[[e.x-e.width/2,e.y],[e.x+e.width/2,e.y+e.height]])];
+        if(s.preview?.geometry)avoid.push(projectedBounds(camera,s.preview.geometry.vertices));
+        for(const part of s.preview?.attachedImages??[])avoid.push(projectedBounds(camera,part.geometry.vertices));
+        paletteLayout.update(camera,selectedObject,avoid);
+      }
     }
     updateControls();
   });
@@ -319,7 +331,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const config=situation?.config;
     if(tutorialTools)tutorialTools.hidden=!config;
     const context=contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation});
-    if(guide){guide.hidden=!config||!guidanceEnabled;setText(guide,context?context.step+" · "+context.text:"");}
+    if(guide){guide.hidden=!config||!guidanceEnabled;guide.setAttribute?.("data-step",context?.step??"");setText(guide,context?context.step+" · "+context.text:"");}
     if(guidanceButton){guidanceButton.hidden=!config;guidanceButton.setAttribute("aria-pressed",String(guidanceEnabled));setText(guidanceButton,guidanceEnabled?"Guide: on":"Guide: off");}
     if(moves)setText(moves,"Moves: "+history.entries.length);
     if(!canHint())hintStage=0;
@@ -378,7 +390,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   function resetPlayer(){
     audio.silence();room=initialRoom;physics=createPhysicsWorld(room);player=createPlayer(physics);history=createAttemptHistory();result=null;situation=tutorialSituation(room,player);
     lastSafe=rememberSafePosition(physics,player);clearRecoveryInteraction();
-    if(playStatus)playStatus.textContent=room.tutorial?"Arrows / WASD · Space to jump":"Practice restarted.";
+    if(playStatus)playStatus.textContent=room.tutorial?"Click a glowing object · Preview freely · Apply when clear":"Click a glowing object to practise a spell. Practice previews are free.";
     updateGuide();redraw();
   }
   // Session-local trusted snapshot: never serialized or loaded from storage.

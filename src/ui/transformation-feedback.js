@@ -1,5 +1,5 @@
 const PARAMETER_HELP={
-  translate:"Pick the marked vertex's image or enter both signed vector components, including zero." ,
+  translate:"Pick the marked vertex's image or enter both signed column vector components, including zero." ,
   rotate:"Choose an angle and direction, then pick the centre or enter both coordinates.",
   enlarge:"Choose a positive scale factor (a number or fraction), then pick or enter the centre.",
   reflect:"Enter an equation of the form x = a, y = b, y = x or y = −x."

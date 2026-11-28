@@ -87,7 +87,7 @@ test("direct-action tutorial prompts cover all four spells without revealing the
   assert.match(initial.text,/gamepad/);
   const selected={active:true,selected:solution.objectId};
   assert.match(contextualGuide(room,p,selected).text,/coloured spell symbols/);
-  const typed={...selected,type:room.tutorial.spell};
+  const typed={...selected,type:tutorialSituation(room).config.type};
   const draft=contextualGuide(room,p,typed);
   assert.match(draft.text,/grid|centre/);assert.match(draft.text,/Preview is free/);
   const armed=contextualGuide(room,p,{...typed,parameterPicking:true,preview:{ok:true}});

@@ -32,7 +32,7 @@ export function startApp(document, view) {
   const continuation=()=>homeContinuation(bestResults,paused?.route,resumeLevel.route);
   const updateHome=()=>renderHome(document,bestResults,paused?.route,resumeLevel.route);
   const campaign=typeof document.createElement==="function"?mountCampaign(document,bestResults,next=>identity?.show(next)):null;
-  const results=typeof document.createElement==="function"?mountResults(document,next=>identity?.show(next),{wardrobe}):null;
+  const results=typeof document.createElement==="function"?mountResults(document,next=>identity?.show(next),{wardrobe,view}):null;
   const room=typeof view.Image==="function"?mountRoomPreview(document,view,{getLoadout:()=>wardrobe.loadout,onComplete(result){
     const index=LEVEL_ROUTES.indexOf(state.view);
     if(index<0)return;

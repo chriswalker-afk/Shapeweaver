@@ -23,7 +23,8 @@ export function createTutorialDialogue(document,view,field){
   if(content)content.setAttribute("aria-live",inSpeech?"off":"polite");
  }
  let message=null,previous=null,forcedDock=false,reviewDock=false,mode="",viewportKey="",highlight=null;
- let compact=false,expanded=false,expansionKey="";
+ let compact=false,expanded=false,expansionKey="",compactViewport=false;
+ function setCompactViewport(value){compactViewport=Boolean(value);const next=Boolean(expand&&reviewDock&&compactViewport&&!message?.hint&&message?.action);if(next!==compact){compact=next;expanded=false;syncDisclosure();}}
  function syncDisclosure(){
   const collapsed=compact&&!expanded;
   hidden(expand,!compact);attr(expand,"aria-expanded",String(!collapsed));
@@ -56,9 +57,9 @@ export function createTutorialDialogue(document,view,field){
   if(key!==viewportKey){viewportKey=key;forcedDock=false;previous=null;}
   return reviewDock||forcedDock||prefersSceneDock(w,h,font)?"dock":"float";
  }
- function setMessage(lesson,presentation,visible,review=false,compactViewport=false){
+ function setMessage(lesson,presentation,visible,review=false,viewportCompact=false){
   if(!available)return false;
-  reviewDock=review;
+  reviewDock=review;compactViewport=viewportCompact;
   const enabled=Boolean(lesson&&visible&&presentation);
   // The visible parchment already has a dismiss button. Only offer the
   // toolbar button when restoration is needed; do not consume a second row.
@@ -141,6 +142,6 @@ export function createTutorialDialogue(document,view,field){
   hidden(tail,!d);attr(tail,"viewBox","0 0 "+camera.width+" "+camera.height);
   attr(path,"d",d);attr(path,"data-leader",String(!d.endsWith("Z")));
  }
- return {available,setMessage,layout,get target(){return message?.target??null;},
+ return {available,setMessage,layout,setCompactViewport,get target(){return message?.target??null;},
   reset(){forcedDock=false;reviewDock=false;previous=null;compact=false;expanded=false;expansionKey="";},destroy(){expand?.removeEventListener?.("click",toggleExplanation);clearHighlight();placeHint(false);relocate("rail");}};
 }

@@ -1446,7 +1446,7 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view #tutorial-expand{pointer-events:auto;min-height:44px;min-width:44px;border:1px solid #ba986d;border-radius:.4rem;background:#ead6b0;color:#674730;font:700 .75rem/1.2 system-ui,sans-serif;padding:.28rem .42rem;overflow-wrap:anywhere}
 #room-view #tutorial-expand:focus-visible{outline:3px solid #77559d;outline-offset:2px}
 #room-view #tutorial-guide[data-placement="dock"][data-compact-dialogue="true"]{
- min-height:0;padding:.3rem .4rem;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.25rem .4rem;border-radius:.5rem;font-size:.94rem;
+ min-height:0;padding:.3rem .4rem;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.25rem .4rem;border-radius:.5rem;font-size:1rem;
 }
 #room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-guide-portrait,
 #room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-guide-speaker{display:none}
@@ -1481,4 +1481,41 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
  #room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-dialogue-content{grid-column:1/-1;grid-row:1}
  #room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-expand{grid-column:2;grid-row:2}
  #room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-dismiss{grid-column:3;grid-row:2}
+}
+
+/* Compact results: mathematical history remains a real native disclosure.
+   Navigation is physically moved above it only on compact layouts. */
+#results-solution-details{min-width:0}
+#results-solution-details summary{min-height:44px;cursor:pointer;align-content:center;color:#f2dfb8;overflow-wrap:anywhere}
+#results-solution-details summary h3{display:inline;font-size:1.08rem}
+#results-history-count{font-weight:400;font-size:.8em;color:#d9c4d5}
+#results-solution-details summary:focus-visible{outline:2px solid #ffdda2;outline-offset:2px}
+#results-view:not([data-composition="roomy"]) .results-sheet{gap:.48rem .8rem;padding:clamp(.55rem,1.4vw,1rem);align-items:start}
+#results-view:not([data-composition="roomy"]) .results-header{padding-bottom:.25rem}
+#results-view:not([data-composition="roomy"]) .results-summary{grid-column:1/-1;min-width:0}
+#results-view:not([data-composition="roomy"]) .results-solution{grid-column:1/-1;border-left:0;border-top:1px solid #766078;padding:.12rem 0 0}
+#results-view:not([data-composition="roomy"]) .results-actions{justify-content:flex-start;padding:.3rem 0;gap:.3rem}
+#results-view:not([data-composition="roomy"]) .results-actions button{flex:1 1 auto;min-height:44px}
+#results-view:not([data-composition="roomy"]) .results-stars{font-size:clamp(2rem,5vw,2.75rem);margin:0}
+#results-view:not([data-composition="roomy"]) .results-rewards{padding:.45rem .55rem}
+#results-view:not([data-composition="roomy"]) .reward-reveal{gap:.45rem;padding:.4rem .5rem}
+#results-view:not([data-composition="roomy"]) .reward-picture{height:clamp(80px,12dvh,108px)}
+#results-view:not([data-composition="roomy"]) .results-history{max-height:none;overflow:visible}
+#results-view[data-composition="short"] .results-summary{display:grid;grid-template-columns:minmax(125px,.6fr) minmax(0,1.4fr);gap:.25rem .6rem;align-items:center}
+#results-view[data-composition="short"] .results-summary :is(#results-stars,#results-message){grid-column:1;margin:0}
+#results-view[data-composition="short"] .results-summary #results-stats{grid-column:2;grid-row:1/3;margin:0}
+#results-view[data-composition="short"] .results-summary :is(#results-thresholds,#results-best,#results-campaign-progress,#results-garden-milestone){grid-column:1/-1;margin:.1rem 0}
+.wardrobe-pane-nav{display:none}
+@media(max-width:650px){
+ .wardrobe-pane-nav{display:flex;gap:.35rem;margin:.45rem 0 .65rem}
+ .wardrobe-pane-nav button{flex:1 1 0;min-width:44px;min-height:44px;background:#342b44;border:1px solid #897392;border-radius:.45rem;color:#eadcca;font:700 .88rem/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+ .wardrobe-pane-nav button[aria-pressed=true]{background:#534262;color:#ffedc6;border-color:#e2c38e}
+ #wardrobe-view[data-pane="browse"] #wardrobe-display,
+ #wardrobe-view[data-pane="try-on"] #wardrobe-collection{display:none}
+ #wardrobe-view .wardrobe-progress{padding:.45rem .6rem;margin-bottom:.45rem}
+ #wardrobe-view .wardrobe-heading{margin-bottom:.4rem}
+ #wardrobe-view .wardrobe-display{grid-row:1;gap:.4rem}
+ #wardrobe-view .wardrobe-stage{height:clamp(142px,23dvh,185px)}
+ #wardrobe-view .wardrobe-layout{gap:.4rem}
+ #wardrobe-view .wardrobe-selection{gap:.28rem}
 }

@@ -96,7 +96,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     if(next!==composition){
       composition=next;root?.setAttribute?.("data-composition",next);
       const parent=next==="short"?hud:quickHome;
-      if(quickTools&&parent&&quickTools.parentElement!==parent){if(parent===quickHome)parent.prepend(quickTools);else parent.append(quickTools);}
+      if(quickTools&&parent&&quickTools.parentElement!==parent){const focused=document.activeElement;const restore=quickTools.contains?.(focused);if(parent===quickHome)parent.prepend(quickTools);else parent.insertBefore(quickTools,hud.querySelector(".hud-actions"));if(restore)focused?.focus?.({preventScroll:true});}
+      speech.setCompactViewport?.(next!=="roomy");
     }
     if(phase!==activity){
       const old=activity;activity=phase;root?.setAttribute?.("data-activity",phase);

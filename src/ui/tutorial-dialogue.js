@@ -13,7 +13,7 @@ function localRect(el,parent){
 export function createTutorialDialogue(document,view,field){
  const $=id=>document.getElementById(id),guide=$("tutorial-guide"),home=$("tutorial-guide-home"),dock=$("tutorial-scene-dock"),
   tail=$("tutorial-speech-tail"),path=$("tutorial-speech-path"),marker=$("tutorial-speech-marker"),action=$("tutorial-guide-action"),detail=$("tutorial-guide-detail"),dismiss=$("tutorial-dismiss"),content=$("tutorial-dialogue-content"),show=$("tutorial-show"),card=$("spell-palette");
- const hintPanel=$("tutorial-hint-panel"),hintHome=hintPanel?.parentElement;
+ const hintPanel=$("tutorial-hint-panel"),hintHome=hintPanel?.parentElement,expand=$("tutorial-expand"),story=$("tutorial-guide-text");
  const available=Boolean(guide&&home&&dock&&field&&tail&&path&&action&&detail&&dismiss&&show&&guide.parentElement);
  function placeHint(inSpeech){
   if(hintPanel&&hintHome&&content){const parent=inSpeech?content:hintHome;if(hintPanel.parentElement!==parent)parent.append(hintPanel);}
@@ -23,6 +23,17 @@ export function createTutorialDialogue(document,view,field){
   if(content)content.setAttribute("aria-live",inSpeech?"off":"polite");
  }
  let message=null,previous=null,forcedDock=false,reviewDock=false,mode="",viewportKey="",highlight=null;
+ let compact=false,expanded=false,expansionKey="";
+ function syncDisclosure(){
+  const collapsed=compact&&!expanded;
+  hidden(expand,!compact);attr(expand,"aria-expanded",String(!collapsed));
+  writeText(expand,collapsed?"Explanation":"Less");
+  hidden(story,collapsed&&Boolean(message?.action));
+  hidden(detail,collapsed||!message?.detail);
+  attr(guide,"data-compact-dialogue",String(compact));attr(guide,"data-expanded",String(!collapsed));
+ }
+ function toggleExplanation(){expanded=!expanded;syncDisclosure();}
+ expand?.addEventListener?.("click",toggleExplanation);
  function clearHighlight(){if(highlight)highlight.removeAttribute?.("data-tutorial-highlight");highlight=null;}
  function setHighlight(id){
   const next=id?$(id):null;if(next===highlight)return;
@@ -45,7 +56,7 @@ export function createTutorialDialogue(document,view,field){
   if(key!==viewportKey){viewportKey=key;forcedDock=false;previous=null;}
   return reviewDock||forcedDock||prefersSceneDock(w,h,font)?"dock":"float";
  }
- function setMessage(lesson,presentation,visible,review=false){
+ function setMessage(lesson,presentation,visible,review=false,compactViewport=false){
   if(!available)return false;
   reviewDock=review;
   const enabled=Boolean(lesson&&visible&&presentation);
@@ -55,7 +66,7 @@ export function createTutorialDialogue(document,view,field){
   show.setAttribute("aria-pressed",String(enabled));writeText(show,enabled?"Hide tutorial":"Show tutorial");
   dismiss.hidden=!lesson;message=enabled?presentation:null;
   placeHint(enabled&&presentation?.hint);
-  if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;detail.hidden=true;guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}
+  if(!lesson||!enabled){compact=false;expanded=false;expansionKey="";syncDisclosure();clearHighlight();relocate("rail");action.hidden=true;detail.hidden=true;guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}
   const old=guide.dataset.lessonKey,newKey=[presentation.phase,presentation.story,presentation.action,presentation.detail].join("|");
   guide.setAttribute("data-lesson-key",newKey);
   guide.setAttribute("data-spell",presentation.type);
@@ -64,6 +75,9 @@ export function createTutorialDialogue(document,view,field){
   writeText($("tutorial-guide-text"),presentation.story);
   writeText(action,presentation.action);action.hidden=!presentation.action;
   writeText(detail,presentation.detail);detail.hidden=!presentation.detail;
+  compact=Boolean(expand&&review&&compactViewport&&!presentation.hint&&presentation.action);
+  if(!compact||expansionKey!==newKey)expanded=false;
+  expansionKey=newKey;syncDisclosure();
   if(newKey!==old&&content)content.scrollTop=0;
   setHighlight(presentation.control);
   relocate(preference());
@@ -128,5 +142,5 @@ export function createTutorialDialogue(document,view,field){
   attr(path,"d",d);attr(path,"data-leader",String(!d.endsWith("Z")));
  }
  return {available,setMessage,layout,get target(){return message?.target??null;},
-  reset(){forcedDock=false;reviewDock=false;previous=null;},destroy(){clearHighlight();placeHint(false);relocate("rail");}};
+  reset(){forcedDock=false;reviewDock=false;previous=null;compact=false;expanded=false;expansionKey="";},destroy(){expand?.removeEventListener?.("click",toggleExplanation);clearHighlight();placeHint(false);relocate("rail");}};
 }

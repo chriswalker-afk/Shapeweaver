@@ -45,9 +45,10 @@ test("workflow matches canonical viewport matrix and retains the focused and fin
  const matrix=workflow.match(/viewport: \[([^\]]+)\]/)?.[1]?.split(",").map(x=>x.trim());
  assert.deepEqual(matrix,VIEWPORT_NAMES);
  assert.match(workflow,/fail-fast: false/);
- assert.match(workflow,/browser-smoke:\s*[^]*?needs: \[focused, campaign\]\s+if: always\(\)/);
+ assert.match(workflow,/browser-smoke:\s*[^]*?needs: \[focused, campaign, adaptive\]\s+if: always\(\)/);
  assert.ok(workflow.includes('test "$FOCUSED_RESULT" = success'));
  assert.ok(workflow.includes('test "$CAMPAIGN_RESULT" = success'));
+ assert.ok(workflow.includes('test "$ADAPTIVE_RESULT" = success'));
  for(const script of ["production-smoke","home-polish-qa","library-qa","gameplay-hud-qa","direct-object-qa","graphical-spell-qa","gatehouse-tutorial-qa","garden-dialogue-qa","adaptive-camera-qa","workshop-browser-qa","verify-browser-coverage"])assert.ok(workflow.includes("node tools/"+script+".mjs"));
 });
 test("report aggregation CLI requires all four successful exact-commit shards",async()=>{

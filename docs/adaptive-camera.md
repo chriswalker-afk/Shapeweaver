@@ -43,3 +43,8 @@ read-only camera projection instead of guessing overview coordinates.
 Gatehouse and Garden full portal journeys, all 36 campaign levels, motion,
 workshop and release integrity remain required. Inspect actual screenshots
 and compare the reported CSS-pixel scale against PR52 before merging.
+
+The focused camera journey jumps onto the solid initial beam, then uses Return
+before editing. It also captures normal-motion follow samples and expanded /
+minimised review states. The dedicated adaptive job runs alongside the other
+browser jobs, and the existing required browser-smoke gate requires its success.

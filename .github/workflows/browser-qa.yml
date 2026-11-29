@@ -34,7 +34,6 @@ jobs:
       - run: node tools/graphical-spell-qa.mjs
       - run: node tools/gatehouse-tutorial-qa.mjs
       - run: node tools/garden-dialogue-qa.mjs
-      - run: node tools/adaptive-camera-qa.mjs
       - run: node tools/workshop-browser-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -101,6 +100,18 @@ jobs:
           path: browser-qa/garden-dialogue-review/
           if-no-files-found: warn
           overwrite: true
+  adaptive:
+    name: Adaptive camera (six layouts)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/setup-browser
+      - run: npm run build
+      - run: node tools/adaptive-camera-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -147,16 +158,18 @@ jobs:
     name: browser-smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [focused, campaign]
+    needs: [focused, campaign, adaptive]
     if: always()
     steps:
       - name: Require all browser jobs to succeed
         env:
           FOCUSED_RESULT: ${{ needs.focused.result }}
           CAMPAIGN_RESULT: ${{ needs.campaign.result }}
+          ADAPTIVE_RESULT: ${{ needs.adaptive.result }}
         run: |
           test "$FOCUSED_RESULT" = success
           test "$CAMPAIGN_RESULT" = success
+          test "$ADAPTIVE_RESULT" = success
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

@@ -327,6 +327,7 @@
               <div class="spell-pick-controls" id="spell-pick-controls">
                 <button type="button" id="spell-pick" class="spell-pick-button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg><span id="spell-pick-label">Choose point</span></button>
                 <label class="spell-snap-field" for="spell-snap">Snap <select id="spell-snap"><option value="1">1 unit</option><option value="0.5">½ unit</option><option value="0.1">0.1 unit</option></select></label>
+                <button type="button" id="spell-pick-view" class="spell-pick-view" aria-pressed="false" hidden>Full room</button>
                 <span id="spell-pick-help" class="spell-pick-help"></span><span id="spell-pick-indicator" class="spell-pick-indicator" role="status" hidden></span>
               </div>
               <div id="spell-mirror-buttons" class="spell-special-buttons" hidden>
@@ -376,6 +377,7 @@
               <button type="button" id="object-apply" class="preview-action" hidden disabled>Apply translation</button></div>
           </section>
           </div>
+          <div id="spell-entry-dock" class="spell-entry-dock" aria-label="Spell entry shelf" hidden></div>
           <div id="spell-review-dock" class="spell-review-dock" hidden></div>
           </div>
           <div class="movement-controls gamepad-dock" id="movement-controls" role="group" aria-label="Character movement">

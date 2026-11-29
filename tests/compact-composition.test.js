@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compositionMode,compositionFor,activityFor,scrollDelta,revealRegion} from "../src/ui/compact-composition.js";
+import {compositionMode,compositionFor,activityFor,scrollDelta,revealRegion,spellEntryMode} from "../src/ui/compact-composition.js";
 import {PR57_BASELINE} from "../tools/compact-baseline.mjs";
 test("six reference layouts select usable composition without squeezing enlarged text",()=>{
  assert.deepEqual([[1366,768,16],[1024,600,16],[844,390,16],[390,844,16],[320,568,16],[390,844,32]].map(x=>compositionMode(...x)),["roomy","short","short","compact","compact","compact"]);
@@ -27,4 +27,19 @@ test("reveal computes minimum displacement, keeps a fitting region together and 
  assert.deepEqual(calls,[{top:21,left:0,behavior:"instant"}]);
  assert.equal(revealRegion(view,el(10,100),el(110,200)),false);
  assert.equal(revealRegion(view,el(0,900,false)),false);
+});
+
+
+test("selection, compact entry, temporary picking and review use one deterministic presentation policy",()=>{
+ for(const composition of ["roomy","short","compact"]){
+  assert.equal(spellEntryMode(composition),"floating");
+  assert.equal(spellEntryMode(composition,{active:true,step:"choose"}),"floating");
+  for(const [type,step] of [["translate","vector"],["rotate","centre"],["rotate","angle"],["enlarge","factor"],["reflect","mirror"],["reflect","line"]]){
+   const state={active:true,type,step};
+   assert.equal(spellEntryMode(composition,state),composition==="roomy"?"floating":"shelf");
+   assert.equal(spellEntryMode(composition,{...state,parameterPicking:true}),"picking");
+   assert.equal(spellEntryMode(composition,{...state,step:"review"}),"review");
+   assert.equal(spellEntryMode(composition,{...state,active:false}),"floating");
+  }
+ }
 });

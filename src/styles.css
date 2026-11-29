@@ -1519,3 +1519,57 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
  #wardrobe-view .wardrobe-layout{gap:.4rem}
  #wardrobe-view .wardrobe-selection{gap:.28rem}
 }
+
+
+/* PR60 — Single card, separate entry shelf on constrained layouts and
+   during all graphical picks. Only presentation changes; original fields
+   and exact preview/cast handlers remain the authoritative state. */
+#room-view .room-scene:has(#spell-entry-dock:not([hidden])){
+ grid-template-rows:auto minmax(max(190px,9rem),1fr) auto
+}
+#room-view .spell-entry-dock{grid-row:3;min-width:0;background:#2d263c}
+#room-view #spell-palette:is([data-entry="shelf"],[data-entry="picking"]){
+ position:relative;inset:auto!important;width:100%;max-width:100%;min-width:0;max-height:none;
+ display:grid;grid-template-columns:minmax(0,1fr);gap:.28rem;padding:.42rem .65rem;
+ border-radius:0;border-width:1px 0 0;overflow:visible;box-shadow:none
+}
+#room-view #spell-palette:is([data-entry="shelf"],[data-entry="picking"]) .spell-card-content{
+ display:block;overflow:visible;max-height:none;min-height:0;padding:0
+}
+#room-view #spell-palette:is([data-entry="shelf"],[data-entry="picking"]) .spell-palette-heading strong{
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;font-size:1rem
+}
+#room-view #spell-palette:is([data-entry="shelf"],[data-entry="picking"]) :is(button,select,input){min-height:44px;max-width:100%;box-sizing:border-box}
+#room-view #spell-palette:is([data-entry="shelf"],[data-entry="picking"]) button{
+ min-width:44px;white-space:normal;overflow-wrap:normal
+}
+#room-view #spell-palette:is([data-entry="shelf"],[data-entry="picking"]) #spell-action-footer{
+ padding:0;border:0
+}
+#room-view #spell-palette[data-entry="shelf"] .spell-pick-button{flex:1 1 100%;white-space:normal}
+#room-view #spell-palette[data-entry="shelf"] .object-fields label{flex:1 1 4.5rem}
+#room-view #spell-palette[data-entry="shelf"] .spell-choice-group button{flex:1 1 auto}
+#room-view #spell-palette[data-entry="picking"] .spell-palette-heading{display:none}
+#room-view #spell-palette[data-entry="picking"] .spell-pick-controls{display:flex;gap:.3rem .45rem;align-items:center;flex-wrap:wrap}
+#room-view #spell-palette[data-entry="picking"] .spell-pick-button{flex:1 1 6.8em;order:3;background:#e6c18c;color:#302438}
+#room-view #spell-palette[data-entry="picking"] .spell-pick-button svg{display:none}
+#room-view #spell-palette[data-entry="picking"] .spell-snap-field{flex:1 1 auto;order:1;min-width:0;flex-wrap:wrap}
+#room-view #spell-palette[data-entry="picking"] .spell-snap-field select{flex:1 1 auto;min-width:0;width:auto}
+#room-view #spell-palette[data-entry="picking"] .spell-pick-indicator{
+ order:0;flex:1 0 100%;font-size:.84rem;color:#f5dfbd;line-height:1.3;overflow-wrap:normal
+}
+#room-view #spell-pick-view{flex:1 1 5.5em;order:2;font:650 .8rem/1.2 system-ui,sans-serif;background:#3e344c;border:1px solid #897594;color:#f2e0c8;border-radius:.4rem;padding:.25rem .4rem}
+#room-view #spell-pick-view[aria-pressed=true]{background:#405a69;border-color:#b6dfe5}
+#room-view #spell-palette:is([data-entry="shelf"],[data-entry="picking"]) :is(button,input,select,[tabindex]):focus-visible{
+ outline:2px solid #ffe1a0;outline-offset:2px
+}
+#room-view #spell-palette:is([data-entry="shelf"],[data-entry="picking"]) [hidden]{display:none!important}
+#room-view[data-composition="short"] .room-scene:has(#spell-entry-dock:not([hidden])){
+ grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);
+ grid-template-rows:auto minmax(190px,1fr);align-items:stretch
+}
+#room-view[data-composition="short"] .room-scene:has(#spell-entry-dock:not([hidden])) .tutorial-scene-dock{grid-column:1/-1}
+#room-view[data-composition="short"] .room-scene:has(#spell-entry-dock:not([hidden])) .room-playfield{grid-column:1;grid-row:2}
+#room-view[data-composition="short"] .spell-entry-dock{grid-column:2;grid-row:2;border-left:1px solid #8a7894;align-content:start}
+#room-view[data-composition="roomy"] .room-scene:has(#spell-entry-dock:not([hidden])) #spell-palette[data-entry="picking"] .spell-pick-indicator{flex:1 1 16em}
+#room-view[data-composition="roomy"] .room-scene:has(#spell-entry-dock:not([hidden])) #spell-palette[data-entry="picking"] :is(.spell-pick-button,.spell-snap-field,#spell-pick-view){flex:0 1 auto}

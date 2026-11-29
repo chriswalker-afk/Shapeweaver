@@ -785,8 +785,8 @@ test("translation shows only vector entry, picks exact signed values, and never 
  assert.deepEqual(c.inspector.getState().preview.request,{type:"translate",dx:5.5,dy:1});
  assert.equal(c.getCoordinateState().grid,false);assert.equal(c.getRecords().length,0);
  back();assert.equal(step(),"vector");assert.equal(c.inspector.getState().preview,null);assert.equal(field("dx").value,"5.5");
- click("spell-pick");click("spell-minimize");assert.equal(c.inspector.getState().minimized,true);assert.equal(c.inspector.getState().parameterPicking,true);
- click("spell-minimize");c.inspector.setParameterPicking(false);assert.equal(step(),"vector");assert.equal(field("dx").value,"5.5");
+ click("spell-pick");assert.equal(els["spell-minimize"].hidden,true);click("spell-minimize");assert.equal(c.inspector.getState().minimized,false);assert.equal(c.inspector.getState().parameterPicking,true);
+ assert.equal(c.inspector.getState().entryMode,"picking");c.inspector.setParameterPicking(false);assert.equal(step(),"vector");assert.equal(field("dx").value,"5.5");assert.equal(field("dy").value,"1");assert.equal(els["spell-minimize"].hidden,false);assert.equal(els["spell-pick"].focused,true);
  click("spell-pick");world(15,3);const picked=c.inspector.getState().preview;assert.ok(picked.ok);assert.equal(step(),"review");
  back();submit();assert.deepEqual(c.inspector.getState().preview,picked);
  back();click("spell-pick");field("dx").value="11";els["object-fields"].fire("input");assert.equal(c.inspector.getState().parameterPicking,false);assert.equal(c.inspector.getState().preview,null);assert.equal(els["object-apply"].disabled,true);

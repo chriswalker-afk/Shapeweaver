@@ -204,3 +204,26 @@ export function drawReflectionFlash(ctx,camera,bounds,mirror,progress){
   ctx.globalAlpha=alpha;ctx.strokeStyle="#c5a2f2";ctx.lineWidth=10;line(ctx,a,b);
   ctx.strokeStyle="#f6e7ff";ctx.lineWidth=2;line(ctx,a,b);ctx.restore();
 }
+
+/** Read-only lesson cues. World coordinates are never snapped or applied. */
+export function drawTutorialTarget(ctx,camera,bounds,objects,target){
+ if(!target)return;
+ const colour="#ffe1a1",a=screen(camera,[bounds.minX,bounds.maxY]),b=screen(camera,[bounds.maxX,bounds.minY]);
+ ctx.save();ctx.beginPath();ctx.rect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.clip();
+ ctx.strokeStyle=colour;ctx.lineWidth=2.5;ctx.lineJoin="round";
+ if(target.kind==="object"){
+  const o=objects.find(o=>o.id===target.id);
+  if(o){path(ctx,camera,o.vertices);ctx.lineWidth=8;ctx.strokeStyle="#ffe1a155";ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle=colour;ctx.stroke();}
+ }else if(target.kind==="point"){
+  const p=screen(camera,target.point);ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle=colour;ctx.fill();
+  ctx.font="600 11px system-ui, sans-serif";
+  const w=ctx.measureText(target.label).width;
+  label(ctx,target.label,Math.max(6,Math.min(camera.width-w-6,p.x+13)),Math.max(12,Math.min(camera.height-12,p.y-17)),colour);
+ }else if(target.kind==="mirror"){
+  const segment=mirrorSegment({kind:"x",value:target.value},bounds);
+  ctx.setLineDash?.([7,5]);line(ctx,screen(camera,segment[0]),screen(camera,segment[1]));ctx.setLineDash?.([]);
+  const p=screen(camera,segment[1]);label(ctx,target.label,Math.max(6,Math.min(camera.width-55,p.x+6)),Math.max(13,p.y+17),colour);
+ }
+ ctx.restore();
+}

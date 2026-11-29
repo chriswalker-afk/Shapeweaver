@@ -99,7 +99,7 @@ export function gatehouseDialogue(room,player,inspection,context,situation){
  if(inspection.selected!==situation.config.objectId)return say(1,lesson.opening,"select");
  if(!inspection.type)return say(2,lesson.concept,"spell");
  if(!situation.raw)return say(null,"Undo or Reset so I can show you the original worked example. "+situation.worked,"recover");
- if(inspection.minimized)return say(inspection.step==="review"?review:Math.max(3,3+lesson.steps.indexOf(inspection.step)),"Click + to expand my spell card and continue.","expand");
+ if(inspection.minimized&&!inspection.parameterPicking)return say(inspection.step==="review"?review:Math.max(3,3+lesson.steps.indexOf(inspection.step)),"Click + to expand my spell card and continue.","expand");
  if(inspection.step==="review"||inspection.preview){
   if(!inspection.preview?.ok)return say(review,"That preview isn't clear. Read the feedback, then use Revise or the back arrow. "+situation.worked,"revise");
   if(!readyPreview(room,situation,inspection.preview))return say(review,"That preview doesn't make the route I need. Use Revise or the back arrow. "+situation.worked,"revise");

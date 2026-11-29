@@ -15,7 +15,7 @@ export function mountMovementInput(document,view,enabled,onChange=()=>{}){
   }
   function release(source){if(held.delete(source))changed();}
   function clear(){held.clear();jump=false;changed();}
-  function editable(target,code){return Boolean(target?.closest?.("input, select, textarea, [contenteditable], [data-spell-drag]")||(code==="Space"&&target?.closest?.("button, a")));}
+  function editable(target,code){return Boolean(target?.closest?.("input, select, textarea, [contenteditable], [data-spell-drag], [data-tutorial-scroll]")||(code==="Space"&&target?.closest?.("button, a")));}
   on(view,"keydown",event=>{
     const action=KEY[event.code];
     if(event.defaultPrevented||!action||!enabled()||editable(event.target,event.code)||event.altKey||event.ctrlKey||event.metaKey)return;

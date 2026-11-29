@@ -15,6 +15,8 @@ import {createAttemptHistory,rememberSafePosition,recordCast,undoLastCast,attemp
 import {completedResult} from "../core/level-results.js";
 import {HINT_STAGES,tutorialSituation,contextualGuide,tutorialHint,castStatusMessage} from "../levels/tutorial-guidance.js";
 import {gatehouseDialogue,gatehouseTravel,isGatehouseLesson} from "../levels/gatehouse-tutorial.js";
+import {gatehousePresentation} from "../levels/gatehouse-presentation.js";
+import {createTutorialDialogue} from "./tutorial-dialogue.js";
 import { createCamera, panCamera, zoomCamera, frameBoundsCamera, MAX_ZOOM, ZOOM_STEP } from "../rendering/camera.js";
 import { loadWorldArt, renderWorld } from "../rendering/world-art.js";
 import { mountViewport } from "../rendering/viewport.js";
@@ -26,7 +28,7 @@ import {mountMovementInput} from "./movement-input.js";
 import {mountCanvasTap} from "./canvas-tap.js";
 import {mountObjectInspector} from "./object-inspector.js";
 import {createPaletteLayout,projectedBounds} from "./spell-palette.js";
-import {drawEnchantedObjects,drawObjectOverlay,drawSpellPickGuide,drawReflectionFlash} from "../rendering/object-overlay.js";
+import {drawEnchantedObjects,drawObjectOverlay,drawSpellPickGuide,drawReflectionFlash,drawTutorialTarget} from "../rendering/object-overlay.js";
 import {castProgress,drawCastAura} from "../rendering/cast-effects.js";
 import {createApprenticeMotion,advanceApprenticeMotion,interpolateApprentice} from "../rendering/apprentice-motion.js";
 import {restorePointerGameplayFocus} from "./movement-input.js";
@@ -60,7 +62,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   let previousVisual=player,motion=createApprenticeMotion(),previousMotion=motion,renderAlpha=1;
   function snapCharacter(){previousVisual=player;motion=createApprenticeMotion();previousMotion=motion;renderAlpha=1;}
   let guidanceEnabled=true,situation=tutorialSituation(room,player),hovered=null,previewTick=0;
-  const paletteLayout=createPaletteLayout(document.getElementById("spell-palette"),playfield,{grip:document.getElementById("spell-drag"),resetButton:document.getElementById("spell-reposition")});
+  const speech=createTutorialDialogue(document,view,playfield);
+  const paletteLayout=createPaletteLayout(document.getElementById("spell-palette"),playfield,{grip:document.getElementById("spell-drag"),resetButton:document.getElementById("spell-reposition"),onPositionChange:()=>{dirty=true;}});
   let lastSafe=rememberSafePosition(physics,player);
   const playStatus=$("play-status"),followButton=$("follow-toggle"),movementPanel=$("movement-controls");
   const toolsButton=$("room-tools-toggle"),secondaryTools=$("room-secondary-tools"),climbControls=$("climb-controls");
@@ -207,6 +210,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     if(animation&&animation.type!=="reflect"&&!reducedMotion())for(const id of [animation.transition.id,...(animation.transition.attached??[]).map(o=>o.id)])drawCastAura(ctx,camera,frame.objects.find(o=>o.id===id),animation.type,progress);
     if(s&&!animation&&!player.completed){
       drawEnchantedObjects(ctx,camera,room.bounds,s.objects,s.selected,hovered);
+      if(guidanceEnabled&&!hintStage)drawTutorialTarget(ctx,camera,room.bounds,s.objects,speech.target);
       if(s.selected)drawObjectOverlay(ctx,camera,room.bounds,s.objects.filter(o=>o.id===s.selected),s.selected,s.parameterPicking?null:s.preview,{shapeSockets:room.shapeSockets??[],deliveries:(room.deliveries??[]).map(t=>({...t,filled:deliveryFilled(room,t)})),gridPlan:plan,axes});
       const selectedObject=s.objects.find(o=>o.id===s.selected);
       if(s.parameterPicking&&selectedObject)drawSpellPickGuide(ctx,camera,room.bounds,selectedObject,s.type,s.parameterTarget);
@@ -220,6 +224,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
         paletteLayout.update(camera,selectedObject,avoid,s.selected??"list");
       }
     }
+    speech.layout(camera,visual.player,room,s);
     updateControls();
   });
   if(!viewport)status.textContent="Canvas 2D is unavailable in this browser.";
@@ -364,8 +369,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     if(tutorialTools)tutorialTools.hidden=!config;
     const context=contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation});
     if(guide){
-      const lesson=gatehouseDialogue(room,player,inspector?.getState(),context,situation);
-      guide.hidden=!config||!guidanceEnabled;
+      const inspection=inspector?.getState(),lesson=gatehouseDialogue(room,player,inspection,context,situation);
+      guide.hidden=!config||!guidanceEnabled||Boolean(lesson&&hintStage);
       guide.setAttribute?.("data-step",context?.step??"");
       guide.setAttribute?.("data-dialogue",lesson?"apprentice":"context");
       guide.setAttribute?.("data-lesson-phase",lesson?.phase??"");
@@ -374,7 +379,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       if(speaker){speaker.hidden=!lesson;setText(speaker,lesson?"Apprentice"+(lesson.number?" · "+lesson.number+"/"+lesson.total:""):"");}
       const body=$("tutorial-guide-text")??guide;
       const message=lesson?.text??(context?context.step+" · "+context.text:"");
-      if(body.textContent!==message){setText(body,message);guide.scrollTop=0;}
+      const handled=speech.setMessage(lesson,gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden);
+      if(!handled&&body.textContent!==message){setText(body,message);guide.scrollTop=0;}
     }
     if(guidanceButton){guidanceButton.hidden=!config;guidanceButton.setAttribute("aria-pressed",String(guidanceEnabled));setText(guidanceButton,guidanceEnabled?"Guide: on":"Guide: off");}
     if(moves)setText(moves,"Moves: "+history.entries.length);
@@ -441,7 +447,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   // Session-local trusted snapshot: never serialized or loaded from storage.
   function captureAttempt(){return {room,player:{...player},history,lastSafe};}
   function setLevel(key,attempt=null){
-    canvasTap.reset();
+    canvasTap.reset();speech.reset();
     initialRoom=validateRoom(Object.hasOwn(LEVELS,key)?LEVELS[key]:GATEHOUSE_PREVIEW);
     mode="overview";zoom=null;focus=null;toolsOpen=false;
     const heading=$("room-heading"),chapter=$("room-chapter");
@@ -454,6 +460,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     }else resetPlayer();
   }
   on(guidanceButton,"click",()=>setGuidance(!guidanceEnabled));
+  on($("tutorial-show"),"click",()=>{if(hintStage)setHintStage(0);else setGuidance(!guidanceEnabled);});
+  on($("tutorial-dismiss"),"click",()=>{setGuidance(false);canvas.focus?.({preventScroll:true});});
   on(hintButton,"click",()=>setHintStage(hintStage?0:1));
   on(hintPrevious,"click",()=>{if(hintStage>1)setHintStage(hintStage-1);});
   on(hintNext,"click",()=>{if(hintStage>0&&hintStage<HINT_STAGES.length){setHintStage(hintStage+1);if(hintStage===HINT_STAGES.length)hintClose?.focus?.({preventScroll:true});}});
@@ -486,5 +494,5 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   return {get room(){return room;},setLevel,captureAttempt,setActive,resetPlayer,setObjectMode,inspector,undoCast,recoverPlayer,getResult:()=>result,setToolsOpen,getToolsOpen:()=>toolsOpen,setGuidance,setHintStage,getTutorialState:()=>({guidanceEnabled,hintStage,step:contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation})?.step??null}),getAttemptSummary:()=>attemptSummary(history,player),getRecords:()=>history.entries.map(e=>e.record),getPlayer:()=>({...player}),setMode,pan,changeZoom,setOverlay,setPicking,setSnap,pickAt,enterPoint,clearPoint,
     getCamera:()=>camera,locateGeometry,setFocusView,getPresentation:()=>({focus:focusView,sound:preferences.sound,reduced:reducedMotion()}),getCoordinateState:()=>({grid,axes,picking,snap,point:point?{...point}:null}),
     refresh:()=>viewport?.resize(),
-    destroy(){loop.stop();audio.destroy();input.destroy();canvasTap.destroy();paletteLayout.destroy();inspector?.destroy();viewport?.destroy();images.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+    destroy(){loop.stop();audio.destroy();input.destroy();canvasTap.destroy();paletteLayout.destroy();speech.destroy();inspector?.destroy();viewport?.destroy();images.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

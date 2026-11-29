@@ -62,13 +62,17 @@ async function geometry(page,c){
 async function assertSpeech(page,c){
  const info=await page.evaluate(()=>{
   const q=id=>document.getElementById(id),r=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height};};
-  const guide=q("tutorial-guide"),field=q("room-playfield"),card=q("spell-palette"),dismiss=q("tutorial-dismiss");
+  const guide=q("tutorial-guide"),field=q("room-playfield"),card=q("spell-palette"),dismiss=q("tutorial-dismiss"),content=q("tutorial-dialogue-content");
+  const copy=[...content.children].filter(e=>!e.hidden).map(r);
   return {guide:r(guide),field:r(field),card:card.hidden?null:r(card),dismiss:r(dismiss),mode:guide.dataset.placement,
    anchor:guide.dataset.anchorVisible,font:parseFloat(getComputedStyle(guide).fontSize),pointer:getComputedStyle(guide).pointerEvents,
-   tail:getComputedStyle(q("tutorial-speech-tail")).display==="none",worldWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
+   tail:getComputedStyle(q("tutorial-speech-tail")).display==="none",worldWidth:innerWidth,documentWidth:document.documentElement.scrollWidth,
+   body:r(content),copy,overflow:content.scrollHeight-content.clientHeight};
  });
  assert.ok(info.font>=16,c.name+" readable dialogue "+JSON.stringify(info));
  assert.ok(info.dismiss.width>=44&&info.dismiss.height>=44,c.name+" accessible dismiss");
+ assert.ok(info.overflow<=2,c.name+" every tutorial line is readable without internal scrolling "+JSON.stringify(info));
+ for(const copy of info.copy)assert.ok(copy.top>=info.guide.top-1&&copy.bottom<=info.guide.bottom+1,c.name+" dialogue copy must not be clipped "+JSON.stringify(info));
  assert.ok(info.documentWidth<=info.worldWidth+1,c.name+" no horizontal overflow");
  assert.ok(info.guide.left>=-1&&info.guide.right<=info.worldWidth+1,c.name+" dialogue stays in view");
  assert.ok(info.field.height>=138,c.name+" playfield remains usable");
@@ -106,7 +110,7 @@ try{
    assert.equal(await guide.getAttribute("data-target-kind"),"object");
    await page.locator("#tutorial-dismiss").click();
    assert.ok(await guide.isHidden());assert.equal(await page.locator("#tutorial-show").innerText(),"Show tutorial");
-   await page.locator("#tutorial-show").click();assert.ok(await guide.isVisible());
+   await page.locator("#tutorial-show").click();assert.ok(await guide.isVisible());assert.ok(await page.locator("#tutorial-show").isHidden());
    assert.equal(await moves(page).innerText(),"Moves: 0");await assertSpeech(page,c);
    await page.screenshot({path:out+"/"+c.name+"-speech.png",fullPage:true});
    if(c.name==="desktop"){

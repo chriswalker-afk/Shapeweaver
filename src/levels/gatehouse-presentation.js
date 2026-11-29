@@ -5,10 +5,10 @@ import {translationReference} from "../geometry/spell-picking.js";
 const fmt=n=>Number(n.toFixed(10));
 const coord=p=>"("+p.map(fmt).join(", ")+")";
 const INTRO={
- "gatehouse-01":["I need to get across this brook. That timber beam should make a rather good bridge!","Click or tap the glowing timber beam."],
- "gatehouse-02":["This gate is blocking our way. Perhaps we can swing it open.","Click or tap the glowing hinged gate."],
- "gatehouse-03":["That's quite a high ledge. I can't jump that far. Could we turn this cheese into a ramp?","Click or tap the glowing cheese wedge."],
- "gatehouse-04":["Oh dear! Our barrel is trapped behind that wall. We'll need it to reach the ledge.","Click or tap the glowing barrel in the store."]
+ "gatehouse-01":["That timber beam could make a fine bridge across this brook!","Click or tap the glowing timber beam."],
+ "gatehouse-02":["This gate is blocking us. Let's swing it open!","Click or tap the glowing hinged gate."],
+ "gatehouse-03":["That ledge is too high. Let's turn the cheese into a ramp!","Click or tap the glowing cheese wedge."],
+ "gatehouse-04":["Oh dear, our barrel is trapped! I'll need it to reach the ledge.","Click or tap the glowing barrel."]
 };
 const SPELL={
  translate:["Translation","I can slide objects without turning them or changing their size."],
@@ -42,7 +42,7 @@ export function gatehousePresentation(room,player,inspection,lesson,situation){
  if(raw&&o){
   if(phase==="vector"){
    const a=translationReference(o),p=[fmt(a.point[0]+raw.dx),fmt(a.point[1]+raw.dy)];
-   return make("Let's slide the beam into position.",armed?"Select "+coord(p)+" on the grid.":"Choose "+a.id+"′ destination, then "+coord(p)+".",a.id+" "+coord(a.point)+" → "+a.id+"′ "+coord(p)+". Vector: Horizontal "+raw.dx+", Vertical "+raw.dy+". Or type those values and press Preview.",mark(p,a.id+"′ "+coord(p)),pickControl);
+   return make("Let's slide the beam into position.",armed?"Select "+coord(p)+" on the grid.":"Choose "+a.id+"′ destination, then "+coord(p)+".",a.id+" "+coord(a.point)+" → "+a.id+"′ "+coord(p)+". Subtract coordinates: Horizontal "+raw.dx+", Vertical "+raw.dy+". Or enter these values and press Preview.",mark(p,a.id+"′ "+coord(p)),pickControl);
   }
   if(phase==="centre"){
    const p=[raw.cx,raw.cy],isRotate=type==="rotate";
@@ -69,7 +69,7 @@ export function gatehousePresentation(room,player,inspection,lesson,situation){
  const travel={
   approach:"Excellent, our beam is ready!",
   "bridge-jump":"Here's the edge of the beam.",
-  cross:"We're across the brook!",
+  cross:"Keep going, our bridge is holding!",
   ramp:"Who knew cheese could be so useful?",
   "approach-barrel":"The barrel is on our side now!",
   "first-jump":"Let's use the barrel as a stepping stone.",

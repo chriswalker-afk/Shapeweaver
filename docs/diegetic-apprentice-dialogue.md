@@ -36,3 +36,8 @@ scene margin rather than pretending there is room for a large floating
 bubble. The margin may make the page vertically scroll on very small
 landscape screens or at enlarged text sizes. The guide can be dismissed
 without resetting the attempt.
+
+
+## Graphical acceptance correction
+
+The first passing browser artifacts exposed cropped dialogue on portrait and at enlarged text. The scene margin now has a stable minimum height, but grows naturally for longer instructions. All copy is shown without an internal scroll region. The duplicate toolbar Hide tutorial button is removed while the parchment is open; Show tutorial is available when dismissed. Shortened opening lines preserve the narrative, while translation explicitly teaches coordinate subtraction. The graphical and full-journey tests assert that all instructional lines fit inside the dialogue, including text zoom. On short viewports the page may scroll vertically rather than crop the mathematics.

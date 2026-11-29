@@ -27,7 +27,17 @@ async function world(p,c,level,x,y){
  const px=b.x+point.x,py=b.y+point.y;await exposeWorldPoint(p,px,py,c.touch);
  if(c.touch)await p.touchscreen.tap(px,py);else await p.mouse.click(px,py);
 }
-async function screenshot(p,c,n,step){await p.screenshot({path:out+"/"+c.name+"-level"+n+"-"+step+".png",fullPage:true});}
+async function screenshot(p,c,n,step){
+ if(await guide(p).isVisible()){
+  const reading=await guide(p).evaluate(e=>{
+   const content=e.querySelector("#tutorial-dialogue-content"),outer=e.getBoundingClientRect();
+   return {overflow:content.scrollHeight-content.clientHeight,
+    fits:[...content.children].filter(n=>!n.hidden).every(n=>n.getBoundingClientRect().bottom<=outer.bottom+1)};
+  });
+  assert.ok(reading.overflow<=2&&reading.fits,c.name+" level "+n+" "+step+" must show all lesson text");
+ }
+ await p.screenshot({path:out+"/"+c.name+"-level"+n+"-"+step+".png",fullPage:true});
+}
 async function jump(p){await p.keyboard.down("Space");try{await state(p,{grounded:false});}finally{await p.keyboard.up("Space");}}
 const lessons=[
  {type:"translate",object:[7,3.25],pick:[15,3]},

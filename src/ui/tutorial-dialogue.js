@@ -26,10 +26,9 @@ export function createTutorialDialogue(document,view,field){
   if(guide.parentElement!==parent)parent.append(guide);
   dock.hidden=next!=="dock";hidden(tail,true);
   guide.setAttribute("data-placement",next);
-  if(content){
-   if(next==="dock"){content.setAttribute("tabindex","0");content.setAttribute("data-tutorial-scroll","true");}
-   else{content.removeAttribute("tabindex");content.removeAttribute("data-tutorial-scroll");}
-  }
+  // Compact dialogue is fully readable in the page flow, not a nested
+  // scrolling region which can hide the next required action.
+  if(content){content.removeAttribute("tabindex");content.removeAttribute("data-tutorial-scroll");}
   if(next!==mode){previous=null;mode=next;}
  }
  function preference(){
@@ -41,7 +40,9 @@ export function createTutorialDialogue(document,view,field){
  function setMessage(lesson,presentation,visible){
   if(!available)return false;
   const enabled=Boolean(lesson&&visible&&presentation);
-  show.hidden=!lesson;
+  // The visible parchment already has a dismiss button. Only offer the
+  // toolbar button when restoration is needed; do not consume a second row.
+  show.hidden=!lesson||enabled;
   show.setAttribute("aria-pressed",String(enabled));writeText(show,enabled?"Hide tutorial":"Show tutorial");
   dismiss.hidden=!lesson;message=enabled?presentation:null;
   if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;detail.hidden=true;guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}

@@ -1474,7 +1474,7 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #spell-extra{padding:0}
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #spell-extra summary{min-height:44px}
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] .spell-review-views{gap:.18rem}
-#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] .spell-review-views button{flex:1 1 44px;padding:.24rem .35rem}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] .spell-review-views button{flex:1 1 5.3em;padding:.24rem .35rem;overflow-wrap:normal;word-break:normal}
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #spell-action-footer button{min-height:44px;min-width:44px}
 @media(max-width:650px){
  #room-view #tutorial-guide[data-compact-dialogue="true"]{grid-template-columns:minmax(0,1fr) auto auto}

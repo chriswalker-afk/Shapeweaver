@@ -40,6 +40,14 @@ async function check(p,c,l,valid){
   return {card:rect(card),field:rect(field),dock:rect(dock),parent:card.parentElement.id,guide:guide.hidden?null:rect(guide),guidePlacement:guide.dataset.placement,
    width:innerWidth,height:innerHeight,pageHeight:document.documentElement.scrollHeight,scrollY,composition:q("room-view").dataset.composition,activity:q("room-view").dataset.activity,docWidth:document.documentElement.scrollWidth,bodyOverflow:body.scrollHeight-body.clientHeight,details:q("spell-extra").open,
    buttons:["object-clear","object-apply","review-both","review-source","review-image","review-full"].map(id=>({id,...rect(q(id))})),
+   cameraWords:["review-both","review-source","review-image","review-full"].flatMap(id=>{
+    const b=q(id),node=b.firstChild;
+    return [...node.textContent.matchAll(/\S+/g)].map(word=>{
+      const range=document.createRange();range.setStart(node,word.index);range.setEnd(node,word.index+word[0].length);
+      const rects=[...range.getClientRects()].filter(r=>r.width>0);
+      return {word:word[0],lines:rects.length,contained:rects.every(r=>r.left>=b.getBoundingClientRect().left-1&&r.right<=b.getBoundingClientRect().right+1)};
+    });
+   }),
    state:q("spell-preview-state").dataset.state,summary:q("spell-summary").textContent,
    feedback:q("spell-review-feedback").textContent,duplicateIds:["object-apply","object-clear","object-form"].some(id=>document.querySelectorAll("#"+id).length!==1)};
  });
@@ -56,6 +64,8 @@ async function check(p,c,l,valid){
  // An oversized union is permitted to scroll naturally, never overlap.
  if(m.composition==="short")assert.ok(m.unionHeight<=m.height+1,c.name+" canvas and primary actions can share a viewport "+JSON.stringify(m));
  for(const b of m.buttons)assert.ok(b.width>=44&&b.height>=44&&b.y>=m.card.y-1&&b.bottom<=m.card.bottom+1,c.name+" reachable "+b.id+" "+JSON.stringify(m));
+ assert.ok(m.cameraWords.every(w=>w.lines===1&&w.contained),c.name+" camera navigation words remain intact "+JSON.stringify(m.cameraWords));
+ if(c.zoom)assert.ok(new Set(m.buttons.filter(b=>b.id.startsWith("review-")).map(b=>Math.round(b.y))).size>=2,c.name+" reflow enlarged camera labels");
  assert.equal(m.state,valid?"clear":"invalid");assert.ok(m.feedback.length>0);
  assert.equal(await q(p,"object-apply").isEnabled(),valid);
  assert.ok(await q(p,"spell-minimize").isHidden());assert.ok(await q(p,"spell-drag").isHidden());

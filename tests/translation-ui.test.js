@@ -426,7 +426,7 @@ test("ladder orientation controls climbing availability and reset/undo rebuilds 
  const f=fixture(true,true),{controller:c,els,app}=f;
  app.identity.show("level7");assert.equal(els["climb-controls"].hidden,true);
  assert.match(els["tutorial-guide"].textContent,/both objects/);
- assert.equal(els["tutorial-guide"].getAttribute("data-scaffold"),"Strategic prompts");
+ assert.equal(els["tutorial-guide"].attributes["data-scaffold"],"Strategic prompts");
  assert.equal(cast(f,"garden-ladder","rotate",{angle:90,direction:"anticlockwise",cx:24,cy:12}).ok,true);
  assert.equal(els["climb-controls"].hidden,false);
  assert.equal(c.undoCast(),true);assert.equal(els["climb-controls"].hidden,true);

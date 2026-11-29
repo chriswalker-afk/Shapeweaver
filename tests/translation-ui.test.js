@@ -40,7 +40,7 @@ test("first tutorial selection, actual Apply, animation locks, reset, and separa
  for(const reduce of [false,true]){
   const {els,view,controller:c,frame}=fixture(reduce),click=id=>els[id].fire("click");
   c.setLevel("level1");c.setActive(true);assert.equal(c.room.id,"gatehouse-01");assert.equal(els["tutorial-tools"].hidden,false);
-  assert.match(els["tutorial-guide"].textContent,/bridge the brook/);
+  assert.match(els["tutorial-guide"].textContent,/cross the brook.*timber beam/);
   click("tutorial-hint");for(let i=0;i<3;i++)click("tutorial-hint-next");assert.match(els["tutorial-hint-text"].textContent,/3, 3/);click("tutorial-hint-close");
   click("object-toggle");const p=worldToScreen(c.getCamera(),{x:5,y:3.2});
   els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});
@@ -58,6 +58,15 @@ test("first tutorial selection, actual Apply, animation locks, reset, and separa
   if(!reduce){assert.equal(c.setObjectMode(true),false);assert.equal(c.setPicking(true),false);}
   frame(45);assert.equal(els["object-toggle"].disabled,false);assert.equal(c.getPlayer().x,1.5);
   assert.equal(els["tutorial-moves"].textContent,"Moves: 1");
+  // Complete the entire lesson with real movement input in the deterministic
+  // fixed-step fixture, with both normal and reduced motion.
+  assert.match(els["tutorial-guide"].textContent,/approach the beam/);
+  view.fire("keydown",{code:"ArrowRight"});frame(108);
+  assert.match(els["tutorial-guide"].textContent,/tap Jump/);
+  view.fire("keydown",{code:"Space"});frame(60);view.fire("keyup",{code:"Space"});
+  frame(200);view.fire("keyup",{code:"ArrowRight"});
+  assert.equal(c.getPlayer().completed,true);assert.equal(c.getPlayer().respawns,0);
+  assert.match(els["tutorial-guide"].textContent,/using 1 translation/);
   click("reset-practice");assert.equal(c.room.objects[0].vertices[0][0],3);assert.equal(c.getRecords().length,0);assert.equal(c.getPlayer().completed,false);
   c.setActive(false);c.setLevel("room");assert.equal(c.room.id,"gatehouse-movement-preview");assert.equal(els["tutorial-tools"].hidden,true);
   c.setActive(true);click("object-toggle");c.inspector.selectObject("beam");c.inspector.selectType("translate");c.inspector.showPreview({dx:14,dy:-3.65});
@@ -70,7 +79,7 @@ test("second tutorial validates angle, direction and exact centre; applies, anim
   const {els,view,controller:c,frame}=fixture(reduce),click=id=>els[id].fire("click");
   c.setLevel("level2");c.setActive(true);assert.equal(c.room.id,"gatehouse-02");
   assert.match(els["room-chapter"].textContent,/Level 2.*Rotation/);
-  assert.match(els["tutorial-guide"].textContent,/open the gate/);
+  assert.match(els["tutorial-guide"].textContent,/gate is blocking me.*hinged gate/);
   click("tutorial-hint");for(let i=0;i<3;i++)click("tutorial-hint-next");assert.match(els["tutorial-hint-text"].textContent,/14, 8/);click("tutorial-hint-close");
   click("object-toggle");const p=worldToScreen(c.getCamera(),{x:14.25,y:5});
   els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});
@@ -107,7 +116,7 @@ test("third tutorial requires explicit positive factor and centre, previews, app
   const {els,view,controller:c,frame}=fixture(reduce),click=id=>els[id].fire("click");
   c.setLevel("level3");c.setActive(true);assert.equal(c.room.id,"gatehouse-03");
   assert.match(els["room-chapter"].textContent,/Level 3.*Enlargement/);
-  assert.match(els["tutorial-guide"].textContent,/high ledge/);
+  assert.match(els["tutorial-guide"].textContent,/reach that ledge.*cheese wedge/);
   click("tutorial-hint");for(let i=0;i<3;i++)click("tutorial-hint-next");assert.match(els["tutorial-hint-text"].textContent,/3 units high/);click("tutorial-hint-close");
   click("object-toggle");const p=worldToScreen(c.getCamera(),{x:24,y:4});
   els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});
@@ -143,7 +152,7 @@ test("fourth tutorial validates mirror equation, commits a magical transfer and 
   const {els,view,controller:c,frame}=fixture(reduce),click=id=>els[id].fire("click");
   c.setLevel("level4");c.setActive(true);assert.equal(c.room.id,"gatehouse-04");
   assert.match(els["room-chapter"].textContent,/Level 4.*Reflection/);
-  assert.match(els["tutorial-guide"].textContent,/rescue the barrel/);
+  assert.match(els["tutorial-guide"].textContent,/barrel is trapped.*glowing barrel/);
   click("tutorial-hint");for(let i=0;i<3;i++)click("tutorial-hint-next");assert.match(els["tutorial-hint-text"].textContent,/midpoint/);click("tutorial-hint-close");
   click("object-toggle");const p=worldToScreen(c.getCamera(),{x:4.5,y:4.2});
   els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});
@@ -319,7 +328,7 @@ test("guide follows selection, parameters, preview and cast without forcing step
  click("object-toggle");assert.equal(c.getTutorialState().step,"Select object");
  c.inspector.selectObject("brook-beam");assert.equal(c.getTutorialState().step,"Choose transformation");
  c.inspector.selectType("translate");assert.equal(c.getTutorialState().step,"Enter parameters");
- assert.match(els["tutorial-guide"].textContent,/horizontal first, vertical second/);
+ assert.match(els["tutorial-guide"].textContent,/Horizontal 12, Vertical 0/);
  c.inspector.showPreview({dx:12,dy:1});assert.equal(c.getTutorialState().step,"Revise");
  c.inspector.showPreview({dx:12,dy:0});assert.equal(c.getTutorialState().step,"Apply or revise");
  const fields=c.inspector.getState().preview;assert.ok(fields.ok);

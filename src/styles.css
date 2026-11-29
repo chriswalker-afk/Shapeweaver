@@ -998,3 +998,26 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view .room-playfield{min-height:max(138px,9rem)}
 #room-view .spell-palette #spell-action-footer{flex-wrap:nowrap;gap:.25rem}
 #room-view .spell-palette #spell-action-footer button{flex:1 1 0;min-width:44px;overflow-wrap:anywhere}
+
+/* PR50 — the apprentice speaks from the existing tutorial rail. No overlay
+   intercepts the world, and lesson progress never changes playfield height. */
+#room-view .stage-tools #tutorial-guide[data-dialogue="apprentice"]:not([hidden]){
+  display:flex;align-items:flex-start;gap:.4rem;padding:.24rem .45rem;
+  background:linear-gradient(110deg,#3d2e4d,#282337);border-left-color:#e1b989;
+}
+#room-view .stage-tools #tutorial-guide[data-dialogue="apprentice"] #tutorial-guide-portrait{
+  flex:none;width:30px;height:38px;object-fit:contain;object-position:top center;align-self:flex-start;position:sticky;top:0;
+  background:#4c3a5b;border:1px solid #9e805e;border-radius:.35rem;
+}
+#room-view .stage-tools #tutorial-guide .tutorial-dialogue{flex:1;min-width:0}
+#room-view .stage-tools #tutorial-guide-speaker{color:#f3c98e;font-size:.9em;display:inline;margin-right:.45em;white-space:nowrap}
+#room-view .stage-tools #tutorial-guide-speaker[hidden],#room-view .stage-tools #tutorial-guide-portrait[hidden],
+#room-view:has(#tutorial-hint-panel:not([hidden])) .stage-tools #tutorial-guide[data-dialogue="apprentice"]{display:none}
+#room-view .stage-tools #tutorial-guide[data-lesson-phase="apply"]{border-left-color:#9cdaa4}
+#room-view .stage-tools #tutorial-guide[data-lesson-phase="revise"],#room-view .stage-tools #tutorial-guide[data-lesson-phase="recover"]{border-left-color:#efac9f}
+
+/* Four-line portrait dialogue: enough space for mathematical instructions.
+   Keep a stable rail height across lesson steps and scroll at large text zoom. */
+@media (max-width:600px) and (orientation:portrait){
+ #room-view .stage-tools #tutorial-guide[data-dialogue="apprentice"]{height:4.5rem;line-height:1.4;overscroll-behavior:contain}
+}

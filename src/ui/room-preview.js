@@ -14,6 +14,7 @@ import {resolveMechanisms} from "../mechanisms/pressure-plates.js";
 import {createAttemptHistory,rememberSafePosition,recordCast,undoLastCast,attemptSummary} from "../core/attempt-history.js";
 import {completedResult} from "../core/level-results.js";
 import {HINT_STAGES,tutorialSituation,contextualGuide,tutorialHint,castStatusMessage} from "../levels/tutorial-guidance.js";
+import {gatehouseDialogue,gatehouseTravel,isGatehouseLesson} from "../levels/gatehouse-tutorial.js";
 import { createCamera, panCamera, zoomCamera, frameBoundsCamera, MAX_ZOOM, ZOOM_STEP } from "../rendering/camera.js";
 import { loadWorldArt, renderWorld } from "../rendering/world-art.js";
 import { mountViewport } from "../rendering/viewport.js";
@@ -87,6 +88,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   }
   updatePresentation();
   const input=mountMovementInput(document,view,()=>active&&!resetDialog?.open&&!animation&&!player.completed&&!player.blockedRespawn);
+  let wasInterpolating=false;
   const loop=createFixedLoop(view,()=>{
     if(!active||document.hidden||resetDialog?.open)return;
     if(animation){dirty=true;animation.elapsed+=FIXED_DT;if(reducedMotion()||animation.elapsed>=animation.duration){if(animation.mechanismChanged)cue("mechanism");animation=null;if(playStatus)playStatus.textContent=readyMessage();updateGuide();}return;}
@@ -115,6 +117,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     lastEvent=next.event;
     // Refresh movement-dependent guidance only on stage changes.
     if(room.chapter>=5&&(moved||next.event)){const nextSituation=tutorialSituation(room,player);if(nextSituation?.phase!==situation?.phase){situation=nextSituation;hintStage=0;updateGuide();}else situation=nextSituation;}
+    if(moved&&situation?.ready&&isGatehouseLesson(room)&&gatehouseTravel(room,previous).key!==gatehouseTravel(room,player).key)updateGuide();
     if(["exit","respawn","reset-required"].includes(next.event))updateGuide();
     if(next.event==="exit"&&!result){
       result=completedResult(room,player,history);
@@ -123,7 +126,10 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   },alpha=>{
     const changedAlpha=renderAlpha!==alpha;renderAlpha=alpha;
     const inBetween=previousVisual.x!==player.x||previousVisual.y!==player.y||previousMotion.phase!==motion.phase||previousMotion.stride!==motion.stride||previousMotion.landing!==motion.landing;
-    if(active&&!document.hidden&&(dirty||(!reducedMotion()&&changedAlpha&&inBetween))){dirty=false;viewport?.redraw();}
+    // Paint the exact settled pose even if the last interpolation sample
+    // was fractional and the final fixed step raised no dirty flag.
+    const settled=wasInterpolating&&!inBetween;wasInterpolating=inBetween;
+    if(active&&!document.hidden&&(dirty||(!reducedMotion()&&(settled||changedAlpha&&inBetween)))){dirty=false;viewport?.redraw();}
   });
   const controls=Object.fromEntries(["overview","inspect","left","right","up","down","zoom-in","zoom-out"].map(id=>[id,$("camera-"+id)]));
   const gridButton=$("grid-toggle"),axesButton=$("axes-toggle"),pickButton=$("pick-toggle"),panel=$("coordinate-panel");
@@ -189,6 +195,10 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const castTarget=castBounds?{x:(castBounds.minX+castBounds.maxX)/2,y:(castBounds.minY+castBounds.maxY)/2}:null;
     const characterMode=renderWorld(ctx,metrics,camera,frame,images.art,visual.player,reducedMotion(),{axes,motion:visual.motion,cast:animation?{type:animation.type,progress:Math.min(1,animation.elapsed/animation.duration),target:castTarget,targetX:castTarget?.x}:null});
     host.setAttribute?.("data-character-pose",characterMode);
+    // Read-only simulation observations for the browser acceptance journeys.
+    host.setAttribute?.("data-player-x",String(player.x));
+    host.setAttribute?.("data-player-y",String(player.y));
+    host.setAttribute?.("data-player-grounded",String(player.grounded));
     host.setAttribute?.("data-character-art",!reducedMotion()&&images.art.apprenticeBody&&images.art.apprenticeScarf&&images.art.apprenticeStaff?"articulated":"static");
     host.setAttribute?.("data-casting-spell",animation?.type??"");
     const s=inspector?.getState();
@@ -353,7 +363,19 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const config=situation?.config;
     if(tutorialTools)tutorialTools.hidden=!config;
     const context=contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation});
-    if(guide){guide.hidden=!config||!guidanceEnabled;guide.setAttribute?.("data-step",context?.step??"");setText(guide,context?context.step+" · "+context.text:"");}
+    if(guide){
+      const lesson=gatehouseDialogue(room,player,inspector?.getState(),context,situation);
+      guide.hidden=!config||!guidanceEnabled;
+      guide.setAttribute?.("data-step",context?.step??"");
+      guide.setAttribute?.("data-dialogue",lesson?"apprentice":"context");
+      guide.setAttribute?.("data-lesson-phase",lesson?.phase??"");
+      const portrait=$("tutorial-guide-portrait"),speaker=$("tutorial-guide-speaker");
+      if(portrait)portrait.hidden=!lesson;
+      if(speaker){speaker.hidden=!lesson;setText(speaker,lesson?"Apprentice"+(lesson.number?" · "+lesson.number+"/"+lesson.total:""):"");}
+      const body=$("tutorial-guide-text")??guide;
+      const message=lesson?.text??(context?context.step+" · "+context.text:"");
+      if(body.textContent!==message){setText(body,message);guide.scrollTop=0;}
+    }
     if(guidanceButton){guidanceButton.hidden=!config;guidanceButton.setAttribute("aria-pressed",String(guidanceEnabled));setText(guidanceButton,guidanceEnabled?"Guide: on":"Guide: off");}
     if(moves)setText(moves,"Moves: "+history.entries.length);
     if(!canHint())hintStage=0;

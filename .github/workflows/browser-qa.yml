@@ -32,6 +32,7 @@ jobs:
       - run: node tools/character-motion-qa.mjs
       - run: node tools/direct-object-qa.mjs
       - run: node tools/graphical-spell-qa.mjs
+      - run: node tools/gatehouse-tutorial-qa.mjs
       - run: node tools/workshop-browser-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -82,6 +83,13 @@ jobs:
         with:
           name: shapeweaver-character-motion-review
           path: browser-qa/character-motion-review/
+          if-no-files-found: warn
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shapeweaver-gatehouse-tutorial-review
+          path: browser-qa/gatehouse-tutorial-review/
           if-no-files-found: warn
           overwrite: true
   campaign:

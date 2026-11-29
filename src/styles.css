@@ -1645,3 +1645,8 @@ html[data-preview-gesture="true"] #tutorial-guide-home{min-height:var(--handle-h
 #room-view #review-issue-panel button{flex:1 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:.25rem .45rem;overflow-wrap:anywhere;touch-action:manipulation}
 #room-view #review-inspect-issue[aria-pressed="true"]{border-color:#ffb1a8;background:#543641;color:#ffe4d6}
 #room-view #review-issue-panel :is(button,p)[hidden],#room-view #review-issue-panel[hidden]{display:none!important}
+
+/* The legacy inline output can paint its padded last line past the measured
+   card on an expanded review. Give it its own flow box, not an inner scroll. */
+#room-view #spell-palette[data-review="true"] #spell-extra[open] #object-result:not([hidden]){display:block;box-sizing:border-box;max-width:100%;margin:.35rem 0 0;overflow-wrap:anywhere}
+#room-view #review-issue-panel .review-issue-actions button{margin:0}

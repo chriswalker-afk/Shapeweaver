@@ -47,7 +47,7 @@ async function layout(p,c){
   return {card:rect(card),field:rect(field),parent:card.parentElement.id,overflow:body.scrollHeight-body.clientHeight,width:innerWidth,docWidth:document.documentElement.scrollWidth,controls,scene:JSON.parse(q("room-stage").dataset.sceneLabels||"null")};
  });
  assert.equal(m.parent,"spell-review-dock");assert.ok(m.card.top>=m.field.bottom-1||m.card.left>=m.field.right-1,"no covered scene");
- assert.ok(m.field.height>=189&&m.docWidth<=m.width+1&&m.overflow<=2,c.name+" readable review");
+ assert.ok(m.field.height>=189&&m.docWidth<=m.width+1&&m.overflow<=2,c.name+" readable review "+JSON.stringify({field:m.field,card:m.card,width:m.width,docWidth:m.docWidth,overflow:m.overflow}));
  for(const b of m.controls)assert.ok(b.width>=44&&b.height>=44&&b.left>=m.card.left-1&&b.right<=m.card.right+1,c.name+" reachable "+JSON.stringify(b));
  const scene=m.scene,overlap=(a,b)=>a.left<b.right-.01&&a.right>b.left+.01&&a.top<b.bottom-.01&&a.bottom>b.top+.01;
  assert.ok(scene);

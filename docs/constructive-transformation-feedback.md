@@ -53,3 +53,6 @@ Inspect actual rejected, explanation, inspection, incomplete and corrected
 screenshots across all six layouts, including real viewport captures.
 Compare actual inherited screenshots with accepted PR62 evidence;
 merge only after all gates pass. PR64 to be planned after acceptance.
+
+### First acceptance follow-up
+Head 26fd7d5 passed 421/421 tests (Scaffold 46320098988), all 39 independent release routes. New browser job 141525973614 completed seven journeys and failed the existing no-inner-overflow criterion on small-desktop enlargement with details expanded (actual artifact 15334035148). Inspection shows legacy inline output's padded wrapped text. Give the original result a full-width block in the expanded review, remove redundant action margins and report exact measured overflow on any failure. No weakened gates.

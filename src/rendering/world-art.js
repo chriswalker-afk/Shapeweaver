@@ -1,4 +1,5 @@
-import {layoutWorldLabels} from "./label-layout.js";
+import {layoutWorldLabels,queueSceneLabel} from "./label-layout.js";
+import {rulerLayout,gridPlan} from "./coordinate-grid.js";
 import {deliveryReady,deliveryFilled} from "../mechanisms/delivery.js";
 import {mirrorRails,railMirrorValue,railEquation} from "../mechanisms/movable-mirrors.js";
 import {isBridgeDeck,ladderSegment} from "../mechanisms/transformable-ladders.js";
@@ -508,7 +509,7 @@ function checkpoint(ctx,camera,c,active){
   ctx.fillStyle=active?"#efcb85":"#88749f";ctx.beginPath();ctx.moveTo(p.x,p.y-s*.85);ctx.lineTo(p.x+s*.5,p.y-s*.7);ctx.lineTo(p.x,p.y-s*.55);ctx.closePath();ctx.fill();
 }
 /** A deterministic scene draw. Art never modifies the room or collision polygons. */
-export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,reducedMotion=false,{axes=false,motion,cast=null,loadout}={}) {
+export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,reducedMotion=false,{axes=false,motion,cast=null,loadout,inspection=false,sceneLabels=null}={}) {
   const labels=[];labelQueues.set(ctx,labels);
   ctx.setTransform(metrics.scaleX,0,0,metrics.scaleY,0,0);
   const sky=ctx.createLinearGradient(0,0,0,metrics.height);sky.addColorStop(0,room.chapter===7?"#202846":room.chapter===6?"#263e43":room.chapter===5?"#302b45":room.chapter===4?"#31596d":room.chapter===3?"#34434e":room.chapter===2?"#34584f":"#514963");sky.addColorStop(1,room.chapter===7?"#747da8":room.chapter===6?"#8ca79b":room.chapter===5?"#9c8ba9":room.chapter===4?"#b4d0ca":room.chapter===3?"#a6a99b":room.chapter===2?"#c7d3a4":"#d3a68d");ctx.fillStyle=sky;ctx.fillRect(0,0,metrics.width,metrics.height);
@@ -523,6 +524,9 @@ export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,red
    if(room.chapter===6)alchemistBackdrop(ctx,camera,room);
   if(room.chapter===7)observatoryBackdrop(ctx,camera,room);
   sceneDetails(ctx,camera,room);
+  // Tint only scenery already painted. Terrain, mechanisms, characters and
+  // mathematical geometry retain their normal contrast and colours.
+  if(inspection){ctx.fillStyle="rgba(35,32,49,.28)";ctx.fillRect(tl.x,tl.y,br.x-tl.x,br.y-tl.y);}
   for(const item of room.hazards)hazard(ctx,camera,item,art);
   for(const item of room.terrain)terrain(ctx,camera,item,art);
   drawMirrorRails(ctx,camera,room);
@@ -540,7 +544,9 @@ export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,red
   drawShapeSockets(ctx,camera,room,true);
   drawDeliveries(ctx,camera,room);
   for(const item of room.checkpoints??[])checkpoint(ctx,camera,item,player.checkpoint===item.id);
+  ctx.save();if(inspection)ctx.globalAlpha=.48;
   for(const item of room.decor)decorate(ctx,camera,item);
+  ctx.restore();
   const exitReady=deliveryReady(room);portal(ctx,camera,room.exit,art,exitReady);
   const character=drawApprentice(ctx,camera,player,art,reducedMotion,{motion,cast,loadout});
   if(cast&&!reducedMotion&&cast.target)drawStaffMagic(ctx,camera,character.tip,cast.target,cast.type,cast.progress,loadout?.effect);
@@ -571,7 +577,9 @@ export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,red
   // Subtle vignette establishes the playable area without darkening the whole room.
   const v=ctx.createLinearGradient(0,0,0,metrics.height);v.addColorStop(0,"#28223930");v.addColorStop(.28,"#28223900");v.addColorStop(.82,"#28223900");v.addColorStop(1,"#28223950");
   ctx.fillStyle=v;ctx.fillRect(0,0,metrics.width,metrics.height);
-  const left=Math.max(0,tl.x),right=Math.min(camera.width,br.x),top=Math.max(0,tl.y),bottom=Math.min(camera.height,br.y),rulers=axes&&right-left>=68&&bottom-top>=64;
-  drawWorldLabels(ctx,labels,{left:left+(rulers?26:2),right:right-2,top:top+2,bottom:bottom-(rulers?26:2)});labelQueues.delete(ctx);
+  const left=Math.max(0,tl.x),right=Math.min(camera.width,br.x),top=Math.max(0,tl.y),bottom=Math.min(camera.height,br.y),rulers=axes?rulerLayout(gridPlan(camera,room.bounds)):null;
+  if(sceneLabels){for(const l of labels)queueSceneLabel(sceneLabels,l.text,l.x,l.y,l.colour,{priority:/CENTRE|AXLE|MOVABLE H|EXIT/.test(l.text)?3:7,role:"world",size:11});}
+  else drawWorldLabels(ctx,labels,{left:left+(rulers?.left??0)+2,right:right-2,top:top+2,bottom:bottom-(rulers?.bottom??0)-2});
+  labelQueues.delete(ctx);
   return character.mode;
 }

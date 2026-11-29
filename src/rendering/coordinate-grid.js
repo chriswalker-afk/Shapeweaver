@@ -1,5 +1,6 @@
 import { worldToScreen } from "./camera.js";
 import { formatCoordinate,withinBounds } from "../geometry/coordinates.js";
+import {queueSceneLabel,reserveSceneAnchor} from "./label-layout.js";
 const EPS=1e-8;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 /** 1–2–5 integer spacing; never pretend dense/hidden lines represent individual units. */
@@ -19,13 +20,20 @@ export function gridPlan(camera,bounds) {
   const a=worldToScreen(camera,{x:minX,y:maxY}),b=worldToScreen(camera,{x:maxX,y:minY});
   const rect={left:clamp(a.x,0,camera.width),right:clamp(b.x,0,camera.width),top:clamp(a.y,0,camera.height),bottom:clamp(b.y,0,camera.height)};
   const extent=Math.max(maxX-minX,maxY-minY);
-  const minorStep=niceStep(Math.max(8/camera.scale,extent/400));
-  const majorStep=minorStep*niceStep(40/(camera.scale*minorStep));
+  const minorStep=niceStep(Math.max(12/camera.scale,extent/400));
+  const majorStep=minorStep*niceStep(44/(camera.scale*minorStep));
   const visible={minX,maxX,minY,maxY};
   return {rect,visible,minorStep,majorStep,
     minorX:ticks(minX,maxX,minorStep),minorY:ticks(minY,maxY,minorStep),
     majorX:ticks(minX,maxX,majorStep),majorY:ticks(minY,maxY,majorStep),
     xAxis:minY<=EPS&&maxY>=-EPS,yAxis:minX<=EPS&&maxX>=-EPS};
+}
+/** Rulers and label reservations use the very same measured bands. */
+export function rulerLayout(plan){
+ const r=plan?.rect;if(!r||r.right-r.left<68||r.bottom-r.top<64)return null;
+ const digits=Math.max(1,...plan.majorY.map(y=>String(y).length));
+ const left=Math.max(24,Math.min(digits*7+8,Math.floor((r.right-r.left)/3))),bottom=24;
+ return {left,bottom,boxes:[{left:r.left,right:r.left+left,top:r.top,bottom:r.bottom},{left:r.left,right:r.right,top:r.bottom-bottom,bottom:r.bottom}]};
 }
 function strokeLine(ctx,x1,y1,x2,y2) {
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -43,7 +51,7 @@ function text(ctx,label,x,y,align="left",colour="#fff5dd") {
 }
 /** Draw after artwork; mathematical axes remain at x=0 and y=0. Edge rulers are labelled guides,
  * not displaced axes. The layer does not intercept pointer events or change any world state. */
-export function drawCoordinateOverlay(ctx,camera,bounds,{grid=true,axes=true,point=null,picking=false}={}) {
+export function drawCoordinateOverlay(ctx,camera,bounds,{grid=true,axes=true,point=null,picking=false,sceneLabels=null,inspection=false}={}) {
   const plan=gridPlan(camera,bounds);if(!plan)return null;
   const r=plan.rect;
   if(!grid&&!axes&&!(picking&&point))return plan;
@@ -51,20 +59,21 @@ export function drawCoordinateOverlay(ctx,camera,bounds,{grid=true,axes=true,poi
   const xAt=x=>worldToScreen(camera,{x,y:0}).x;
   const yAt=y=>worldToScreen(camera,{x:0,y}).y;
   if(grid){
-    ctx.strokeStyle="rgba(246,239,218,.25)";ctx.lineWidth=.8;
-    for(const x of plan.minorX)strokeLine(ctx,xAt(x),r.top,xAt(x),r.bottom);
-    for(const y of plan.minorY)strokeLine(ctx,r.left,yAt(y),r.right,yAt(y));
-    ctx.strokeStyle="rgba(255,241,213,.46)";ctx.lineWidth=1.15;
+    ctx.strokeStyle=inspection?"rgba(246,239,218,.19)":"rgba(246,239,218,.25)";ctx.lineWidth=.75;
+    const majorX=new Set(plan.majorX),majorY=new Set(plan.majorY);
+    for(const x of plan.minorX)if(!majorX.has(x))strokeLine(ctx,xAt(x),r.top,xAt(x),r.bottom);
+    for(const y of plan.minorY)if(!majorY.has(y))strokeLine(ctx,r.left,yAt(y),r.right,yAt(y));
+    ctx.strokeStyle=inspection?"rgba(255,241,213,.48)":"rgba(255,241,213,.46)";ctx.lineWidth=1.1;
     for(const x of plan.majorX)strokeLine(ctx,xAt(x),r.top,xAt(x),r.bottom);
     for(const y of plan.majorY)strokeLine(ctx,r.left,yAt(y),r.right,yAt(y));
   }
   if(axes){
-    const showRulers=r.right-r.left>=68&&r.bottom-r.top>=64,band=24;
+    const rulers=rulerLayout(plan),showRulers=Boolean(rulers),band=rulers?.bottom??24,leftBand=rulers?.left??24;
     // Paint the rulers first so the true zero axes remain visible even at room boundaries.
     if(showRulers){
       ctx.fillStyle="rgba(36,30,48,.84)";
       ctx.fillRect(r.left,r.bottom-band,r.right-r.left,band);
-      ctx.fillRect(r.left,r.top,band,r.bottom-r.top);
+      ctx.fillRect(r.left,r.top,leftBand,r.bottom-r.top);
     }
     // A contrasting under-stroke prevents an axis disappearing against bright water or stone.
     function axis(x1,y1,x2,y2){
@@ -78,25 +87,26 @@ export function drawCoordinateOverlay(ctx,camera,bounds,{grid=true,axes=true,poi
     // Explicit x/y rulers sit at visible edges so labels remain readable at room boundaries and after panning.
     // They are not drawn as mathematical axes when zero is off-screen.
     if(showRulers){
+      let previousRight=r.left+leftBand+4;
       for(const x of plan.majorX){
-        const px=xAt(x);
-        if(px<r.left+band+10||px>r.right-18)continue;
+        const px=xAt(x),half=ctx.measureText(String(x)).width/2+3;
+        if(px-half<previousRight||px+half>r.right-16)continue;
         ctx.strokeStyle="#d9c7a4";ctx.lineWidth=1;strokeLine(ctx,px,r.bottom-band,px,r.bottom-band+4);
-        text(ctx,String(x),px,r.bottom-10,"center");
+        text(ctx,String(x),px,r.bottom-10,"center");previousRight=px+half+4;
       }
       for(const y of plan.majorY){
         const py=yAt(y);
         if(py<r.top+22||py>r.bottom-band-8)continue;
-        ctx.strokeStyle="#d9c7a4";ctx.lineWidth=1;strokeLine(ctx,r.left+band-4,py,r.left+band,py);
-        text(ctx,String(y),r.left+band/2,py,"center");
+        ctx.strokeStyle="#d9c7a4";ctx.lineWidth=1;strokeLine(ctx,r.left+leftBand-4,py,r.left+leftBand,py);
+        if(ctx.measureText(String(y)).width<=leftBand-4)text(ctx,String(y),r.left+leftBand/2,py,"center");
       }
       // Explicit origin label only when it is in the actual viewport.
       if(plan.xAxis&&plan.yAxis){
         const ox=xAt(0),oy=yAt(0);
-        if(ox<=r.left+band&&oy>=r.bottom-band)text(ctx,"0",r.left+band/2,r.bottom-10,"center");
-        else if(ox>r.left+band+8&&oy<r.bottom-band-8&&ox<r.right-15&&oy>r.top+8)text(ctx,"0",ox+7,oy+10);
+        if(ox<=r.left+leftBand&&oy>=r.bottom-band)text(ctx,"0",r.left+leftBand/2,r.bottom-10,"center");
+        else if(ox>r.left+leftBand+8&&oy<r.bottom-band-8&&ox<r.right-15&&oy>r.top+8)text(ctx,"0",ox+7,oy+10);
       }
-      text(ctx,"y",r.left+band/2,r.top+10,"center","#ffe4a8");
+      text(ctx,"y",r.left+leftBand/2,r.top+10,"center","#ffe4a8");
       text(ctx,"x",r.right-10,r.bottom-10,"center","#ffe4a8");
     }
   }
@@ -107,7 +117,8 @@ export function drawCoordinateOverlay(ctx,camera,bounds,{grid=true,axes=true,poi
     ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.stroke();
     ctx.font="600 12px system-ui, sans-serif";
     const label=formatCoordinate(point),w=ctx.measureText(label).width+12;
-    if(r.right-r.left>=w+4&&r.bottom-r.top>=22){
+    if(sceneLabels){reserveSceneAnchor(sceneLabels,p,8);queueSceneLabel(sceneLabels,label,p.x,p.y,"#8de5f2",{priority:0,role:"cursor"});}
+    else if(r.right-r.left>=w+4&&r.bottom-r.top>=22){
       const lx=clamp(p.x+10,r.left+2,r.right-w-2),ly=clamp(p.y-25,r.top+2,r.bottom-20);
       ctx.fillStyle="#272235";ctx.fillRect(lx,ly,w,18);text(ctx,label,lx+6,ly+9);
     }

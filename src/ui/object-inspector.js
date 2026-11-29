@@ -1,4 +1,5 @@
 import {spellEntryMode} from "./compact-composition.js";
+import {mountReviewHistoryTap} from "./review-history-tap.js";
 import {createPreviewHistory,sameRaw,reviewGroups,canConfirmReview,mirrorOrientation,orientationEquation,mergeHandlePatch} from "./review-draft.js";
 import {previewHandle,handlePatch,nudgeHandle} from "../geometry/preview-handles.js";
 import {deliveryFilled} from "../mechanisms/delivery.js";
@@ -475,7 +476,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
   for(const [id,chip] of Object.entries(chips))on(chip,"click",()=>beginTypedEdit(id));
   on(doneEdit,"click",()=>finishTypedEdit(false));on(cancelEdit,"click",()=>finishTypedEdit(true));
-  on(undoEdit,"click",()=>historyAction(false));on(resetEdit,"click",()=>historyAction(true));
+  const historyTap=mountReviewHistoryTap(document,document.defaultView,[[undoEdit,()=>historyAction(false)],[resetEdit,()=>historyAction(true)]]);
   on(orientation,"change",()=>{if(typedEdit?.id!=="line"||currentRail())return;const line=orientationEquation(previewRaw.line,orientation.value);updatePreviewDraft({...previewRaw,line});field("line")?.focus?.();});
   on(backButton,"click",goBack);on(minimizeButton,"click",toggleMinimized);on(extra,"toggle",onChange);
   on(pickButton,"click",()=>setParameterPicking(!parameterPicking));
@@ -529,5 +530,5 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     viewportComposition=next;syncPanels();syncApply();
   }
   updateObject();setActive(false);
-  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,beginTypedEdit,finishTypedEdit,undoPreviewEdit:()=>historyAction(false),resetPreviewEdits:()=>historyAction(true),getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),reviewEditor:typedEdit?.id??null,previewEdits:reviewHistory?.count??0,canAdjustPreview:!typedEdit&&getReviewHandle()?.locked===false,canEditReview:currentGroups().some(g=>!g.locked),objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,beginTypedEdit,finishTypedEdit,undoPreviewEdit:()=>historyAction(false),resetPreviewEdits:()=>historyAction(true),getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),reviewEditor:typedEdit?.id??null,previewEdits:reviewHistory?.count??0,canAdjustPreview:!typedEdit&&getReviewHandle()?.locked===false,canEditReview:currentGroups().some(g=>!g.locked),objects:engine.objects()}),destroy(){historyTap.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

@@ -93,8 +93,23 @@ async function undo(p,c,expected,n){
  const b=q(p,"review-undo-edit");await b.scrollIntoViewIfNeeded();await settle(p);
  const hit=await b.evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("#review-undo-edit")===e;});
  assert.ok(hit,c.name+" Undo edit hit target is exposed");
- await click(p,c,"review-undo-edit");
- await p.waitForFunction(n=>Number(document.getElementById("spell-palette").dataset.previewEdits)===n,n,{timeout:5000});
+ // Observe the trusted touch event path, including cases where no native
+ // compatibility click follows the captured handle gesture.
+ await p.evaluate(()=>{
+  const events=[];const watch=e=>{const b=document.getElementById("review-undo-edit"),r=b.getBoundingClientRect();events.push({type:e.type,pointerType:e.pointerType,primary:e.isPrimary,trusted:e.isTrusted,target:e.target?.id||e.target?.tagName,history:document.getElementById("spell-palette").dataset.previewEdits,scrollY,rect:[r.x,r.y,r.width,r.height],disabled:b.disabled});};
+  const names=["pointerdown","pointerup","pointercancel","lostpointercapture","touchstart","touchend","click"];
+  for(const name of names)document.addEventListener(name,watch,true);
+  window.__reviewTapTrace={events,stop:()=>names.forEach(name=>document.removeEventListener(name,watch,true))};
+ });
+ let trace;
+ try{
+  await click(p,c,"review-undo-edit");
+  await p.waitForFunction(n=>Number(document.getElementById("spell-palette").dataset.previewEdits)===n,n,{timeout:5000});
+ }catch(error){
+  console.log("UNDO TOUCH TRACE: "+JSON.stringify(await p.evaluate(()=>window.__reviewTapTrace.events)));
+  throw error;
+ }finally{trace=await p.evaluate(()=>{const t=window.__reviewTapTrace;t.stop();delete window.__reviewTapTrace;return t.events;});}
+ if(c.touch)assert.ok(trace.some(e=>e.type==="pointerup"&&e.pointerType==="touch"&&e.trusted&&e.target==="review-undo-edit"),"real trusted touch release on Undo edit: "+JSON.stringify(trace));
  await settle(p);assert.deepEqual(await raw(p),expected);assert.equal(await count(p),n);assert.equal(await moves(p),"Moves: 0");
 }
 async function editField(p,c,group,fields,name,value){await begin(p,c,group,fields);const el=spellField(p,name);if(await el.evaluate(e=>e.tagName==="SELECT"))await el.selectOption(value);else await el.fill(value);assert.ok(await q(p,"review-done").isEnabled());await finish(p,c,group);}

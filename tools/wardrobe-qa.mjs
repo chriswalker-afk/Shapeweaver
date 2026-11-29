@@ -25,9 +25,10 @@ const loadout=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)??"null")?.
 function seed(n){const levels={};for(const l of LEVELS){if(n<=0)break;const stars=Math.min(n,3);levels[l.id]={moves:l.room.tutorial.efficientMoves,stars};n-=stars;}return {version:1,levels};}
 async function open(p,c){await click(p,c,"open-wardrobe");await rootView(p).waitFor({state:"visible"});await p.waitForFunction(()=>document.getElementById("wardrobe-view").dataset.previewReady==="true");}
 async function layout(p,c){
- const m=await rootView(p).evaluate(e=>({width:innerWidth,doc:document.documentElement.scrollWidth,view:e.scrollWidth,available:e.clientWidth,buttons:[...e.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height,id:b.id||b.dataset.item||b.dataset.category};})}));
+ const m=await rootView(p).evaluate(e=>({width:innerWidth,doc:document.documentElement.scrollWidth,view:e.scrollWidth,available:e.clientWidth,captionOutside:e.querySelector(".wardrobe-stage-caption").getBoundingClientRect().top>=e.querySelector("#wardrobe-stage").getBoundingClientRect().bottom-1,buttons:[...e.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height,id:b.id||b.dataset.item||b.dataset.category};})}));
  assert.ok(m.doc<=m.width+1&&m.view<=m.available+1,c.name+" wardrobe horizontal layout "+JSON.stringify(m));
  assert.ok(m.buttons.every(b=>b.w>=44&&b.h>=44),c.name+" usable buttons "+JSON.stringify(m));
+ assert.ok(m.captionOutside,c.name+" preview caption stays outside the artwork");
 }
 try{
  for(const c of cases){

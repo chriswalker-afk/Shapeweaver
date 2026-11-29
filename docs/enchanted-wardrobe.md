@@ -38,3 +38,8 @@ Acceptance fixes: preview-stage ellipse supplies the complete Canvas API
 argument list; actual canvas pixel changes and pause stability are checked.
 The earned-unlock journey returns from Results through Puzzle Library to
 Home before opening the wardrobe; browser errors include stack traces.
+
+Graphical follow-up: the preview caption has its own non-overlapping row;
+mobile cards and equipped summaries use a minimum width in rem so 200%
+text reflows naturally instead of fragmenting names across narrow columns.
+The small-screen wardrobe suppresses redundant version metadata.

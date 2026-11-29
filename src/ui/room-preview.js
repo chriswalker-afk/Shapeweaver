@@ -205,10 +205,11 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   viewport=mountViewport(canvas,playfield,view,(ctx,metrics)=>{
     const visual=reducedMotion()?{player,motion}:interpolateApprentice(previousVisual,player,previousMotion,motion,renderAlpha);
     const previousCamera=camera,inspection=inspector?.getState();
-    const selected=inspection?.objects.find(o=>o.id===inspection.selected);
+    const selected=inspection?.objects.find(o=>o.id===inspection.selected),card=$("spell-palette");
     camera=framing.update({bounds:room.bounds,width:metrics.width,height:metrics.height,player,
       object:selected,preview:inspection?.preview,editing:objectMode,picking:picking||Boolean(inspection?.parameterPicking),
-      casting:Boolean(animation),reduced:reducedMotion(),forceHold:Boolean(pointerCamera)});
+      casting:Boolean(animation),reduced:reducedMotion(),forceHold:Boolean(pointerCamera),
+      card:card&&!card.hidden?{width:card.offsetWidth,height:card.offsetHeight}:null});
     if(previousCamera&&["width","height","cx","cy","scale"].some(k=>Math.abs(previousCamera[k]-camera[k])>1e-7))inspector?.trackParameter(camera,null);
     const progress=animation?castProgress(animation.elapsed/animation.duration):0;
     const frame=animation?resolveMechanisms(TUTORIALS[animation.type].frame(room,animation.transition,progress)):room;
@@ -385,7 +386,9 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   // different mathematical point under the same finger.
   on(canvas,"pointerdown",event=>{if(event.isPrimary!==false&&camera&&active){pointerCamera=camera;pointerId=event.pointerId;pointerRect=canvas.getBoundingClientRect();}});
   const releasePointer=event=>{if(pointerId===null||event.pointerId===pointerId){pointerCamera=null;pointerId=null;pointerRect=null;dirty=true;}};
-  on(canvas,"pointercancel",releasePointer);on(view,"blur",()=>{pointerCamera=null;pointerId=null;pointerRect=null;});
+  on(canvas,"pointercancel",releasePointer);
+  on(view,"blur",()=>{pointerCamera=null;pointerId=null;pointerRect=null;dirty=true;});
+  on(document,"visibilitychange",()=>{pointerCamera=null;pointerId=null;pointerRect=null;dirty=true;});
   on(document,"pointerup",event=>{if(event.pointerId===pointerId){const held=pointerCamera;view.requestAnimationFrame?.(()=>{if(pointerCamera===held)releasePointer(event);});}});
   function activateCanvas(event){
     if(!active||!camera||animation||resetDialog?.open||player.completed||player.blockedRespawn)return;

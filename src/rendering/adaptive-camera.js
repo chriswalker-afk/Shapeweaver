@@ -1,4 +1,4 @@
-import {createCamera,frameBoundsCamera,MAX_ZOOM} from "./camera.js";
+import {createCamera,frameBoundsCamera,worldToScreen,MAX_ZOOM} from "./camera.js";
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const box=(points)=>({minX:Math.min(...points.map(p=>p[0])),maxX:Math.max(...points.map(p=>p[0])),minY:Math.min(...points.map(p=>p[1])),maxY:Math.max(...points.map(p=>p[1]))});
 const centre=b=>({x:(b.minX+b.maxX)/2,y:(b.minY+b.maxY)/2});
@@ -44,13 +44,30 @@ export function interactionBounds(object,preview=null){
  if(Array.isArray(preview?.request?.centre))points.push(preview.request.centre);
  return points.length?box(points):null;
 }
-export function frameInteraction(camera,bounds,object,preview=null){
+export function frameInteraction(camera,bounds,object,preview=null,card=null){
  const b=interactionBounds(object,preview);if(!b)return camera;
  // Avoid extreme zoom on tiny shapes, while retaining the entire visible
  // source/image union. The explicit Locate source/image controls remain.
  const next=frameBoundsCamera(camera,bounds,b);
  const zoom=Math.min(next.zoom,Math.max(1,36/camera.fitScale));
- return createCamera(bounds,camera.width,camera.height,"inspect",centre(b),zoom);
+ const full=createCamera(bounds,camera.width,camera.height,"inspect",centre(b),zoom);
+ if(!card||!Number.isFinite(card.width)||!Number.isFinite(card.height)||card.width<=0||card.height<=0)return full;
+ // Prefer a camera composition that leaves a clear region for the existing
+ // draggable card, but don't sacrifice legibility just to reserve space.
+ const W=camera.width,H=camera.height,gap=16,rw=card.width+gap,rh=card.height+gap;
+ const areas=[{x:0,y:0,w:W-rw,h:H},{x:rw,y:0,w:W-rw,h:H},{x:0,y:0,w:W,h:H-rh},{x:0,y:rh,w:W,h:H-rh}];
+ let best=null;
+ for(const a of areas){
+  if(a.w<200||a.h<120)continue;
+  const scale=Math.min(full.scale,(a.w-24)/Math.max(1,b.maxX-b.minX+.5),(a.h-24)/Math.max(1,b.maxY-b.minY+.5));
+  if(scale<Math.max(full.scale*.78,camera.fitScale))continue;
+  const m=centre(b),z=clamp(scale/camera.fitScale,1,MAX_ZOOM);
+  const focus={x:m.x+(W/2-a.x-a.w/2)/scale,y:m.y-(H/2-a.y-a.h/2)/scale};
+  const candidate=createCamera(bounds,W,H,"inspect",focus,z),p=worldToScreen(candidate,{x:b.minX,y:b.maxY}),q=worldToScreen(candidate,{x:b.maxX,y:b.minY});
+  if(p.x<a.x+8||q.x>a.x+a.w-8||p.y<a.y+8||q.y>a.y+a.h-8)continue;
+  if(!best||candidate.scale>best.scale)best=candidate;
+ }
+ return best??full;
 }
 export function mapPoint(bounds,rect,point){
  if(!rect||rect.width<=0||rect.height<=0||![point.x,point.y].every(Number.isFinite))return null;
@@ -72,7 +89,7 @@ export function createAdaptiveCameraController(){
  function prepareCast(camera,bounds,object,preview){
   if(intent==="adaptive"&&camera&&object&&preview?.ok)current=frameInteraction(camera,bounds,object,preview);
  }
- function update({bounds,width,height,player,object=null,preview=null,editing=false,picking=false,casting=false,reduced=false,forceHold=false}){
+ function update({bounds,width,height,player,object=null,preview=null,editing=false,picking=false,casting=false,reduced=false,forceHold=false,card=null}){
   const previous=current;
   const fit=createCamera(bounds,width,height);
   if(intent==="overview"){current=fit;phase="overview";hold=false;step=0;return current;}
@@ -93,8 +110,8 @@ export function createAdaptiveCameraController(){
    // Preview refreshes may create new objects every tick. Use a stable
    // geometry key, not identity; do not reframe while editing a field.
    const key=object?JSON.stringify([object.id,object.vertices,preview?.ok?preview.geometry?.vertices:null,preview?.ok?preview.request:null,preview?.ok?preview.attachedImages?.map(a=>a.geometry.vertices):null]):"";
-   if(!frozen&&editing&&key&&key!==interactionKey){
-    current=frameInteraction(current,bounds,object,preview?.ok?preview:null);
+   if(!frozen&&editing&&key&&(key!==interactionKey||resized)){
+    current=frameInteraction(current,bounds,object,preview?.ok?preview:null,card);
     interactionKey=key;
    }
    // Do not mark a new preview as framed if a pointer still holds the camera.

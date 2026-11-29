@@ -34,6 +34,7 @@ jobs:
       - run: node tools/graphical-spell-qa.mjs
       - run: node tools/gatehouse-tutorial-qa.mjs
       - run: node tools/garden-dialogue-qa.mjs
+      - run: node tools/adaptive-camera-qa.mjs
       - run: node tools/workshop-browser-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -98,6 +99,13 @@ jobs:
         with:
           name: shapeweaver-garden-dialogue-review
           path: browser-qa/garden-dialogue-review/
+          if-no-files-found: warn
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shapeweaver-adaptive-camera-review
+          path: browser-qa/adaptive-camera-review/
           if-no-files-found: warn
           overwrite: true
   campaign:

@@ -27,6 +27,8 @@ import {mountObjectInspector} from "./object-inspector.js";
 import {createPaletteLayout,projectedBounds} from "./spell-palette.js";
 import {drawEnchantedObjects,drawObjectOverlay,drawSpellPickGuide,drawReflectionFlash} from "../rendering/object-overlay.js";
 import {castProgress,drawCastAura} from "../rendering/cast-effects.js";
+import {createApprenticeMotion,advanceApprenticeMotion,interpolateApprentice} from "../rendering/apprentice-motion.js";
+import {restorePointerGameplayFocus} from "./movement-input.js";
 import { SNAP_STEPS,pickCoordinate,parseCoordinate,formatCoordinate,clientToScreen } from "../geometry/coordinates.js";
 
 // Keep spell dispatch and tutorial copy data-driven as new transformation types arrive.
@@ -54,6 +56,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   const $=id=>document.getElementById(id);
   let physics=createPhysicsWorld(room),animation=null,history=createAttemptHistory(),hintStage=0,result=null;
   let player=createPlayer(physics),active=false,lastEvent=null,objectMode=false,inspector=null;
+  let previousVisual=player,motion=createApprenticeMotion(),previousMotion=motion,renderAlpha=1;
+  function snapCharacter(){previousVisual=player;motion=createApprenticeMotion();previousMotion=motion;renderAlpha=1;}
   let guidanceEnabled=true,situation=tutorialSituation(room,player),hovered=null,previewTick=0;
   const paletteLayout=createPaletteLayout(document.getElementById("spell-palette"),playfield,{grip:document.getElementById("spell-drag"),resetButton:document.getElementById("spell-reposition")});
   let lastSafe=rememberSafePosition(physics,player);
@@ -89,7 +93,12 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const previous=player,next=stepPlayer(physics,player,input.sample());
     const moved=["x","y","pose","facing","phase","checkpoint","grounded","completed","blockedRespawn"].some(k=>next[k]!==previous[k]);
     if(moved||next.event)dirty=true;
-    player=next;lastSafe=rememberSafePosition(physics,player,lastSafe);
+    previousVisual=previous;previousMotion=motion;
+    motion=advanceApprenticeMotion(motion,previous,next,FIXED_DT);
+    if(motion.phase!==previousMotion.phase||motion.stride!==previousMotion.stride||motion.landing!==previousMotion.landing)dirty=true;
+    player=next;
+    if(["respawn","reset-required","exit"].includes(next.event))snapCharacter();
+    lastSafe=rememberSafePosition(physics,player,lastSafe);
     // Do not run expensive swept-path validation every physics tick.
     if(++previewTick>=12){previewTick=0;if(objectMode&&inspector?.refreshPreview()){dirty=true;updateGuide();}}
     if(next.event==="exit"||next.event==="respawn"||next.event==="reset-required"){
@@ -111,7 +120,11 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       result=completedResult(room,player,history);
       if(result)onComplete(result);
     }
-  },()=>{if(dirty&&active&&!document.hidden){dirty=false;viewport?.redraw();}});
+  },alpha=>{
+    const changedAlpha=renderAlpha!==alpha;renderAlpha=alpha;
+    const inBetween=previousVisual.x!==player.x||previousVisual.y!==player.y||previousMotion.phase!==motion.phase||previousMotion.stride!==motion.stride||previousMotion.landing!==motion.landing;
+    if(active&&!document.hidden&&(dirty||(!reducedMotion()&&changedAlpha&&inBetween))){dirty=false;viewport?.redraw();}
+  });
   const controls=Object.fromEntries(["overview","inspect","left","right","up","down","zoom-in","zoom-out"].map(id=>[id,$("camera-"+id)]));
   const gridButton=$("grid-toggle"),axesButton=$("axes-toggle"),pickButton=$("pick-toggle"),panel=$("coordinate-panel");
   const snapInput=$("coordinate-snap"),xInput=$("coordinate-x"),yInput=$("coordinate-y"),form=$("coordinate-form"),message=$("coordinate-result");
@@ -163,14 +176,20 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     if($("object-toggle"))$("object-toggle").disabled=Boolean(animation);
   }
   viewport=mountViewport(canvas,playfield,view,(ctx,metrics)=>{
-    const target=active&&follow&&!animation&&!picking&&!objectMode&&mode==="inspect"?{x:player.x,y:player.y+0.8}:focus;
+    const visual=reducedMotion()?{player,motion}:interpolateApprentice(previousVisual,player,previousMotion,motion,renderAlpha);
+    const target=active&&follow&&!animation&&!picking&&!objectMode&&mode==="inspect"?{x:visual.player.x,y:visual.player.y+0.8}:focus;
     const previousCamera=camera;
     camera=createCamera(room.bounds,metrics.width,metrics.height,mode,target,zoom);
     if(previousCamera&&["width","height","cx","cy","scale"].some(k=>Math.abs(previousCamera[k]-camera[k])>1e-7))inspector?.trackParameter(camera,null);
     mode=camera.mode;zoom=camera.zoom;focus={x:camera.cx,y:camera.cy};
     const progress=animation?castProgress(animation.elapsed/animation.duration):0;
     const frame=animation?resolveMechanisms(TUTORIALS[animation.type].frame(room,animation.transition,progress)):room;
-    renderWorld(ctx,metrics,camera,frame,images.art,player,reducedMotion(),{axes});
+    const castObject=animation&&frame.objects.find(o=>o.id===animation.transition.id);
+    const castBounds=castObject?polygonBounds(castObject.vertices):null;
+    const castTarget=castBounds?{x:(castBounds.minX+castBounds.maxX)/2,y:(castBounds.minY+castBounds.maxY)/2}:null;
+    const characterMode=renderWorld(ctx,metrics,camera,frame,images.art,visual.player,reducedMotion(),{axes,motion:visual.motion,cast:animation?{type:animation.type,progress:Math.min(1,animation.elapsed/animation.duration),target:castTarget,targetX:castTarget?.x}:null});
+    host.setAttribute?.("data-character-pose",characterMode);
+    host.setAttribute?.("data-casting-spell",animation?.type??"");
     const s=inspector?.getState();
     plan=drawCoordinateOverlay(ctx,camera,room.bounds,{grid:grid||Boolean(s?.parameterPicking),axes,picking,point});
     if(animation?.type==="reflect")drawReflectionFlash(ctx,camera,room.bounds,animation.transition.line,progress);
@@ -308,7 +327,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   }
   const canvasTap=mountCanvasTap(canvas,document,view,activateCanvas,()=>Boolean(active&&camera&&!animation&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn));
   function setActive(value){
-    canvasTap.reset();active=Boolean(value);input.clear();
+    canvasTap.reset();snapCharacter();active=Boolean(value);input.clear();
     if(active){dirty=true;updatePresentation();viewport?.resize();loop.start();}else{loop.stop();if(!result)audio.silence();animation=null;hovered=null;paletteLayout.reset();objectMode=false;inspector?.setActive(false);}
     if(!active){hintStage=0;if(resetDialog?.open)resetDialog.close();}
     updateGuide();
@@ -362,12 +381,13 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     objectMode=false;hovered=null;paletteLayout.reset();inspector?.setActive(false);inspector?.replaceRoom(room);input.clear();
     if(locating){follow=true;locating=false;}
     cue(reducedMotion()&&mechanismChanged?"mechanism":type);
+    snapCharacter();
     if(!reducedMotion())animation={type,transition:tx.transition,elapsed:0,duration:TUTORIALS[type].duration,mechanismChanged};
     if(playStatus)playStatus.textContent=animation?TUTORIALS[type].label+" applied. Wait for the object to settle.":readyMessage();
     updateGuide();redraw();canvas.focus?.({preventScroll:true});return tx;
   }
   function clearRecoveryInteraction(){
-    animation=null;hintStage=0;lastEvent=null;hovered=null;paletteLayout.reset();input.clear();follow=true;locating=false;objectMode=false;picking=false;point=null;
+    snapCharacter();animation=null;hintStage=0;lastEvent=null;hovered=null;paletteLayout.reset();input.clear();follow=true;locating=false;objectMode=false;picking=false;point=null;
     inspector?.setActive(false);inspector?.replaceRoom(room);
     if(xInput)xInput.value="";if(yInput)yInput.value="";
     if(message)message.textContent="No point selected";
@@ -433,8 +453,11 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   on(resetCancel,"click",()=>finishReset(false));
   on(resetConfirm,"click",()=>finishReset(true));
   on(resetDialog,"cancel",event=>{event.preventDefault();finishReset(false);});
-  // Only actual canvas clicks restore gameplay focus. Stage HUD and gamepad
-  // buttons retain their native focus and never double as world clicks.
+  // A pointer-activated HUD button returns focus to gameplay so Space
+  // jumps. Keyboard-activated controls, text inputs, drag grips, and
+  // dialog focus keep their normal accessible behavior.
+  on(root,"click",event=>restorePointerGameplayFocus(event,document,canvas,root,active&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn));
+  // Canvas clicks also restore focus; no button doubles as a world click.
   on(host,"click",event=>{if((event.target===canvas||!event.target)&&!picking&&!objectMode)canvas.focus?.({preventScroll:true});});
   updateControls();updateGuide();
   return {get room(){return room;},setLevel,captureAttempt,setActive,resetPlayer,setObjectMode,inspector,undoCast,recoverPlayer,getResult:()=>result,setToolsOpen,getToolsOpen:()=>toolsOpen,setGuidance,setHintStage,getTutorialState:()=>({guidanceEnabled,hintStage,step:contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation})?.step??null}),getAttemptSummary:()=>attemptSummary(history,player),getRecords:()=>history.entries.map(e=>e.record),getPlayer:()=>({...player}),setMode,pan,changeZoom,setOverlay,setPicking,setSnap,pickAt,enterPoint,clearPoint,

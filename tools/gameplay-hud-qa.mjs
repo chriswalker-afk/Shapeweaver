@@ -111,6 +111,13 @@ try{
     await button.click();assert.notEqual(await button.getAttribute("aria-pressed"),initial);
     await button.click();assert.equal(await button.getAttribute("aria-pressed"),initial);
     assert.equal(await button.locator("svg.hud-icon").count(),1);
+    if(!c.touch){
+     assert.equal(await page.evaluate(()=>document.activeElement.id),"room-canvas","pointer HUD returns gameplay focus");
+     const expected=await button.getAttribute("aria-pressed");
+     await page.keyboard.down("Space");
+     try{await held(page,"jump").waitFor();}finally{await page.keyboard.up("Space");}
+     assert.equal(await button.getAttribute("aria-pressed"),expected,"Space must not toggle last clicked HUD button");
+    }
    }
    await settings.click();assert.equal(await settings.getAttribute("aria-expanded"),"true");
    assert.equal(await page.locator(".hud-group-label").count(),4);

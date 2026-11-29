@@ -51,3 +51,14 @@ export function mountMovementInput(document,view,enabled,onChange=()=>{}){
   }
   return {sample,clear,pressed,destroy(){clear();for(const [el,event,fn] of listeners)el.removeEventListener?.(event,fn);}};
 }
+
+/** Mouse/touch HUD activation should not leave Space bound to that button.
+ * Keyboard Tab/Enter/Space navigation still uses native button semantics;
+ * never steal focus from a newly focused field, step title, or modal. */
+export function restorePointerGameplayFocus(event,document,canvas,root,enabled){
+ if(!enabled||event.defaultPrevented||!(event.detail>0||event.pointerType==="touch"))return false;
+ const button=event.target?.closest?.("button");
+ if(!button||!root?.contains?.(button)||button.closest?.("dialog, [data-move], [data-spell-drag]"))return false;
+ if(document.activeElement!==button)return false;
+ canvas.focus?.({preventScroll:true});return true;
+}

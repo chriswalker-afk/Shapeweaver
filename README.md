@@ -111,3 +111,6 @@ The existing six-layout graphical acceptance now checks the tutorial rail, progr
 
 ### In-scene spell acceptance (PR48)
 The original four-icon palette now owns one progressive spell card and canonical parameter form. Browser QA enters each visible step rather than a long form. Graphical acceptance covers six viewport/text layouts, actual pointer/touch dragging, all four staged spells, exact values, preview safety and real completion; screenshots include icons, centre, angle, direction, factor, mirror and review states. No below-scene spell editor or extra stage layout track. See [in-scene spell editor](docs/in-scene-spell-editor.md).
+
+### Apprentice animation and gameplay focus (PR49)
+The original character art is split into registered body/scarf/staff layers and articulated legs. Distance-driven gait, rise/fall/landing/climb poses, render interpolation and staff-origin spell particles are visual only; deterministic physics and route proofs are unchanged. Pointer HUD activation restores gameplay focus without taking it from keyboard navigation, typing, dialogs or drag grips. See [character animation](docs/apprentice-animation.md).

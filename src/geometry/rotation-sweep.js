@@ -52,7 +52,7 @@ export function rotationSweepOverlaps(moving,stationary,centre,theta){
   return false;
 }
 /** All vertex extrema along the requested signed arc, not just its endpoints. */
-export function rotationSweepWithinBounds(vertices,centre,theta,bounds){
+export function rotationSweepBoundaryFailure(vertices,centre,theta,bounds){
   const lo=Math.min(0,theta),hi=Math.max(0,theta),[cx,cy]=centre;
   for(const [x,y] of vertices){
     const dx=x-cx,dy=y-cy,phase=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
@@ -61,8 +61,9 @@ export function rotationSweepWithinBounds(vertices,centre,theta,bounds){
     for(let k=first;k<=last;k++)angles.push(k*Math.PI/2-phase);
     for(const t of angles){
       const px=cx+r*Math.cos(phase+t),py=cy+r*Math.sin(phase+t);
-      if(px<bounds.minX-GEOMETRY_EPS||px>bounds.maxX+GEOMETRY_EPS||py<bounds.minY-GEOMETRY_EPS||py>bounds.maxY+GEOMETRY_EPS)return false;
+      if(px<bounds.minX-GEOMETRY_EPS||px>bounds.maxX+GEOMETRY_EPS||py<bounds.minY-GEOMETRY_EPS||py>bounds.maxY+GEOMETRY_EPS)return [px,py];
     }
   }
-  return true;
+  return null;
 }
+export function rotationSweepWithinBounds(vertices,centre,theta,bounds){return rotationSweepBoundaryFailure(vertices,centre,theta,bounds)===null;}

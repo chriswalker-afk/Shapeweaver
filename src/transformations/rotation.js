@@ -1,27 +1,29 @@
 import {deepFreeze,rectangle} from "../geometry/world.js";
 import {previewObject} from "../core/object-engine.js";
+import {obstructionEvidence,playerEvidence,boundaryEvidence,centreEvidence} from "./issue-evidence.js";
 import {playerBox} from "../physics/collision.js";
-import {rotationSweepOverlaps,rotationSweepWithinBounds,rotatedVertices,signedRadians} from "../geometry/rotation-sweep.js";
+import {rotationSweepOverlaps,rotationSweepBoundaryFailure,rotatedVertices,signedRadians} from "../geometry/rotation-sweep.js";
 import {attemptEnded,commitValidated} from "./spell-transaction.js";
 
 /** Full signed arc, including room bounds, all solid geometry, hazards and the player.
  * Hinged objects have fixed centres; other permitted objects may use an external centre. */
 export function previewRotation(room,player,id,raw){
   const final=previewObject(room,player,id,"rotate",raw);
-  const result=(ok,code,message)=>deepFreeze({...final,ok,code,message,scope:"rotation-path"});
+  const result=(ok,code,message,issue)=>deepFreeze({...final,ok,code,message,scope:"rotation-path",...(issue?{issue}:{})});
   if(!final.ok)return result(false,final.code,final.message);
   const object=room.objects.find(o=>o.id===id),request=final.request,theta=signedRadians(request),centre=request.centre;
-  if(object.support==="hinged"&&(centre[0]!==object.hinge[0]||centre[1]!==object.hinge[1]))return result(false,"hinge","Enter the exact fixed hinge coordinates.");
-  if(object.fixedCentre&&(centre[0]!==object.fixedCentre[0]||centre[1]!==object.fixedCentre[1]))return result(false,"external-centre","Enter the exact marked external centre coordinates.");
-  if(!rotationSweepWithinBounds(object.vertices,centre,theta,room.bounds))return result(false,"path-bounds","The rotation arc leaves the room.");
+  if(object.support==="hinged"&&(centre[0]!==object.hinge[0]||centre[1]!==object.hinge[1]))return result(false,"hinge","Enter the exact fixed hinge coordinates.",centreEvidence(object.hinge));
+  if(object.fixedCentre&&(centre[0]!==object.fixedCentre[0]||centre[1]!==object.fixedCentre[1]))return result(false,"external-centre","Enter the exact marked external centre coordinates.",centreEvidence(object.fixedCentre));
+  const outside=rotationSweepBoundaryFailure(object.vertices,centre,theta,room.bounds);
+  if(outside)return result(false,"path-bounds","The rotation arc leaves the room.",boundaryEvidence("path-bounds",[outside],room.bounds));
   const crosses=vertices=>rotationSweepOverlaps(object.vertices,vertices,centre,theta);
   for(const s of [...room.terrain,...room.objects.filter(o=>o.id!==id&&!o.decorative)]){
-    if(crosses(s.vertices))return result(false,"path-solid","The rotation arc intersects "+(s.label??s.id)+". Try a different direction or angle.");
+    if(crosses(s.vertices))return result(false,"path-solid","The rotation arc intersects "+(s.label??s.id)+". Try a different direction or angle.",obstructionEvidence("path",s));
   }
-  for(const h of room.hazards)if(crosses(h.vertices))return result(false,"path-hazard","The rotation arc intersects a hazard.");
+  for(const h of room.hazards)if(crosses(h.vertices))return result(false,"path-hazard","The rotation arc intersects a hazard.",obstructionEvidence("path",h));
   if(player){
     const b=playerBox(player);
-    if(crosses(rectangle(b.minX,b.minY,b.maxX-b.minX,b.maxY-b.minY)))return result(false,"path-player","The rotation arc crosses the apprentice. Move out of the way.");
+    if(crosses(rectangle(b.minX,b.minY,b.maxX-b.minX,b.maxY-b.minY)))return result(false,"path-player","The rotation arc crosses the apprentice. Move out of the way.",playerEvidence(b));
   }
   return result(true,"rotation-clear","The full rotation arc and final position are clear. Apply to turn the object.");
 }

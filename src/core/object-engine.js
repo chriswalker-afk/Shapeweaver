@@ -5,11 +5,12 @@ import {deliveryEffects} from "../mechanisms/delivery.js";
 import {resolveMechanisms,obstructedGate,multiPlateEffects} from "../mechanisms/pressure-plates.js";
 import {ladderSegment,isSolidObject,isBridgeDeck} from "../mechanisms/transformable-ladders.js";
 import {dockedSocket,samePoint} from "../mechanisms/hinge-sockets.js";
-import {unsupportedBearing,validateBearingDefinition} from "../mechanisms/structural-bearings.js";
+import {unsupportedBearing,bearingPads,bearingStatus,validateBearingDefinition} from "../mechanisms/structural-bearings.js";
 import {validateMirrors,mirrorRailFor,railMirrorValue,railEquation} from "../mechanisms/movable-mirrors.js";
 import {attachedObjects,attachedImages,stationarySolids,applyCastGeometry,validateAttachments} from "../mechanisms/attached-pivots.js";
-import {TYPES,parsePreviewRequest,previewGeometry,referencePoints,isIdentity} from "../transformations/preview-math.js";
+import {TYPES,parsePreviewRequest,previewParameterIssues,previewGeometry,referencePoints,isIdentity} from "../transformations/preview-math.js";
 
+import {issueEvidence,polygonEvidence,pointEvidence,obstructionEvidence,playerEvidence,boundaryEvidence,centreEvidence,mirrorEvidence,supportEvidence} from "../transformations/issue-evidence.js";
 const name=o=>o.label??o.id;
 export const lockedSocket=(room,id)=>(room.shapeSockets??[]).find(s=>s.objectId===id&&s.locking&&s.filled);
 const failure=(code,message,extra={})=>({ok:false,code,message,scope:"final-pose",...extra});
@@ -56,15 +57,15 @@ export function previewObject(room,player,id,type,raw){
   if(!object)return failure("not-selectable","Choose an interactive object.");
   if(!object.permissions.includes(type))return failure("permission","That transformation is not permitted for "+name(object)+".");
   const request=parsePreviewRequest(type,raw);
-  if(!request)return failure("parameters","Enter all required mathematical parameters.");
-  if(object.kind==="mirror-rail"&&(request.type!=="translate"||Math.abs(request.dy)>GEOMETRY_EPS))return failure("mirror-rail-axis","The mirror slider moves horizontally. Use a translation with vertical component zero.");
+  if(!request)return failure("parameters","Enter all required mathematical parameters.",{issue:issueEvidence("parameters",[],{fields:previewParameterIssues(type,raw)})});
+  if(object.kind==="mirror-rail"&&(request.type!=="translate"||Math.abs(request.dy)>GEOMETRY_EPS))return failure("mirror-rail-axis","The mirror slider moves horizontally. Use a translation with vertical component zero.",{issue:issueEvidence("axis",[polygonEvidence("constraint",object.vertices)],{axis:"x"})});
   const rail=mirrorRailFor(room,object);
-  if(type==="reflect"&&rail&&(request.line.kind!=="x"||Math.abs(request.line.value-railMirrorValue(rail))>GEOMETRY_EPS))return failure("mirror-line","Use the current movable mirror line "+railEquation(rail)+". Translate the mirror slider to change it.");
-  if(object.support==="hinged"&&(request.type!=="rotate"||Math.hypot(request.centre[0]-object.hinge[0],request.centre[1]-object.hinge[1])>GEOMETRY_EPS))return failure("hinge","Use the fixed hinge as the centre of rotation.");
-  if(type==="rotate"&&object.fixedCentre&&!samePoint(request.centre,object.fixedCentre))return failure("external-centre","Use the marked external centre at its exact coordinates.");
-  if(type==="rotate"&&object.dockable&&!dockedSocket(room,object))return failure("not-docked","Align the beam hinge with its socket using a translation before rotating.");
-  if(type==="rotate"&&(object.dockable||object.pivotOnly)&&!samePoint(request.centre,object.hinge))return failure("hinge","Use the marked pivot H at its current coordinates as the centre of rotation.");
-  if(type==="enlarge"&&(request.factor<object.scaleRange[0]||request.factor>object.scaleRange[1]))return failure("scale-limit","Scale factor must be between "+object.scaleRange[0]+" and "+object.scaleRange[1]+".");
+  if(type==="reflect"&&rail&&(request.line.kind!=="x"||Math.abs(request.line.value-railMirrorValue(rail))>GEOMETRY_EPS))return failure("mirror-line","Use the current movable mirror line "+railEquation(rail)+". Translate the mirror slider to change it.",{issue:mirrorEvidence(railMirrorValue(rail),room.bounds)});
+  if(object.support==="hinged"&&(request.type!=="rotate"||Math.hypot(request.centre[0]-object.hinge[0],request.centre[1]-object.hinge[1])>GEOMETRY_EPS))return failure("hinge","Use the fixed hinge as the centre of rotation.",{issue:centreEvidence(object.hinge)});
+  if(type==="rotate"&&object.fixedCentre&&!samePoint(request.centre,object.fixedCentre))return failure("external-centre","Use the marked external centre at its exact coordinates.",{issue:centreEvidence(object.fixedCentre)});
+  if(type==="rotate"&&object.dockable&&!dockedSocket(room,object))return failure("not-docked","Align the beam hinge with its socket using a translation before rotating.",{issue:issueEvidence("pivot",[pointEvidence("constraint",object.hinge)])});
+  if(type==="rotate"&&(object.dockable||object.pivotOnly)&&!samePoint(request.centre,object.hinge))return failure("hinge","Use the marked pivot H at its current coordinates as the centre of rotation.",{issue:centreEvidence(object.hinge)});
+  if(type==="enlarge"&&(request.factor<object.scaleRange[0]||request.factor>object.scaleRange[1]))return failure("scale-limit","Scale factor must be between "+object.scaleRange[0]+" and "+object.scaleRange[1]+".",{issue:issueEvidence("scale",[],{range:[...object.scaleRange]})});
   let geometry;
   try{
     geometry=previewGeometry(object,request);
@@ -76,38 +77,40 @@ export function previewObject(room,player,id,type,raw){
   if(children.some(o=>lockedSocket(room,o.id)))return failure("socket-locked","An attached part is locked in its recess. Undo or Reset to release it.",extra);
   if(isIdentity(object,geometry))return failure("identity","This transformation does not change the object.",extra);
   const bounds=polygonBounds(geometry.vertices),b=room.bounds;
-  if(!boundsContain({minX:b.minX-GEOMETRY_EPS,maxX:b.maxX+GEOMETRY_EPS,minY:b.minY-GEOMETRY_EPS,maxY:b.maxY+GEOMETRY_EPS},bounds))return failure("bounds","The preview extends outside the room.",extra);
+  if(!boundsContain({minX:b.minX-GEOMETRY_EPS,maxX:b.maxX+GEOMETRY_EPS,minY:b.minY-GEOMETRY_EPS,maxY:b.maxY+GEOMETRY_EPS},bounds))return failure("bounds","The preview extends outside the room.",{...extra,issue:boundaryEvidence("destination-bounds",geometry.vertices,b)});
   const climb=ladderSegment(object);
-  if(player&&climb&&player.climbing&&Math.abs(player.x-climb.x)<=climb.width/2+.39&&player.y>=climb.bottom-.06&&player.y<=climb.top+.025)return failure("player-supported","Climb off this ladder before transforming it.",extra);
-  if(playerOnObject(object,player))return failure("player-supported","Move the apprentice off this object before transforming it.",extra);
-  if(player&&polygonIntersectsBox(geometry.vertices,playerBox(player)))return failure("player-overlap","The preview would overlap the apprentice.",extra);
+  if(player&&climb&&player.climbing&&Math.abs(player.x-climb.x)<=climb.width/2+.39&&player.y>=climb.bottom-.06&&player.y<=climb.top+.025)return failure("player-supported","Climb off this ladder before transforming it.",{...extra,issue:playerEvidence(playerBox(player),object.vertices)});
+  if(playerOnObject(object,player))return failure("player-supported","Move the apprentice off this object before transforming it.",{...extra,issue:playerEvidence(playerBox(player),object.vertices)});
+  if(player&&polygonIntersectsBox(geometry.vertices,playerBox(player)))return failure("player-overlap","The preview would overlap the apprentice.",{...extra,issue:playerEvidence(playerBox(player),geometry.vertices)});
   const solids=stationarySolids(room,id);
-  for(const s of solids)if(polygonsOverlap(geometry.vertices,s.vertices))return failure("solid-overlap","The preview overlaps "+name(s)+".",extra);
-  for(const h of room.hazards)if(polygonsOverlap(geometry.vertices,h.vertices))return failure("hazard-overlap","The preview overlaps a hazard.",extra);
+  for(const s of solids)if(polygonsOverlap(geometry.vertices,s.vertices))return failure("solid-overlap","The preview overlaps "+name(s)+".",{...extra,issue:obstructionEvidence("destination",s,{objectId:id,image:geometry.vertices})});
+  for(const h of room.hazards)if(polygonsOverlap(geometry.vertices,h.vertices))return failure("hazard-overlap","The preview overlaps a hazard.",{...extra,issue:obstructionEvidence("destination",h,{objectId:id,image:geometry.vertices})});
   if(object.support==="supported"){
     const down=geometry.vertices.map(([x,y])=>[x,y-.002]);
-    if(!solids.some(s=>(!room.objects.includes(s)||isSolidObject(s))&&polygonsOverlap(down,s.vertices)))return failure("unsupported","The preview has no support beneath it.",extra);
+    if(!solids.some(s=>(!room.objects.includes(s)||isSolidObject(s))&&polygonsOverlap(down,s.vertices)))return failure("unsupported","The preview has no support beneath it.",{...extra,issue:supportEvidence(geometry.vertices,down)});
   }
   for(const {id:childId,geometry:image} of images){
     const child=children.find(o=>o.id===childId);
-    if(!boundsContain({minX:b.minX-GEOMETRY_EPS,maxX:b.maxX+GEOMETRY_EPS,minY:b.minY-GEOMETRY_EPS,maxY:b.maxY+GEOMETRY_EPS},polygonBounds(image.vertices)))return failure("bounds","The attached "+name(child)+" would leave the room.",extra);
-    if(playerOnObject(child,player))return failure("player-supported","Move the apprentice off the attached "+name(child)+" before transforming it.",extra);
-    if(player&&polygonIntersectsBox(image.vertices,playerBox(player)))return failure("player-overlap","The attached "+name(child)+" would overlap the apprentice.",extra);
-    for(const s of solids)if(polygonsOverlap(image.vertices,s.vertices))return failure("solid-overlap","The attached "+name(child)+" would overlap "+name(s)+".",extra);
-    for(const h of room.hazards)if(polygonsOverlap(image.vertices,h.vertices))return failure("hazard-overlap","The attached "+name(child)+" would overlap a hazard.",extra);
+    if(!boundsContain({minX:b.minX-GEOMETRY_EPS,maxX:b.maxX+GEOMETRY_EPS,minY:b.minY-GEOMETRY_EPS,maxY:b.maxY+GEOMETRY_EPS},polygonBounds(image.vertices)))return failure("bounds","The attached "+name(child)+" would leave the room.",{...extra,issue:boundaryEvidence("destination-bounds",image.vertices,b)});
+    if(playerOnObject(child,player))return failure("player-supported","Move the apprentice off the attached "+name(child)+" before transforming it.",{...extra,issue:playerEvidence(playerBox(player),child.vertices)});
+    if(player&&polygonIntersectsBox(image.vertices,playerBox(player)))return failure("player-overlap","The attached "+name(child)+" would overlap the apprentice.",{...extra,issue:playerEvidence(playerBox(player),image.vertices)});
+    for(const s of solids)if(polygonsOverlap(image.vertices,s.vertices))return failure("solid-overlap","The attached "+name(child)+" would overlap "+name(s)+".",{...extra,issue:obstructionEvidence("destination",s,{objectId:childId,image:image.vertices})});
+    for(const h of room.hazards)if(polygonsOverlap(image.vertices,h.vertices))return failure("hazard-overlap","The attached "+name(child)+" would overlap a hazard.",{...extra,issue:obstructionEvidence("destination",h,{objectId:childId,image:image.vertices})});
   }
   const candidate=resolveMechanisms({...room,objects:applyCastGeometry(room,id,extra)});
   if(images.length)extra.mechanismEffects=images.map(({id:childId,geometry:image})=>name(children.find(o=>o.id===childId))+" moves with the socket. New pivot H = ("+image.hinge.join(", ")+").");
   const unstable=unsupportedBearing(candidate);
-  if(unstable)return failure("bearing-unsupported",unstable.id===id?"Both ends of this construction piece need support beneath them.":"This move would remove support from "+name(unstable)+". Move that piece first.",extra);
+  if(unstable){const pads=bearingPads(unstable),status=bearingStatus(candidate,unstable);return failure("bearing-unsupported",unstable.id===id?"Both ends of this construction piece need support beneath them.":"This move would remove support from "+name(unstable)+". Move that piece first.",{...extra,issue:issueEvidence("bearing",[polygonEvidence("image",unstable.vertices),...pads.filter((p,i)=>!status[i]).map(p=>polygonEvidence("support-probe",p))],{objectId:unstable.id})});}
   if(object.bearing==="both-ends")extra.mechanismEffects=["Both bearing ends will be supported."];
   if(room.plates?.length||room.shapeSockets?.length){
     extra.mechanismEffects=[...(extra.mechanismEffects??[]),...(candidate.shapeSockets??[]).filter(s=>s.filled!==(room.shapeSockets??[]).find(p=>p.id===s.id)?.filled).map(s=>s.filled?"Key will fit "+(s.label??s.id)+"."+(s.locking?" It will lock in place until Undo or Reset.":""):"Key will leave "+(s.label??s.id)+".")];
     extra.mechanismEffects.push(...(candidate.plates??[]).filter(p=>p.latch&&p.latched&&!(room.plates??[]).find(q=>q.id===p.id)?.latched).map(p=>(p.label??p.id)+" will latch open; the weight can be reused."));
     extra.mechanismEffects.push(...multiPlateEffects(room,candidate));
     extra.mechanismEffects.push(...candidate.objects.filter(g=>g.kind==="linked-gate"&&g.open!==room.objects.find(o=>o.id===g.id)?.open).map(g=>g.label+(g.open?" will open.":" will close.")));
-    if(obstructedGate(candidate))return failure("gate-obstructed","A linked gate would close on an object. Clear the gate first.",extra);
-    if(player&&candidate.objects.some(o=>o.kind==="linked-gate"&&!o.open&&polygonIntersectsBox(o.vertices,playerBox(player))))return failure("gate-obstructed","A linked gate would close on the apprentice. Move clear first.",extra);
+    const blockedGate=obstructedGate(candidate);
+    if(blockedGate)return failure("gate-obstructed","A linked gate would close on an object. Clear the gate first.",{...extra,issue:obstructionEvidence("mechanism",blockedGate)});
+    const playerGate=player&&candidate.objects.find(o=>o.kind==="linked-gate"&&!o.open&&polygonIntersectsBox(o.vertices,playerBox(player)));
+    if(playerGate)return failure("gate-obstructed","A linked gate would close on the apprentice. Move clear first.",{...extra,issue:obstructionEvidence("mechanism",playerGate)});
   }
   if(room.deliveries?.length)extra.mechanismEffects=[...(extra.mechanismEffects??[]),...deliveryEffects(room,candidate)];
   if(object.kind==="mirror-rail")extra.mechanismEffects=[...(extra.mechanismEffects??[]),"Mirror line will move from "+railEquation(object)+" to "+railEquation({...object,vertices:geometry.vertices})+"."];

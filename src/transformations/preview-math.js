@@ -22,6 +22,23 @@ export function parseMirrorLine(value){
   const m=s.match(/^([xy])=(.+)$/);if(!m)return null;
   const n=decimal(m[2]);return Number.isFinite(n)?{kind:m[1],value:n,equation:m[1]+" = "+n}:null;
 }
+/** Field-specific diagnostics use exactly the same numeric grammar and
+ * permitted options as the parser. No fallback values or corrected answers. */
+export function previewParameterIssues(type,raw={}){
+ raw=raw??{};
+ const result=[];
+ const check=(field,group,valid,label)=>{
+  if(valid)return;
+  const missing=String(raw[field]??"").trim()==="";
+  result.push({field,group,missing,label});
+ };
+ if(type==="translate"){check("dx","vector",finite(decimal(raw.dx)),"horizontal component");check("dy","vector",finite(decimal(raw.dy)),"vertical component");}
+ if(type==="rotate"){check("angle","angle",[90,180,270].includes(decimal(raw.angle)),"angle");check("direction","direction",["clockwise","anticlockwise"].includes(raw.direction),"direction");}
+ if(type==="enlarge")check("factor","factor",finite(scaleValue(raw.factor))&&scaleValue(raw.factor)>0,"positive scale factor");
+ if(type==="rotate"||type==="enlarge"){check("cx","centre",finite(decimal(raw.cx)),"centre x");check("cy","centre",finite(decimal(raw.cy)),"centre y");}
+ if(type==="reflect")check("line","line",Boolean(parseMirrorLine(raw.line)),"mirror equation");
+ return result;
+}
 export function parsePreviewRequest(type,raw={}){
   if(!raw||typeof raw!=="object")return null;
   if(type==="translate"){

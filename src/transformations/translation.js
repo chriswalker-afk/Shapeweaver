@@ -1,6 +1,7 @@
 import {deepFreeze,rectangle} from "../geometry/world.js";
 import {castMembers,stationarySolids} from "../mechanisms/attached-pivots.js";
 import {previewObject} from "../core/object-engine.js";
+import {obstructionEvidence,playerEvidence} from "./issue-evidence.js";
 import {translationSweepOverlaps} from "../geometry/translation-sweep.js";
 import {playerBox} from "../physics/collision.js";
 import {attemptEnded,commitValidated} from "./spell-transaction.js";
@@ -8,17 +9,17 @@ import {attemptEnded,commitValidated} from "./spell-transaction.js";
 /** Full straight-line translation validation, layered on the shared final-pose validator. */
 export function previewTranslation(room,player,id,raw){
   const final=previewObject(room,player,id,"translate",raw);
-  const result=(ok,code,message)=>deepFreeze({...final,ok,code,message,scope:"translation-path"});
+  const result=(ok,code,message,issue)=>deepFreeze({...final,ok,code,message,scope:"translation-path",...(issue?{issue}:{})});
   if(!final.ok)return result(false,final.code,final.message);
   const members=castMembers(room,id),{dx,dy}=final.request;
-  const crosses=vertices=>members.some(o=>translationSweepOverlaps(o.vertices,vertices,dx,dy));
+  const crosses=vertices=>members.find(o=>translationSweepOverlaps(o.vertices,vertices,dx,dy));
   for(const s of stationarySolids(room,id)){
-    if(crosses(s.vertices))return result(false,"path-solid","The object's travel path intersects "+(s.label??s.id)+".");
+    const member=crosses(s.vertices);if(member)return result(false,"path-solid","The object's travel path intersects "+(s.label??s.id)+".",obstructionEvidence("path",s,{objectId:member.id}));
   }
-  for(const h of room.hazards)if(crosses(h.vertices))return result(false,"path-hazard","The travel path intersects a hazard.");
+  for(const h of room.hazards){const member=crosses(h.vertices);if(member)return result(false,"path-hazard","The travel path intersects a hazard.",obstructionEvidence("path",h,{objectId:member.id}));}
   if(player){
     const b=playerBox(player);
-    if(crosses(rectangle(b.minX,b.minY,b.maxX-b.minX,b.maxY-b.minY)))return result(false,"path-player","The travel path crosses the apprentice. Move out of the way.");
+    if(crosses(rectangle(b.minX,b.minY,b.maxX-b.minX,b.maxY-b.minY)))return result(false,"path-player","The travel path crosses the apprentice. Move out of the way.",playerEvidence(b));
   }
   return result(true,"translation-clear","The complete translation path and final position are clear. Apply to move the object.");
 }

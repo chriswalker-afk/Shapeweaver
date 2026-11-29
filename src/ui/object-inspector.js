@@ -11,7 +11,7 @@ import {screenToWorld} from "../rendering/camera.js";
 import {parsePreviewRequest,parseMirrorLine} from "../transformations/preview-math.js";
 import {SNAP_STEPS} from "../geometry/coordinates.js";
 import {translationReference,requiredRotationCentre,graphicalSpellTarget,scalePresetAllowed} from "../geometry/spell-picking.js";
-import {describeSpellRequest,transformationFeedback} from "./transformation-feedback.js";
+import {constructiveFeedback,describeSpellRequest,transformationFeedback} from "./transformation-feedback.js";
 import {STEP_LABELS,POINT_STEPS,spellSteps,firstSpellStep,nextSpellStep,previousSpellStep,stepFields,validSpellStep,stepError} from "./spell-steps.js";
 const format=p=>"("+p[0]+", "+p[1]+")";
 const refsText=refs=>refs.map(r=>r.id+" "+format(r.point)).join(" · ");
@@ -41,6 +41,8 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const pickView=$("spell-pick-view"),dragGrip=$("spell-drag"),reposition=$("spell-reposition");
   let viewportComposition=actions.composition?.()??"roomy",entryMode="floating";
   const reviewFeedback=$("spell-review-feedback"),reviewViews=$("spell-review-views"),extraLabel=$("spell-extra-label");
+  const issuePanel=$("review-issue-panel"),issueExplanation=$("review-issue-explanation"),issueQuestion=$("review-issue-question"),issueLegend=$("review-issue-legend"),editIssue=$("review-edit-issue"),inspectIssue=$("review-inspect-issue");
+  let issueShown=false;
   const vector=$("spell-review-vector"),vectorX=$("spell-vector-x"),vectorY=$("spell-vector-y");
   let step="choose",lineStep=false,minimized=false,draftError="",fieldWrappers=new Map();
   // Reparent the single existing card. Keep form fields, handlers, IDs and
@@ -72,7 +74,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     }
     if(reviewFeedback)reviewFeedback.hidden=!review;
     if(reviewViews)reviewViews.hidden=!review||Boolean(typedEdit);
-    if(extraLabel)extraLabel.textContent=review?"Details":"Object details & view tools";
+    if(extraLabel)extraLabel.textContent=review?(preview&&!preview.ok?"Why? · Inspect / edit":"Details"):"Object details & view tools";
   }
   let parameterPicking=false,parameterSnap=1,parameterTarget=null,pickMessage="",mirrorAxis="x";
   const graphicalType=()=>active&&["translate","rotate","reflect","enlarge"].includes(type);
@@ -156,7 +158,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     result.hidden=!editing||parameterPicking||(!review&&!draftError);
     if(draftError&&!review){result.textContent=draftError;result.dataset.state="invalid";}
   }
-  function invalidatePreview(){preview=null;previewRaw=null;previewPose=null;previewEdit=null;typedEdit=null;draftError="";result.dataset.state="";}
+  function invalidatePreview(){issueShown=false;preview=null;previewRaw=null;previewPose=null;previewEdit=null;typedEdit=null;draftError="";result.dataset.state="";}
   function changeStep(next,{focus=false}={}){
     resetParameterPick();invalidatePreview();step=next;minimized=false;syncPanels();syncApply();if(cardContent)cardContent.scrollTop=0;onChange();
     if(focus)stepTitle?.focus?.({preventScroll:true});
@@ -253,7 +255,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(vector)vector.hidden=!isVector;
     if(vectorX&&vectorY){const n=v=>String(Object.is(v,-0)?0:v).replace(/^-/,"−");vectorX.textContent=isVector?n(previewRaw.dx):"";vectorY.textContent=isVector?n(previewRaw.dy):"";}
     if(previewButton)previewButton.disabled=parameterPicking||step==="review";
-    panel.dataset.preview=state;syncReviewEditor();
+    panel.dataset.preview=state;syncReviewEditor();syncIssueFeedback();
   }
   function makeField(id,label,placeholder="",parent=fields){
     const wrap=document.createElement("label"),input=document.createElement("input");
@@ -307,7 +309,10 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(reviewFeedback){
       // Keep the exact reason visible. Vertex lists and longer mechanism
       // details live in the expandable original output.
-      reviewFeedback.textContent=preview.ok?preview.message:transformationFeedback(preview,type);
+      const feedback=constructiveFeedback(preview,type);
+      const message=feedback.reason;
+      if(reviewFeedback.textContent!==message)reviewFeedback.textContent=message;
+      reviewFeedback.dataset.category=feedback.category;
       reviewFeedback.dataset.state=result.dataset.state;
     }
     syncApply();
@@ -315,7 +320,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function showPreview(raw){
     if(!active||!selected||!type)return null;
     resetParameterPick();previewEdit=null;typedEdit=null;minimized=false;draftError="";step="review";writeRaw(raw);
-    previewRaw=readRaw();if(reviewHistory)reviewHistory.record(previewRaw);else reviewHistory=createPreviewHistory(previewRaw);previewPose=pose();preview=calculate(previewRaw);syncPanels();renderPreview();if(cardContent)cardContent.scrollTop=0;onChange();return preview;
+    issueShown=false;previewRaw=readRaw();if(reviewHistory)reviewHistory.record(previewRaw);else reviewHistory=createPreviewHistory(previewRaw);previewPose=pose();preview=calculate(previewRaw);syncPanels();renderPreview();if(cardContent)cardContent.scrollTop=0;onChange();return preview;
   }
   // Refresh only when the apprentice's collision-relevant pose changed.
   // Commit still performs its own full validation against the latest pose.
@@ -395,6 +400,38 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
       if(editing&&typedEdit.fields.includes(name)&&!canConfirmReview(type,previewRaw,group))input.setAttribute("aria-invalid","true");
       else input.removeAttribute?.("aria-invalid");
     }
+  }
+  function syncIssueFeedback(){
+    const info=step==="review"?constructiveFeedback(preview,type):null;
+    // Keep the optional disclosure stable during a captured gesture; the
+    // main reason and the actual current overlay can still update live.
+    if(previewEdit){if(editIssue)editIssue.disabled=true;if(inspectIssue)inspectIssue.disabled=true;return;}
+    if(!info?.inspect)issueShown=false;
+    const blocked=Boolean(typedEdit);
+    if(issuePanel)issuePanel.hidden=!info||Boolean(typedEdit);
+    if(issueExplanation&&issueExplanation.textContent!==(info?.explanation??""))issueExplanation.textContent=info?.explanation??"";
+    if(issueQuestion){issueQuestion.hidden=!info?.question;if(issueQuestion.textContent!==(info?.question??""))issueQuestion.textContent=info?.question??"";}
+    if(issueLegend){issueLegend.hidden=!info?.inspect;const caption=preview?.issue?.obstacleLabel?(issueShown?"Highlighted obstruction: ":"Inspect obstruction: ")+preview.issue.obstacleLabel+".":preview?.issue?.kind==="centre"||preview?.issue?.kind==="mirror"?"Highlight: existing mechanism constraint.":preview?.issue?.kind==="support"||preview?.issue?.kind==="bearing"?"Highlight: image and actual failed support probe.": "Highlight: actual failed boundary or mechanism.";issueLegend.textContent=info?.inspect?caption:"";}
+    if(extraLabel&&step==="review"){const title=info&&info.category!=="valid"?"Why? · Inspect / edit":"Details";if(extraLabel.textContent!==title)extraLabel.textContent=title;}
+    if(editIssue){editIssue.hidden=!info||info.category==="valid"||!currentGroups().some(g=>!g.locked);editIssue.disabled=blocked;}
+    if(inspectIssue){inspectIssue.hidden=!info?.inspect;inspectIssue.disabled=blocked;inspectIssue.setAttribute("aria-pressed",String(issueShown));inspectIssue.textContent=issueShown?"Hide issue":"Inspect issue";}
+  }
+  function editIssueParameters(){
+    if(typedEdit||previewEdit||step!=="review"||!preview||preview.ok)return false;
+    const groups=currentGroups().filter(g=>!g.locked),info=constructiveFeedback(preview,type);
+    // Specific input/constraint errors lead to the corresponding field.
+    // For general geometric issues leave the choice of parameter to the
+    // student, rather than steering them towards a winning move.
+    if(info.group&&groups.some(g=>g.id===info.group)){if(extra)extra.open=false;return beginTypedEdit(info.group);}
+    if(groups.length===1){if(extra)extra.open=false;return beginTypedEdit(groups[0].id);}
+    if(groups.length){if(extra)extra.open=false;focusReviewControl(groups[0].id);return true;}
+    return false;
+  }
+  function toggleIssueInspection(){
+    if(typedEdit||previewEdit||step!=="review"||!preview?.issue?.parts?.length)return false;
+    issueShown=!issueShown;syncIssueFeedback();
+    if(issueShown)actions.inspectIssue?.(preview.issue);else actions.leaveIssue?.();
+    onChange();return true;
   }
   function focusReviewControl(id){
     const target=chips[id]&&!chips[id].hidden&&!chips[id].disabled?chips[id]:reviewFeedback;
@@ -476,7 +513,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
   for(const [id,chip] of Object.entries(chips))on(chip,"click",()=>beginTypedEdit(id));
   on(doneEdit,"click",()=>finishTypedEdit(false));on(cancelEdit,"click",()=>finishTypedEdit(true));
-  const historyTap=mountReviewHistoryTap(document,document.defaultView,[[undoEdit,()=>historyAction(false)],[resetEdit,()=>historyAction(true)]]);
+  const historyTap=mountReviewHistoryTap(document,document.defaultView,[[undoEdit,()=>historyAction(false)],[resetEdit,()=>historyAction(true)],[editIssue,editIssueParameters],[inspectIssue,toggleIssueInspection]]);
   on(orientation,"change",()=>{if(typedEdit?.id!=="line"||currentRail())return;const line=orientationEquation(previewRaw.line,orientation.value);updatePreviewDraft({...previewRaw,line});field("line")?.focus?.();});
   on(backButton,"click",goBack);on(minimizeButton,"click",toggleMinimized);on(extra,"toggle",onChange);
   on(pickButton,"click",()=>setParameterPicking(!parameterPicking));
@@ -530,5 +567,5 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     viewportComposition=next;syncPanels();syncApply();
   }
   updateObject();setActive(false);
-  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,beginTypedEdit,finishTypedEdit,undoPreviewEdit:()=>historyAction(false),resetPreviewEdits:()=>historyAction(true),getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),reviewEditor:typedEdit?.id??null,previewEdits:reviewHistory?.count??0,canAdjustPreview:!typedEdit&&getReviewHandle()?.locked===false,canEditReview:currentGroups().some(g=>!g.locked),objects:engine.objects()}),destroy(){historyTap.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,beginTypedEdit,finishTypedEdit,undoPreviewEdit:()=>historyAction(false),resetPreviewEdits:()=>historyAction(true),getState:()=>({active,selected,type,step,minimized,entryMode,preview,issueShown,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),reviewEditor:typedEdit?.id??null,previewEdits:reviewHistory?.count??0,canAdjustPreview:!typedEdit&&getReviewHandle()?.locked===false,canEditReview:currentGroups().some(g=>!g.locked),objects:engine.objects()}),destroy(){historyTap.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

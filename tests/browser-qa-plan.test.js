@@ -45,16 +45,17 @@ test("workflow matches canonical viewport matrix and retains the focused and fin
  const matrix=workflow.match(/viewport: \[([^\]]+)\]/)?.[1]?.split(",").map(x=>x.trim());
  assert.deepEqual(matrix,VIEWPORT_NAMES);
  assert.match(workflow,/fail-fast: false/);
- assert.match(workflow,/browser-smoke:\s*[^]*?needs: \[focused, campaign, adaptive, review, handles, editable, wardrobe, rewards\]\s+if: always\(\)/);
+ assert.match(workflow,/browser-smoke:\s*[^]*?needs: \[focused, campaign, adaptive, review, handles, editable, feedback, wardrobe, rewards\]\s+if: always\(\)/);
  assert.ok(workflow.includes('test "$FOCUSED_RESULT" = success'));
  assert.ok(workflow.includes('test "$CAMPAIGN_RESULT" = success'));
  assert.ok(workflow.includes('test "$ADAPTIVE_RESULT" = success'));
  assert.ok(workflow.includes('test "$REVIEW_RESULT" = success'));
  assert.ok(workflow.includes('test "$HANDLES_RESULT" = success'));
  assert.ok(workflow.includes('test "$EDITABLE_RESULT" = success'));
+ assert.ok(workflow.includes('test "$FEEDBACK_RESULT" = success'));
  assert.ok(workflow.includes('test "$WARDROBE_RESULT" = success'));
  assert.ok(workflow.includes('test "$REWARDS_RESULT" = success'));
- for(const script of ["production-smoke","home-polish-qa","library-qa","gameplay-hud-qa","direct-object-qa","graphical-spell-qa","gatehouse-tutorial-qa","garden-dialogue-qa","adaptive-camera-qa","spell-review-qa","preview-handle-qa","editable-review-qa","wardrobe-qa","reward-results-qa","workshop-browser-qa","verify-browser-coverage"])assert.ok(workflow.includes("node tools/"+script+".mjs"));
+ for(const script of ["production-smoke","home-polish-qa","library-qa","gameplay-hud-qa","direct-object-qa","graphical-spell-qa","gatehouse-tutorial-qa","garden-dialogue-qa","adaptive-camera-qa","spell-review-qa","preview-handle-qa","editable-review-qa","constructive-feedback-qa","wardrobe-qa","reward-results-qa","workshop-browser-qa","verify-browser-coverage"])assert.ok(workflow.includes("node tools/"+script+".mjs"));
 });
 test("report aggregation CLI requires all four successful exact-commit shards",async()=>{
  const root=await mkdtemp(join(tmpdir(),"shapeweaver-qa-"));

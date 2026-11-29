@@ -53,3 +53,56 @@ export function describeSpellRequest(request,raw=null){
  }
  return "";
 }
+
+const CATEGORY={
+ parameters:"parameters",geometry:"parameters",identity:"identity",
+ bounds:"destination",unsupported:"destination","solid-overlap":"destination","hazard-overlap":"destination","player-overlap":"destination",
+ "path-bounds":"path","path-solid":"path","path-hazard":"path","path-player":"path",
+ hinge:"mechanism","external-centre":"mechanism","not-docked":"mechanism","mirror-line":"mechanism","mirror-rail-axis":"mechanism","scale-limit":"mechanism","bearing-unsupported":"mechanism","gate-obstructed":"mechanism","socket-locked":"mechanism",permission:"mechanism",
+ "player-supported":"safety","player-unsafe":"safety","attempt-ended":"safety","not-selectable":"selection",unavailable:"selection"
+};
+const GROUP={
+ hinge:"centre","external-centre":"centre","scale-limit":"factor","mirror-line":"line","mirror-rail-axis":"vector"
+};
+const QUESTION={
+ translate:"How do the two signed components change every image coordinate?",
+ rotate:"How do the angle, direction and distance from the centre affect the image and its arc?",
+ enlarge:"How does the scale factor change each distance from the centre?",
+ reflect:"Are corresponding points the same perpendicular distance from the mirror?"
+};
+const REASON={
+ bounds:"Every image vertex must remain inside the room.",
+ "path-bounds":"A point can leave the room during a turn even when both endpoints are inside.",
+ "solid-overlap":"The image and the highlighted obstruction cannot occupy the same space.",
+ "hazard-overlap":"The image overlaps an unsafe region.",
+ unsupported:"The support test probes immediately below the image; it found no supporting solid.",
+ "bearing-unsupported":"Both bearing pads must meet supporting solids. The highlighted pad or pads failed that test.",
+ "path-solid":"The continuous swept shape intersects this obstacle, even if the final image is clear.",
+ "path-hazard":"The continuous swept shape intersects a hazard.",
+ "path-player":"The continuous swept shape crosses the apprentice's collision box.",
+ "player-overlap":"The destination overlaps the apprentice's collision box.",
+ "gate-obstructed":"The mechanism would close the highlighted gate on something.",
+ hinge:"A rotation about a fixed hinge leaves that point unchanged.",
+ "external-centre":"The marked centre is fixed, even though it is outside the object.",
+ "mirror-line":"A reflection must use the current linked mirror equation.",
+ "mirror-rail-axis":"A horizontal translation has vertical component zero.",
+ "scale-limit":"The permitted positive scale factors are limited by this object.",
+ identity:"All reference points remain unchanged by this particular transformation.",
+ "not-docked":"The mechanism requires its current hinge to be docked before turning."
+};
+/** Classify only the current validation result. No puzzle targets, route
+ * solutions, or hints are inputs. An available editor is not a recommendation
+ * of an answer; a physical constraint can name its existing marked value. */
+export function constructiveFeedback(preview,type){
+ if(!preview)return null;
+ if(preview.ok)return {category:"valid",reason:preview.scope==="final-pose"?"Final position is clear. Path not checked.":"Preview is valid. Decide whether it helps your route.",explanation:preview.scope==="final-pose"?"This checks only the final image, not the complete travel path.":"A legal transformation is not necessarily a useful move.",question:"What changes in the room after this move?",group:null,inspect:false};
+ const category=CATEGORY[preview.code]??"unavailable";
+ const invalidFields=preview.issue?.fields??[];
+ let reason=preview.message;
+ if(preview.code==="parameters"&&invalidFields.length){
+  const missing=invalidFields.filter(f=>f.missing).map(f=>f.label),invalid=invalidFields.filter(f=>!f.missing).map(f=>f.label);
+  reason=[missing.length?"Enter "+missing.join(" and ")+".":"",invalid.length?"Check "+invalid.join(" and ")+".":""].filter(Boolean).join(" ");
+ }
+ // Keep the short review's main message on its existing line budget.
+ return {category,reason:reason+" No move used.",explanation:REASON[preview.code]??(preview.code==="parameters"?PARAMETER_HELP[type]:ADVICE[preview.code]??"Review the current move and the room's constraints."),question:category==="safety"||category==="selection"?"":QUESTION[type]??"",group:invalidFields[0]?.group??GROUP[preview.code]??null,inspect:Boolean(preview.issue?.parts?.length)};
+}

@@ -1,11 +1,13 @@
 import {getSpell} from "./identity.js";
-export function mountResults(document,onNavigate){
+import {mountRewardResults} from "./reward-results.js";
+export function mountResults(document,onNavigate,{wardrobe}={}){
   const $=id=>document.getElementById(id),root=$("results-view");
   if(!root)return null;
   const heading=$("results-heading"),level=$("results-level"),stars=$("results-stars"),message=$("results-message"),
     stats=$("results-stats"),thresholds=$("results-thresholds"),best=$("results-best"),list=$("results-history"),
     replay=$("results-replay"),next=$("results-next"),title=$("results-title");
   if(![heading,level,stars,message,stats,thresholds,best,list,replay,next,title].every(Boolean))return null;
+  const rewards=mountRewardResults(document,wardrobe);
   let current=null,route=null,nextRoute=null;
   const listeners=[];
   function on(el,fn){el.addEventListener("click",fn);listeners.push([el,fn]);}
@@ -29,7 +31,7 @@ export function mountResults(document,onNavigate){
     const state=el("span",entry.undone?"Undone · still counted":"Applied","result-cast-state");
     item.append(symbol,details,state);return item;
   }
-  function show(result,bestUpdate,currentRoute,followingRoute,progress=null){
+  function show(result,bestUpdate,currentRoute,followingRoute,progress=null,rewardUpdate=null){
     const all=Boolean(progress&&progress.completed===progress.total),summit=Boolean(progress&&result.number===progress.total);
     current=result;route=currentRoute;nextRoute=all?null:followingRoute??(summit?progress.next?.route:null);
     heading.textContent=all?"Adventure complete!":summit?"Summit reached!":"Level complete!";
@@ -51,9 +53,10 @@ export function mountResults(document,onNavigate){
     next.hidden=!nextRoute;next.disabled=!nextRoute;
     next.textContent=nextRoute?(followingRoute?"Next level →":"Continue · Level "+progress.next.number+" →"):"";
     replay.disabled=!route;
+    rewards?.show(rewardUpdate,progress);
   }
   on(replay,()=>{if(current&&route)onNavigate(route);});
   on(next,()=>{if(current&&nextRoute)onNavigate(nextRoute);});
   on(title,()=>onNavigate($("campaign-view")?"campaign":"title"));
-  return {show,getResult:()=>current,clear(){current=null;route=null;nextRoute=null;},destroy(){for(const [el,fn] of listeners)el.removeEventListener("click",fn);}};
+  return {show,getResult:()=>current,clear(){current=null;route=null;nextRoute=null;rewards?.clear();},destroy(){rewards?.clear();for(const [el,fn] of listeners)el.removeEventListener("click",fn);}};
 }

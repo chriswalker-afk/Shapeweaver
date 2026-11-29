@@ -1325,3 +1325,55 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
  .wardrobe-equipped{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr))}
  body:has(#wardrobe-view:not([hidden])) .stage-label{display:none}
 }
+
+/* PR56 — a single, non-modal collection section after the mathematical
+   summary/history. Existing navigation remains available immediately. */
+.results-rewards{grid-column:1/-1;min-width:0;display:grid;gap:.5rem;padding:.72rem .8rem;border:1px solid #a58a6f;border-radius:.45rem;background:linear-gradient(125deg,#392c48,#2a2338);color:#f1e3cd;overflow-wrap:anywhere}
+.reward-progress-header,.reward-next-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.28rem .8rem;min-width:0}
+.reward-progress-header h3{margin:0;color:#f1d39b;font:700 1.12rem/1.25 var(--display,Georgia,serif)}
+.reward-progress-header span{font-size:.78rem;color:#ddc8dc}
+.reward-star-gain,.reward-next p{margin:0;font-size:.82rem;line-height:1.4;color:#e3d4d9}
+.results-rewards[data-earned]:not([data-earned="0"]) .reward-star-gain{color:#f4d48f;font-weight:700}
+.reward-reveals{display:grid;gap:.6rem;min-width:0}
+.reward-reveals:empty{display:none}
+.reward-reveal{display:grid;grid-template-columns:minmax(0,7rem) minmax(0,1fr);align-items:center;gap:.8rem;min-width:0;padding:.55rem .75rem;border:1px solid #d4ac76;border-radius:.45rem;background:radial-gradient(ellipse at 12% 35%,#75526b55,transparent 50%),#30243f;box-shadow:inset 0 0 20px #e7c08d0c}
+.reward-picture{position:relative;height:clamp(92px,15vh,132px);min-width:0;display:grid;place-items:center;border:1px solid #b4957355;border-radius:.35rem;overflow:hidden;background:radial-gradient(ellipse,#ac86b849,#392c48 72%)}
+.reward-picture img{display:block;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+.reward-picture[data-category="scarf"] img{transform:scale(2.1) translateX(17%);transform-origin:50% 46%}
+.reward-picture[data-category="staff"] img{transform:scale(1.12) translateX(-30%);transform-origin:center 63%}
+.reward-reveal-copy{min-width:0;display:grid;gap:.24rem}
+.reward-reveal-copy p,.reward-reveal-copy h4{margin:0;line-height:1.35}
+.reward-kicker{text-transform:uppercase;font-size:.7rem;letter-spacing:.075em;font-weight:800;color:#f1cf8f}
+.reward-reveal-copy h4{color:#ffe2ad;font:700 1.3rem/1.2 var(--display,Georgia,serif)}
+.reward-milestone,.reward-description{font-size:.79rem;color:#dfcddf}
+.reward-choices{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem}
+.reward-choices button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:.4rem .65rem;font:650 .82rem/1.25 system-ui,sans-serif;justify-content:center}
+.reward-choice-status{font-size:.82rem;color:#c5e4bf;margin:.25rem 0;line-height:1.4}
+.reward-next{display:grid;gap:.36rem;padding-top:.48rem;border-top:1px solid #88718a;min-width:0}
+.reward-next-heading strong{color:#f1debb;font-size:.88rem}
+.reward-next-heading span{font-weight:700;color:#f3d495;font-size:.86rem;font-variant-numeric:tabular-nums}
+.reward-next progress{width:100%;height:10px;accent-color:#e2bf83}
+.results-rewards :is(button,[tabindex]):focus-visible{outline:2px solid #ffdda2;outline-offset:2px}
+.results-actions button{min-height:44px;overflow-wrap:anywhere;white-space:normal}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-motion="reduced"]) #results-view:not([hidden]) .reward-reveal{animation:reward-arrive .48s ease-out both}
+ @keyframes reward-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(max-width:650px){
+ .results-rewards{padding:.55rem .55rem}
+ .reward-reveal{grid-template-columns:minmax(0,5.5rem) minmax(0,1fr);gap:.5rem;padding:.5rem}
+ .reward-choices button{flex:1 1 auto}
+ .results-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr))}
+}
+/* At very narrow or enlarged-text widths, intrinsic rem-based columns
+   can wrap instead of fragmenting a reward name or the action labels. */
+@media(max-width:440px){
+ .reward-reveal{display:flex;flex-wrap:wrap;align-items:center}
+ .reward-picture{flex:0 1 5.2rem;width:min(100%,5.2rem)}
+ .reward-reveal-copy{flex:1 1 min(100%,10rem)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .results-rewards{padding:.5rem .65rem;gap:.35rem}
+ .reward-reveal{grid-template-columns:minmax(0,5.5rem) minmax(0,1fr);padding:.4rem .55rem}
+ .reward-picture{height:86px}
+}

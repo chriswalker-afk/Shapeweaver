@@ -140,7 +140,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     for(const [name,wrapper] of fieldWrappers)wrapper.hidden=!names.includes(name);
     fields.hidden=!editing||!names.length;
     if(actionBar)actionBar.hidden=!editing||!review;
-    if(actionFooter)actionFooter.hidden=(!review&&minimized)||!editing||parameterPicking||(!review&&!names.length);
+    if(actionFooter)actionFooter.hidden=collapsed||!editing||parameterPicking||(!review&&!names.length);
     if(previewButton){previewButton.hidden=review||parameterPicking||!names.length;previewButton.textContent=nextSpellStep(type,step,lineStep)==="review"?"Preview":"Next";}
     if(reviseButton)reviseButton.hidden=!review;
     if(extra){extra.hidden=!selected||(!review&&Boolean(type))||(!review&&!listOpen);if(!review)extra.open=false;}

@@ -210,7 +210,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     const parameterPicking=Boolean(inspector?.getState().parameterPicking),pickView=$("spell-pick-view");
     if(pickView){
       pickView.setAttribute("aria-pressed",String(framing.intent==="overview"));
-      setText(pickView,framing.intent==="overview"?"Adaptive view":"Full room");
+      setText(pickView,"Full room");
+      pickView.title=framing.intent==="overview"?"Return to adaptive view":"Show full room";
     }
     if(canvas.style)canvas.style.cursor=picking||parameterPicking?"crosshair":hovered?"pointer":"default";
     host.setAttribute?.("data-parameter-picking",String(parameterPicking));
@@ -635,7 +636,11 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   // A pointer-activated HUD button returns focus to gameplay so Space
   // jumps. Keyboard-activated controls, text inputs, drag grips, and
   // dialog focus keep their normal accessible behavior.
-  on(root,"click",event=>restorePointerGameplayFocus(event,document,canvas,root,active&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn));
+  on(root,"click",event=>{
+    // The cancel-pick action explicitly restores the initiating control.
+    if(event.target?.closest?.("#spell-pick"))return;
+    restorePointerGameplayFocus(event,document,canvas,root,active&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn);
+  });
   // Canvas clicks also restore focus; no button doubles as a world click.
   on(host,"click",event=>{if((event.target===canvas||!event.target)&&!picking&&!objectMode)canvas.focus?.({preventScroll:true});});
   updateControls();updateGuide();

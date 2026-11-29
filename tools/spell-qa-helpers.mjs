@@ -30,6 +30,7 @@ export async function exposeWorldPoint(page,x,y,touch=false){
  const hit=()=>page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id==="room-canvas",{x,y});
  if(await hit())return;
  const card=page.locator("#spell-palette");
+ if(await card.getAttribute("data-entry")==="picking")assert.fail("picking shelf must leave every visible grid point unobstructed");
  if(await card.isVisible()){
   if(await card.getAttribute("data-minimized")!=="true")await page.locator("#spell-minimize").click();
   if(!await hit()){
@@ -59,6 +60,7 @@ export async function fullRoom(page){
  * No injected camera state or direct calls into the game. */
 export async function visibleWorldPoint(page,world,allowOverview=true){
  const canvas=page.locator("#room-canvas");
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  await canvas.scrollIntoViewIfNeeded();
  let b=await canvas.boundingBox(),camera=await readCamera(page);
  assert.ok(b);

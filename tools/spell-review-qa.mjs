@@ -111,7 +111,7 @@ try{
     const invalid=await check(p,c,l,false);assert.match(invalid.feedback,/No move used/);
     await shot(p,c,l,"invalid");
     await act(p,c,"object-clear");await stepIs(p,l.last);
-    assert.equal(await q(p,"spell-palette").evaluate(e=>e.parentElement.id),"room-playfield");
+    assert.equal(await q(p,"spell-palette").evaluate(e=>e.parentElement.id),c.name==="desktop"?"room-playfield":"spell-entry-dock");
     assert.deepEqual(await draft(p),l.bad);
     // Start another clean draft with the recorded valid parameters, not an
     // injected preview. Every transform follows the actual UI steps.
@@ -147,8 +147,8 @@ try{
     await summary.click();assert.equal(await details.evaluate(e=>e.open),false);
     assert.deepEqual(await draft(p),before);assert.equal(await q(p,"spell-review-feedback").innerText(),feedback);
     await act(p,c,"object-clear");await stepIs(p,l.last);assert.deepEqual(await draft(p),before);
-    assert.equal(await q(p,"spell-palette").evaluate(e=>e.parentElement.id),"room-playfield");
-    assert.ok(await q(p,"spell-drag").isVisible());
+    assert.equal(await q(p,"spell-palette").evaluate(e=>e.parentElement.id),c.name==="desktop"?"room-playfield":"spell-entry-dock");
+    assert.equal(await q(p,"spell-drag").isVisible(),c.name==="desktop");
     if(l.type==="rotate")await act(p,c,"spell-direction-anticlockwise");
     else await act(p,c,"object-preview");
     await stepIs(p,"review");const returned=await check(p,c,l,true);

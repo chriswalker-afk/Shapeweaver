@@ -16,6 +16,8 @@ import {completedResult} from "../core/level-results.js";
 import {HINT_STAGES,tutorialSituation,contextualGuide,tutorialHint,castStatusMessage} from "../levels/tutorial-guidance.js";
 import {gatehouseDialogue,gatehouseTravel,isGatehouseLesson} from "../levels/gatehouse-tutorial.js";
 import {gatehousePresentation} from "../levels/gatehouse-presentation.js";
+import {gardenDialogue,gardenTravel} from "../levels/garden-dialogue.js";
+import {isGardenLesson} from "../levels/scaffold-policy.js";
 import {createTutorialDialogue} from "./tutorial-dialogue.js";
 import { createCamera, panCamera, zoomCamera, frameBoundsCamera, MAX_ZOOM, ZOOM_STEP } from "../rendering/camera.js";
 import { loadWorldArt, renderWorld } from "../rendering/world-art.js";
@@ -121,6 +123,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     // Refresh movement-dependent guidance only on stage changes.
     if(room.chapter>=5&&(moved||next.event)){const nextSituation=tutorialSituation(room,player);if(nextSituation?.phase!==situation?.phase){situation=nextSituation;hintStage=0;updateGuide();}else situation=nextSituation;}
     if(moved&&situation?.ready&&isGatehouseLesson(room)&&gatehouseTravel(room,previous).key!==gatehouseTravel(room,player).key)updateGuide();
+    if(moved&&situation?.ready&&isGardenLesson(room)&&gardenTravel(room,previous).phase!==gardenTravel(room,player).phase)updateGuide();
     if(["exit","respawn","reset-required"].includes(next.event))updateGuide();
     if(next.event==="exit"&&!result){
       result=completedResult(room,player,history);
@@ -202,6 +205,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     host.setAttribute?.("data-player-x",String(player.x));
     host.setAttribute?.("data-player-y",String(player.y));
     host.setAttribute?.("data-player-grounded",String(player.grounded));
+    host.setAttribute?.("data-player-climbing",String(player.climbing));
     host.setAttribute?.("data-character-art",!reducedMotion()&&images.art.apprenticeBody&&images.art.apprenticeScarf&&images.art.apprenticeStaff?"articulated":"static");
     host.setAttribute?.("data-casting-spell",animation?.type??"");
     const s=inspector?.getState();
@@ -369,9 +373,15 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const config=situation?.config;
     if(tutorialTools)tutorialTools.hidden=!config;
     const context=contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation});
+    const hint=hintStage?tutorialHint(room,player,hintStage,situation):null;
+    const garden=isGardenLesson(room);
     if(guide){
-      const inspection=inspector?.getState(),lesson=gatehouseDialogue(room,player,inspection,context,situation);
-      guide.hidden=!config||!guidanceEnabled||Boolean(lesson&&hintStage);
+      const inspection=inspector?.getState(),gardenLesson=garden?gardenDialogue(room,player,inspection,context,hint):null;
+      const lesson=gardenLesson??gatehouseDialogue(room,player,inspection,context,situation);
+      // A specifically requested Garden hint is available even with the
+      // automatic guide disabled; closing it restores the prior preference.
+      guide.hidden=!config||(!guidanceEnabled&&!(garden&&hint))||Boolean(!garden&&lesson&&hintStage);
+      guide.setAttribute?.("data-scaffold",gardenLesson?.policy??"");
       guide.setAttribute?.("data-step",context?.step??"");
       guide.setAttribute?.("data-dialogue",lesson?"apprentice":"context");
       guide.setAttribute?.("data-lesson-phase",lesson?.phase??"");
@@ -380,13 +390,12 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       if(speaker){speaker.hidden=!lesson;setText(speaker,lesson?"Apprentice"+(lesson.number?" · "+lesson.number+"/"+lesson.total:""):"");}
       const body=$("tutorial-guide-text")??guide;
       const message=lesson?.text??(context?context.step+" · "+context.text:"");
-      const handled=speech.setMessage(lesson,gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden);
+      const handled=speech.setMessage(lesson,gardenLesson??gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden);
       if(!handled&&body.textContent!==message){setText(body,message);guide.scrollTop=0;}
     }
     if(guidanceButton){guidanceButton.hidden=!config;guidanceButton.setAttribute("aria-pressed",String(guidanceEnabled));setText(guidanceButton,guidanceEnabled?"Guide: on":"Guide: off");}
     if(moves)setText(moves,"Moves: "+history.entries.length);
-    if(hintButton){hintButton.setAttribute("aria-expanded",String(hintStage>0));setText(hintButton,hintStage?"Hide hints":"Hints");hintButton.setAttribute("aria-label",hintStage?"Hide hints":"Hints");hintButton.disabled=!canHint();}
-    const hint=hintStage?tutorialHint(room,player,hintStage,situation):null;
+    if(hintButton){const label=hintStage?"Hide hints":garden?"Ask apprentice":"Hints";hintButton.setAttribute("aria-expanded",String(hintStage>0));setText(hintButton,label);hintButton.setAttribute("aria-label",label);hintButton.title=label;hintButton.disabled=!canHint();}
     if(hintPanel)hintPanel.hidden=!hint;
     setText(hintTitle,hint?"Hint "+hint.stage+" of "+HINT_STAGES.length+" · "+hint.label:"");
     setText(hintText,hint?.text??"");
@@ -461,7 +470,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   }
   on(guidanceButton,"click",()=>setGuidance(!guidanceEnabled));
   on($("tutorial-show"),"click",()=>{if(hintStage)setHintStage(0);else setGuidance(!guidanceEnabled);});
-  on($("tutorial-dismiss"),"click",()=>{setGuidance(false);canvas.focus?.({preventScroll:true});});
+  on($("tutorial-dismiss"),"click",()=>{if(isGardenLesson(room)&&hintStage)setHintStage(0);else setGuidance(false);canvas.focus?.({preventScroll:true});});
   on(hintButton,"click",()=>setHintStage(hintStage?0:1));
   on(hintPrevious,"click",()=>{if(hintStage>1)setHintStage(hintStage-1);});
   on(hintNext,"click",()=>{if(hintStage>0&&hintStage<HINT_STAGES.length){setHintStage(hintStage+1);if(hintStage===HINT_STAGES.length)hintClose?.focus?.({preventScroll:true});}});

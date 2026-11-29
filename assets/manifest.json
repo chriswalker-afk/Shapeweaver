@@ -276,6 +276,96 @@
       "role": "Starlight Magic wardrobe effect illustration",
       "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
       "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/riverkeeper-cloak.svg",
+      "role": "Riverkeeper Cloak registered hood and robe silhouette",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/riverkeeper-cloak-arm.svg",
+      "role": "Riverkeeper Cloak matched articulated sleeve",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/alchemist-robes.svg",
+      "role": "Alchemist's Robes registered hood and robe silhouette",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/alchemist-robes-arm.svg",
+      "role": "Alchemist's Robes matched articulated sleeve",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/woodland-scarf.svg",
+      "role": "Woodland Scarf articulated patterned tail",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/woodland-scarf-neck.svg",
+      "role": "Woodland Scarf matching neck wrap",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/runic-scarf.svg",
+      "role": "Runic Scarf articulated patterned tail",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/runic-scarf-neck.svg",
+      "role": "Runic Scarf matching neck wrap",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/celestial-scarf.svg",
+      "role": "Celestial Scarf articulated patterned tail",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/celestial-scarf-neck.svg",
+      "role": "Celestial Scarf matching neck wrap",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/sunstone-staff.svg",
+      "role": "Sunstone Staff staff head centred on registered crystal",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/clockwork-staff.svg",
+      "role": "Clockwork Staff staff head centred on registered crystal",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/astral-staff.svg",
+      "role": "Astral Staff staff head centred on registered crystal",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/ember-magic.svg",
+      "role": "Warm tapered sparks effect illustration",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/aurora-magic.svg",
+      "role": "Flowing mint and violet ribbon effect illustration",
+      "provenance": "Original Shapeweaver PR57 vector artwork registered to the PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
     }
   ]
 }

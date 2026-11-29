@@ -78,6 +78,15 @@ export const COSMETICS=Object.freeze([
     "#82ddea"
   ],
   [
+    "woodland-scarf",
+    "scarf",
+    "Woodland Scarf",
+    9,
+    "Leaf-stitched woodland silk with a split tail.",
+    "characters/wardrobe/woodland-scarf.svg",
+    "#b6d697"
+  ],
+  [
     "gatehouse-robes",
     "robe",
     "Gatehouse Robes",
@@ -85,6 +94,15 @@ export const COSMETICS=Object.freeze([
     "Blue court robes with silver seams and gilded heraldry.",
     "characters/wardrobe/gatehouse-robes.svg",
     "#8ca9d3"
+  ],
+  [
+    "sunstone-staff",
+    "staff",
+    "Sunstone Staff",
+    18,
+    "A golden sunburst surrounds a warm amber crystal.",
+    "characters/wardrobe/sunstone-staff.svg",
+    "#ffbd65"
   ],
   [
     "vine-staff",
@@ -96,6 +114,15 @@ export const COSMETICS=Object.freeze([
     "#96ba73"
   ],
   [
+    "riverkeeper-cloak",
+    "robe",
+    "Riverkeeper Cloak",
+    30,
+    "Layered river-blue fabric, a scalloped hem and wave embroidery.",
+    "characters/wardrobe/riverkeeper-cloak.svg",
+    "#8ec9ce"
+  ],
+  [
     "firefly-magic",
     "effect",
     "Firefly Magic",
@@ -103,6 +130,15 @@ export const COSMETICS=Object.freeze([
     "Golden motes drift along the spell stream.",
     "characters/wardrobe/firefly-magic.svg",
     "#f7ce76"
+  ],
+  [
+    "ember-magic",
+    "effect",
+    "Ember Magic",
+    42,
+    "Warm tapered sparks accompany the spell stream.",
+    "characters/wardrobe/ember-magic.svg",
+    "#f6a060"
   ],
   [
     "clockwork-robes",
@@ -114,6 +150,15 @@ export const COSMETICS=Object.freeze([
     "#e0b278"
   ],
   [
+    "runic-scarf",
+    "scarf",
+    "Runic Scarf",
+    54,
+    "Geometric golden stitching on deep teal cloth.",
+    "characters/wardrobe/runic-scarf.svg",
+    "#85b6b0"
+  ],
+  [
     "frostweave-scarf",
     "scarf",
     "Frostweave Scarf",
@@ -121,6 +166,15 @@ export const COSMETICS=Object.freeze([
     "Ice-blue fabric patterned with snowflakes.",
     "characters/wardrobe/frostweave-scarf.svg",
     "#bfe9f4"
+  ],
+  [
+    "clockwork-staff",
+    "staff",
+    "Clockwork Staff",
+    66,
+    "A brass gear and turquoise core crown a segmented shaft.",
+    "characters/wardrobe/clockwork-staff.svg",
+    "#bd9763"
   ],
   [
     "moonstone-staff",
@@ -132,6 +186,24 @@ export const COSMETICS=Object.freeze([
     "#c7b4fc"
   ],
   [
+    "alchemist-robes",
+    "robe",
+    "Alchemist's Robes",
+    78,
+    "A split-hem coat with a green apron, pockets and a potion vial.",
+    "characters/wardrobe/alchemist-robes.svg",
+    "#bd9f72"
+  ],
+  [
+    "aurora-magic",
+    "effect",
+    "Aurora Magic",
+    84,
+    "Soft mint and violet ribbons trace the spell stream.",
+    "characters/wardrobe/aurora-magic.svg",
+    "#aef3cf"
+  ],
+  [
     "starlight-magic",
     "effect",
     "Starlight Magic",
@@ -139,6 +211,24 @@ export const COSMETICS=Object.freeze([
     "Violet constellations sparkle beside the spell colour.",
     "characters/wardrobe/starlight-magic.svg",
     "#d7bbff"
+  ],
+  [
+    "celestial-scarf",
+    "scarf",
+    "Celestial Scarf",
+    96,
+    "A violet pennant embroidered with tiny gold stars.",
+    "characters/wardrobe/celestial-scarf.svg",
+    "#c9b5f4"
+  ],
+  [
+    "astral-staff",
+    "staff",
+    "Astral Staff",
+    102,
+    "Crossed silver and gold orbits cradle a violet star.",
+    "characters/wardrobe/astral-staff.svg",
+    "#c7adff"
   ],
   [
     "master-shapeweaver",
@@ -175,5 +265,28 @@ export const COSMETIC_ASSETS=Object.freeze({
   "vine-staff": "characters/wardrobe/vine-staff.svg",
   "moonstone-staff": "characters/wardrobe/moonstone-staff.svg",
   "firefly-magic": "characters/wardrobe/firefly-magic.svg",
-  "starlight-magic": "characters/wardrobe/starlight-magic.svg"
+  "starlight-magic": "characters/wardrobe/starlight-magic.svg",
+  "riverkeeper-cloak": "characters/wardrobe/riverkeeper-cloak.svg",
+  "riverkeeper-cloak-arm": "characters/wardrobe/riverkeeper-cloak-arm.svg",
+  "alchemist-robes": "characters/wardrobe/alchemist-robes.svg",
+  "alchemist-robes-arm": "characters/wardrobe/alchemist-robes-arm.svg",
+  "woodland-scarf": "characters/wardrobe/woodland-scarf.svg",
+  "woodland-scarf-neck": "characters/wardrobe/woodland-scarf-neck.svg",
+  "runic-scarf": "characters/wardrobe/runic-scarf.svg",
+  "runic-scarf-neck": "characters/wardrobe/runic-scarf-neck.svg",
+  "celestial-scarf": "characters/wardrobe/celestial-scarf.svg",
+  "celestial-scarf-neck": "characters/wardrobe/celestial-scarf-neck.svg",
+  "sunstone-staff": "characters/wardrobe/sunstone-staff.svg",
+  "clockwork-staff": "characters/wardrobe/clockwork-staff.svg",
+  "astral-staff": "characters/wardrobe/astral-staff.svg",
+  "ember-magic": "characters/wardrobe/ember-magic.svg",
+  "aurora-magic": "characters/wardrobe/aurora-magic.svg"
 });
+
+// Counts include starter items in category totals; global rewards exclude them.
+export function cosmeticCollection(category,stars,loadout,filter="all"){
+ const items=COSMETICS.filter(c=>c.category===category);
+ const unlocked=items.filter(c=>c.stars<=stars);
+ const equipped=unlocked.filter(c=>loadout?.[category]===c.id);
+ return {total:items.length,unlocked:unlocked.length,items:filter==="unlocked"?unlocked:filter==="equipped"?equipped:items};
+}

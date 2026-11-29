@@ -57,5 +57,25 @@ export function drawStaffMagic(ctx,camera,tip,target,type,progress,effect="class
    ctx.fill();
   }
  }
+ // Distinct bounded cosmetic decorations, in addition to the exact same
+ // spell-coloured base stream. No geometry, timing or semantic recolouring.
+ if(effect==="ember-magic"){
+  ctx.fillStyle="#ffc078";ctx.strokeStyle="#ffdfad";ctx.lineWidth=.8;
+  for(const [i,p] of g.particles.entries()){
+   const x=p.x+Math.cos(i*2.37+progress*7)*5,y=p.y-3-Math.sin(i+progress*5)**2*8,s=2+p.size;
+   ctx.globalAlpha=p.alpha*.8;ctx.beginPath();ctx.moveTo(x,y-s*1.7);ctx.quadraticCurveTo(x+s*1.6,y+s,x,y+s);ctx.quadraticCurveTo(x-s*1.2,y+s,x,y-s*1.7);ctx.closePath();ctx.fill();ctx.stroke();
+  }
+ }
+ if(effect==="aurora-magic"){
+  for(const [j,color] of ["#aef3cf","#c4b0ff"].entries()){
+   ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.globalAlpha=g.energy*.56;ctx.beginPath();
+   // Follow the currently visible stream, not the puzzle's future image.
+   for(const [i,p] of g.particles.entries()){
+    const y=p.y+Math.sin(i*.77+progress*6+j*Math.PI)*5,x=p.x;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.stroke();
+  }
+ }
  ctx.restore();
 }

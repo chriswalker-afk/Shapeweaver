@@ -61,6 +61,22 @@ async function pickingGeometry(page,c){
  }
  return m;
 }
+// Verify the real focused control and viewport after a cancellation, rather
+// than relying only on a full-page capture that conceals scroll position.
+async function restoredCapture(page,c,tag,values){
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await checkValues(page,values);
+ assert.equal(await pick(page).getAttribute("aria-pressed"),"false");
+ assert.equal(await pick(page).evaluate(e=>document.activeElement===e),true,c.name+" "+tag+" focus");
+ assert.equal(await moves(page).innerText(),"Moves: 0");
+ const info=await page.evaluate(()=>{
+  const el=document.activeElement,b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+  return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,viewportHeight:innerHeight,viewportWidth:innerWidth,hit:el.contains(hit),scrollY};
+ });
+ assert.ok(info.top>=-1&&info.bottom<=info.viewportHeight+1&&info.left>=-1&&info.right<=info.viewportWidth+1&&info.hit,c.name+" "+tag+" restored pick control is visible without extra scrolling "+JSON.stringify(info));
+ await page.screenshot({path:out+"/"+c.name+"-"+tag+"-restored-viewport.png"});
+ await page.screenshot({path:out+"/"+c.name+"-"+tag+"-restored.png",fullPage:true});
+}
 async function assertActionVisible(page){
  // The whole page may scroll on short screens; the shelf itself must never
  // clip or require a nested scroll to reach either action.
@@ -86,7 +102,7 @@ async function detailedResult(page){
  await closeSpellDetails(page);return value;
 }
 async function checkValues(page,values){
- for(const [name,value] of Object.entries(values))assert.equal(Number(await field(page,name).inputValue()),value,name+" exact value");
+ for(const [name,value] of Object.entries(values)){const actual=await field(page,name).inputValue();assert.equal(typeof value==="number"?Number(actual):actual,value,name+" exact value");}
 }
 async function geometry(page,c){
  const info=await page.evaluate(()=>{
@@ -199,7 +215,7 @@ try{
    const expectedGrid=await grid.getAttribute("aria-pressed");
    await page.locator("#spell-snap").selectOption("0.5");await arm(page,c);await worldClick(page,c,brook,{x:8.5,y:4.5});await stepIs(page,"review");
    await checkValues(page,{dx:5.5,dy:1.5});assert.equal(await moves(page).innerText(),"Moves: 0");assert.equal(await grid.getAttribute("aria-pressed"),expectedGrid,"temporary grid does not change preference");
-   await backSpell(page);await arm(page,c);await page.keyboard.press("Escape");assert.equal(await pick(page).getAttribute("aria-pressed"),"false");assert.ok(await card.isVisible());assert.equal(await pick(page).evaluate(e=>document.activeElement===e),true);await checkValues(page,{dx:5.5,dy:1.5});assert.ok(await apply(page).isDisabled());
+   await backSpell(page);await arm(page,c);await page.keyboard.press("Escape");assert.equal(await pick(page).getAttribute("aria-pressed"),"false");assert.ok(await card.isVisible());assert.equal(await pick(page).evaluate(e=>document.activeElement===e),true);await checkValues(page,{dx:5.5,dy:1.5});assert.ok(await apply(page).isDisabled());await restoredCapture(page,c,"translate-cancel",{dx:5.5,dy:1.5});
    if(c.name==="desktop"){
     await arm(page,c);await fullRoom(page);await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");
     await worldClick(page,c,brook,{x:5.5,y:4.5},"inspect");await checkValues(page,{dx:2.5,dy:1.5});await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"false");await backSpell(page);
@@ -215,7 +231,7 @@ try{
    const gate=await openLevel(page,2);await worldClick(page,c,gate,{x:14.25,y:5});await page.locator("#palette-rotate").click();await stepIs(page,"centre");await geometry(page,c);assert.ok(await page.locator("#spell-rotation-buttons").isHidden());
    assert.match(await lessonText(page),/Choose centre.*14, 8/s);
    await page.screenshot({path:out+"/"+c.name+"-centre.png",fullPage:true});
-   await field(page,"cx").fill("12.5");await field(page,"cy").fill("7");await arm(page,c);await pick(page).click();assert.equal(await pick(page).getAttribute("aria-pressed"),"false");assert.equal(await pick(page).evaluate(e=>document.activeElement===e),true);await checkValues(page,{cx:12.5,cy:7});await geometry(page,c);
+   await field(page,"cx").fill("12.5");await field(page,"cy").fill("7");await arm(page,c);await pick(page).click();assert.equal(await pick(page).getAttribute("aria-pressed"),"false");assert.equal(await pick(page).evaluate(e=>document.activeElement===e),true);await checkValues(page,{cx:12.5,cy:7});await geometry(page,c);await restoredCapture(page,c,"rotate-cancel",{cx:12.5,cy:7});
    await arm(page,c);await worldClick(page,c,gate,{x:12,y:7});await checkValues(page,{cx:12,cy:7});await stepIs(page,"angle");
    assert.ok(await page.locator("#spell-direction-group").isHidden());await page.locator("#spell-angle-90").click();await stepIs(page,"direction");assert.ok(await page.locator("#spell-angle-group").isHidden());
    await page.locator("#spell-direction-anticlockwise").click();assert.ok(await apply(page).isDisabled());assert.match(await page.locator("#spell-review-feedback").innerText(),/hinge/i);
@@ -239,10 +255,13 @@ try{
    await backSpell(page);await page.locator("#spell-factor-three").click();assert.ok(await apply(page).isEnabled());await backSpell(page,2);await arm(page,c);await page.keyboard.press("Escape");await page.locator("#object-preview").click();await page.locator("#spell-factor-three").click();assert.ok(await apply(page).isEnabled());
    await assertActionVisible(page);await page.screenshot({path:out+"/"+c.name+"-enlargement.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
    const barrel=await openLevel(page,4);await worldClick(page,c,barrel,{x:4.5,y:4});await page.locator("#palette-reflect").click();await stepIs(page,"mirror");assert.match(await lessonText(page),/vertical mirror.*x = 15/s);await geometry(page,c);await page.screenshot({path:out+"/"+c.name+"-mirror.png",fullPage:true});
-   await page.locator("#spell-mirror-y").click();await stepIs(page,"line");assert.equal(await pick(page).getAttribute("aria-pressed"),"true");await pickingGeometry(page,c);await worldClick(page,c,barrel,{x:9,y:1});assert.equal(await field(page,"line").inputValue(),"y = 1");assert.ok(await apply(page).isDisabled());await backSpell(page,2);
+   await page.locator("#spell-mirror-y").click();await stepIs(page,"line");assert.equal(await pick(page).getAttribute("aria-pressed"),"true");await pickingGeometry(page,c);
+   assert.match(await guide.locator("#tutorial-guide-action").innerText(),/Cancel pick/);assert.equal(await pick(page).getAttribute("data-tutorial-highlight"),"true");assert.ok(await page.locator("#spell-back").isHidden());
+   await pick(page).click();await restoredCapture(page,c,"wrong-mirror-cancel",{line:""});assert.match(await guide.locator("#tutorial-guide-action").innerText(),/back arrow/);assert.equal(await page.locator("#spell-back").getAttribute("data-tutorial-highlight"),"true");
+   await backSpell(page);await stepIs(page,"mirror");await page.locator("#spell-mirror-y").click();await pickingGeometry(page,c);await worldClick(page,c,barrel,{x:9,y:1});assert.equal(await field(page,"line").inputValue(),"y = 1");assert.ok(await apply(page).isDisabled());await backSpell(page,2);
    for(const [id,value] of [["positive","y=x"],["negative","y=-x"]]){await page.locator("#spell-mirror-"+id).click();await stepIs(page,"review");assert.equal(await field(page,"line").inputValue(),value);assert.equal(await moves(page).innerText(),"Moves: 0");await backSpell(page);}
-   await page.locator("#spell-mirror-x").click();await stepIs(page,"line");await pickingGeometry(page,c);assert.match(await lessonText(page),/Tap anywhere on x = 15/);assert.ok(await card.isVisible());await worldClick(page,c,barrel,{x:15,y:6});assert.equal(await field(page,"line").inputValue(),"x = 15");assert.ok(await apply(page).isEnabled());
-   await backSpell(page);await arm(page,c);await page.keyboard.press("Escape");assert.equal(await field(page,"line").inputValue(),"x = 15");assert.ok(await apply(page).isDisabled());await page.locator("#object-preview").click();assert.ok(await apply(page).isEnabled());assert.match(await page.locator("#spell-summary").innerText(),/Mirror line: x = 15/);
+   await page.locator("#spell-mirror-x").click();await stepIs(page,"line");await pickingGeometry(page,c);assert.match(await lessonText(page),/Tap anywhere on x = 15/);await page.screenshot({path:out+"/"+c.name+"-vertical-mirror-picking.png",fullPage:true});assert.ok(await card.isVisible());await worldClick(page,c,barrel,{x:15,y:6});assert.equal(await field(page,"line").inputValue(),"x = 15");assert.ok(await apply(page).isEnabled());
+   await backSpell(page);await arm(page,c);await page.keyboard.press("Escape");assert.equal(await field(page,"line").inputValue(),"x = 15");assert.ok(await apply(page).isDisabled());await restoredCapture(page,c,"mirror-cancel",{line:"x = 15"});await page.locator("#object-preview").click();assert.ok(await apply(page).isEnabled());assert.match(await page.locator("#spell-summary").innerText(),/Mirror line: x = 15/);
    const reflection=await detailedResult(page);await backSpell(page);await page.locator("#object-preview").click();assert.equal(await detailedResult(page),reflection);
    await assertActionVisible(page);await page.screenshot({path:out+"/"+c.name+"-reflection.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
    if(c.name==="desktop"||c.name==="portrait"){

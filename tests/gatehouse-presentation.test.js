@@ -25,7 +25,8 @@ test("worked mathematical cues describe exact destinations and do not mutate the
  assert.deepEqual(say(3,"centre").target.point,[25,3]);assert.equal(say(3,"factor").control,"spell-factor-three");assert.match(say(3,"factor").detail,/9 ÷ 3 = 3/);
  assert.equal(say(4,"mirror").control,"spell-mirror-x");
  assert.deepEqual(say(4,"line",{parameterPicking:true,mirrorAxis:"x"}).target,{kind:"mirror",value:15,label:"x = 15"});
- const wrong=say(4,"line",{parameterPicking:true,mirrorAxis:"y"});assert.equal(wrong.target,null);assert.equal(wrong.control,"spell-back");
+ const wrong=say(4,"line",{parameterPicking:true,mirrorAxis:"y"});assert.equal(wrong.target,null);assert.equal(wrong.control,"spell-pick");assert.match(wrong.action,/Cancel pick/);
+ const restored=say(4,"line",{parameterPicking:false,mirrorAxis:"y"});assert.equal(restored.target,null);assert.equal(restored.control,"spell-back");assert.match(restored.action,/back arrow/);
 });
 test("no lesson presentation is created outside the Gatehouse",()=>{
  const r=room(5);assert.equal(gatehousePresentation(r,r.spawn,{},null,tutorialSituation(r)),null);

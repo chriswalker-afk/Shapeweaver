@@ -39,3 +39,6 @@ Compare actual six-layout screenshots to the baseline rather than treating
 page height as proof of readability. Require 48 spell reviews with PR59
 leader clearance, 144 campaign cases, 16 tutorial journeys, 120 wardrobe
 previews and seven rewards; both workflows and visual acceptance before merge.
+
+### Final graphical acceptance follow-up
+The first 24 picking captures showed the horizontal-mirror tutorial directing the player to a temporarily hidden back arrow. The cue now highlights Cancel pick while armed, then the back arrow when the editor returns. Browser evidence now includes both mirror orientations, exact cancelled drafts, and viewport captures verifying that the restored focused pick control is actually reachable without additional scrolling. This changes only the interaction cue, not the mathematical lesson or solution.

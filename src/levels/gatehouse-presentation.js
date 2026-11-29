@@ -62,7 +62,7 @@ export function gatehousePresentation(room,player,inspection,lesson,situation){
    const a=referencePoints(o).find(r=>r.id==="A").point[0],image=fmt(2*l.value-a);
    const target={kind:"mirror",value:l.value,label:l.equation};
    if(phase==="mirror")return make("We want to move sideways without changing height.","Choose x = a (vertical mirror).","Or type "+l.equation+" and press Preview.",null,"spell-mirror-x");
-   if(inspection?.mirrorAxis==="y")return make("We need a vertical mirror, not a horizontal one.","Use the back arrow, then choose x = a.","",null,"spell-back");
+   if(inspection?.mirrorAxis==="y")return make("We need a vertical mirror, not a horizontal one.",armed?"Cancel pick, then go back and choose x = a.":"Use the back arrow, then choose x = a.","",null,armed?"spell-pick":"spell-back");
    return make("The mirror is halfway between the original and image.",armed?"Tap anywhere on "+l.equation+".":"Position vertical mirror at "+l.equation+".","Midpoint of "+a+" and "+image+" is "+l.value+". Or enter "+l.equation+" and press Preview.",target,pickControl);
   }
  }

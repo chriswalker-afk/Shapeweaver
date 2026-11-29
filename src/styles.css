@@ -1163,3 +1163,18 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 .garden-milestone img{flex:none;object-fit:contain;background:#665179;border:1px solid #aa8453;border-radius:9px}
 .garden-milestone strong{font-size:.85rem;text-transform:uppercase;letter-spacing:.07em;color:#785335}
 .garden-milestone p{margin:.2rem 0 0;line-height:1.4;font-size:.95rem}
+
+/* PR53: keep the quick toolbar unchanged; the map is optional inside the
+   existing camera settings. No map covers a selectable coordinate. */
+#room-view .camera-map-panel{display:grid;gap:.3rem;min-width:0;margin-top:.35rem}
+#room-view #camera-map{display:block;width:100%;max-width:320px;height:76px;background:#302b40;border:1px solid #9e896a;border-radius:6px;cursor:crosshair;touch-action:manipulation}
+#room-view .camera-map-panel span{font-size:.72rem;color:#e8d6b9;overflow-wrap:anywhere}
+@media(max-width:650px) and (orientation:portrait){
+ #room-view .stage-tools{padding:.25rem .4rem;gap:.25rem}
+ #room-view .tutorial-scene-dock{padding:5px 7px 8px}
+ #room-view #tutorial-guide[data-placement="dock"]{min-height:0;padding:8px;gap:4px 8px}
+ #room-view .gamepad-dock{padding:.28rem .55rem}
+ /* Preserve the 44px controls and readable copy; make the canvas taller
+    rather than stretching world units or compressing dialogue. */
+ #room-view .room-scene{min-height:max(210px,34dvh);grid-template-rows:auto minmax(max(190px,29dvh),1fr)}
+}

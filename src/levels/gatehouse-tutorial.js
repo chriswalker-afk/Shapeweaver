@@ -23,7 +23,7 @@ function parameterText(room,situation,inspection,step){
  if(step==="vector"){
   const ref=translationReference(o),target=[ref.point[0]+r.dx,ref.point[1]+r.dy];
   const maths=ref.id+" "+point(ref.point)+" → "+ref.id+"′ "+point(target)+": subtract coordinates to get ("+r.dx+", "+r.dy+").";
-  return armed?"Tap "+point(target)+" on the grid. "+maths:"Click Choose "+ref.id+"′ destination, then "+point(target)+". Or type "+r.dx+" above "+r.dy+" and press Preview. "+maths;
+  return armed?"Tap "+point(target)+" on the grid. "+maths:"Click Choose "+ref.id+"′ destination, then "+point(target)+". Or enter Horizontal "+r.dx+", Vertical "+r.dy+"; press Preview. "+maths;
  }
  if(step==="centre"){
   const centre=point([r.cx,r.cy]),isRotation=situation.config.type==="rotate";
@@ -63,15 +63,16 @@ function readyPreview(room,situation,preview){
 export function gatehouseTravel(room,player){
  const x=player.x,y=player.y;
  if(room.id==="gatehouse-01"){
-  if(x<13)return {key:"approach",text:"Hold "+right+" to approach the beam. Tap "+jump+" near the bank."};
-  if(x<26)return {key:"cross",text:"Keep holding "+right+" to cross the beam. Jump if needed."};
+  if(x<13)return {key:"approach",text:"Hold "+right+" to approach the beam at x = 13."};
+  if(x<16&&y<3.45&&player.grounded)return {key:"bridge-jump",text:"Keep holding "+right+" and tap "+jump+" now to get onto the beam."};
+  if(x<26)return {key:"cross",text:"Keep holding "+right+" to cross the beam."};
  }else if(room.id==="gatehouse-03"){
   if(x<25)return {key:"ramp",text:"Hold "+right+" to walk up the cheese ramp."};
  }else if(room.id==="gatehouse-04"){
   const b=polygonBounds(room.objects.find(o=>o.id==="missing-barrel").vertices),launch=Math.floor(b.minX-2);
   if(x>=28-.45&&y>=7.98&&player.grounded)return {key:"portal",text:"Hold "+right+" to walk to the portal."};
   if(player.grounded&&y>=b.maxY-.05&&x>=b.minX-.45&&x<=b.maxX+.45)return {key:"second-jump",text:"I'm on the barrel! Hold "+right+" and tap "+jump+" again to reach the ledge."};
-  if(!player.grounded&&x>=b.minX-.5&&x<=b.maxX+.5&&y>b.maxY)return {key:"land",text:"Release Jump. Let me land on the barrel, or continue right onto the ledge if I'm high enough."};
+  if(!player.grounded&&x>=b.minX+.15&&x<=b.maxX+.5&&y>b.maxY)return {key:"land",text:"Release Right and Jump. Let me land on top of the barrel."};
   if(x<launch)return {key:"approach-barrel",text:"Hold "+right+" until I'm near x = "+launch+", just before the barrel."};
   if(x>b.maxX+.45)return {key:"return-barrel",text:"Move left to the barrel; I need to jump onto it before I can reach the ledge."};
   return {key:"first-jump",text:"Hold "+right+" and tap "+jump+". Release Right above the barrel so I land on it."};

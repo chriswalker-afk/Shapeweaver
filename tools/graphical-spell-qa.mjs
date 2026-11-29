@@ -92,7 +92,7 @@ try{
    assert.equal(await guide.getAttribute("data-step"),"Choose transformation");
    await page.screenshot({path:out+"/"+c.name+"-icons.png",fullPage:true});
    await page.locator("#palette-translate").click();await stepIs(page,"vector");assert.equal(await guide.getAttribute("data-step"),"Enter parameters");
-   assert.match(await guide.innerText(),/15, 3.*12 above 0/s);
+   assert.match(await guide.innerText(),/15, 3.*Horizontal 12, Vertical 0/s);
    assert.match(await pick(page).innerText(),/Choose A′ destination/);await geometry(page,c);
    assert.ok(await page.locator("#spell-scale-buttons").isHidden());assert.ok(await page.locator("#spell-rotation-buttons").isHidden());
    const afterOpen=await canvas(page).boundingBox();assert.ok(Math.abs(initial.width-afterOpen.width)<=1&&Math.abs(initial.height-afterOpen.height)<=1,c.name+" editor must not resize puzzle");

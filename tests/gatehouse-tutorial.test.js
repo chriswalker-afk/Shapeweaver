@@ -15,7 +15,7 @@ import {createPlayer} from "../src/physics/platformer.js";
 import {createPhysicsWorld} from "../src/physics/collision.js";
 
 const cases=[
- [ACROSS_THE_BROOK,"translate","brook-beam",previewTranslation,[["vector",/15, 3.*12 above 0/]]],
+ [ACROSS_THE_BROOK,"translate","brook-beam",previewTranslation,[["vector",/15, 3.*Horizontal 12, Vertical 0/]]],
  [STUBBORN_GATE,"rotate","stubborn-gate",previewRotation,[["centre",/14, 8/],["angle",/90°/],["direction",/Anticlockwise/]]],
  [LITTLE_CHEESY,"enlarge","cheesy-wedge",previewEnlargement,[["centre",/25, 3/],["factor",/9 ÷ 3 = 3/]]],
  [MISSING_BARREL,"reflect","missing-barrel",previewReflection,[["mirror",/x = a.*x = 15/],["line",/x = 15/]]]
@@ -53,7 +53,7 @@ test("translation tutorial recomputes live values after a wrong cast and accepts
  const usable=previewTranslation(room,p,id,{dx:11.5,dy:0});assert.ok(usable.ok);
  assert.equal(dialogue(room,p,{...inspection,preview:usable}).phase,"apply");
  const tx=commitTranslation(room,p,id,{dx:2,dy:0});assert.ok(tx.ok);
- assert.match(dialogue(tx.room,p,{...inspection,step:"vector"}).text,/10 above 0/);
+ assert.match(dialogue(tx.room,p,{...inspection,step:"vector"}).text,/Horizontal 10, Vertical 0/);
  const armed=dialogue(tx.room,p,{...inspection,step:"vector",parameterPicking:true});
  assert.match(armed.text,/Tap \(15, 3\)/);
  const final=commitTranslation(tx.room,p,id,{dx:10,dy:0});assert.ok(final.ok);

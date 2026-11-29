@@ -23,7 +23,8 @@ const cases=[
  {name:"landscape",width:844,height:390,touch:true,before:2,prior:1,item:"crimson-scarf",choice:"equip",reduced:true},
  {name:"portrait",width:390,height:844,touch:true,before:5,prior:0,item:"crystal-staff",choice:"keep",reduced:true},
  {name:"compact",width:320,height:568,touch:true,before:11,prior:2,item:"gatehouse-robes",choice:"equip",reduced:true},
- {name:"text-zoom",width:390,height:844,touch:true,zoom:2,before:107,prior:2,item:"master-shapeweaver",choice:"equip",localReduced:true,reduced:false}
+ {name:"text-zoom",width:390,height:844,touch:true,zoom:2,before:107,prior:2,item:"master-shapeweaver",choice:"equip",localReduced:true,reduced:false},
+ {name:"expanded-reward",width:390,height:844,touch:true,before:6,prior:0,item:"woodland-scarf",choice:"equip",reduced:true}
 ];
 const q=(p,id)=>p.locator("#"+id),click=async(p,c,id)=>{const l=q(p,id);if(c.touch)await l.tap();else await l.click();};
 const section=p=>q(p,"results-rewards"),card=p=>q(p,"results-new-rewards").locator(".reward-reveal");
@@ -97,6 +98,7 @@ try{
    await enterLevel(p,c);await finish(p,c);
    const gain=3-c.prior,after=c.before+gain,item=REWARDS.find(x=>x.id===c.item),next=REWARDS.find(x=>x.stars>after);
    assert.equal(await section(p).getAttribute("data-earned"),String(gain));assert.equal(await section(p).getAttribute("data-new-rewards"),"1");
+   assert.equal(await q(p,"results-reward-count").innerText(),REWARDS.filter(r=>r.stars<=after).length+" / "+REWARDS.length+" rewards unlocked");
    assert.equal(await card(p).getAttribute("data-reward"),item.id);assert.equal(await card(p).getAttribute("data-choice"),"pending");
    assert.match(await q(p,"results-star-gain").innerText(),new RegExp("\\+"+gain+" new star"));
    assert.equal(await q(p,"results-reward-next").innerText(),next?"Next unlock: "+next.name:"Collection complete!");
@@ -133,7 +135,7 @@ try{
    assert.equal(await q(p,"home-stars-text").innerText(),after+" / 108 stars");
    assert.deepEqual(outfit(await saved(p)),expected);
    await click(p,c,"open-wardrobe");await p.waitForFunction(()=>document.getElementById("wardrobe-view").dataset.previewReady==="true");
-   assert.equal(await q(p,"wardrobe-count").innerText(),REWARDS.filter(x=>x.stars<=after).length+" / 10 rewards");
+   assert.equal(await q(p,"wardrobe-count").innerText(),REWARDS.filter(x=>x.stars<=after).length+" / "+REWARDS.length+" rewards");
    await p.locator('#wardrobe-tabs [data-category="'+item.category+'"]').click();
    const tile=p.locator('[data-item="'+item.id+'"]');assert.equal(await tile.getAttribute("data-unlocked"),"true");assert.equal(await tile.getAttribute("data-equipped"),String(c.choice==="equip"));
    await click(p,c,"close-wardrobe");await click(p,c,"open-room");
@@ -142,6 +144,6 @@ try{
    report.push({layout:c.name,before:c.before,after,gain,item:item.id,choice:c.choice,realCompletion:true,persisted:true,historyPreserved:true,reducedMotion:anim==="none",repeatAndLower:c.name==="desktop"});
   }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
  }
- assert.equal(report.length,6);
- console.log("REWARD RESULTS ACCEPTANCE: 6/6 actual milestone completions, first/improved/final unlocks, real repeat and lower-score replays, persisted equip/keep, six readable layouts.");
+ assert.equal(report.length,7);
+ console.log("REWARD RESULTS ACCEPTANCE: 7/7 actual milestone completions, including a new PR57 reward, first/improved/final unlocks, real repeat and lower-score replays, persisted equip/keep, six readable layouts.");
 }finally{await writeFile(out+"/report.json",JSON.stringify(report,null,2));await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

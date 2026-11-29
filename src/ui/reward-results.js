@@ -1,5 +1,6 @@
 import {CATEGORIES,REWARDS} from "../core/cosmetic-catalog.js";
 import {rewardProgress} from "../core/reward-results.js";
+import {frameCosmeticThumbnail} from "./cosmetic-thumbnail.js";
 
 /** One inline, non-blocking reveal per newly crossed milestone.
  * Equipment is delegated to the same eligibility-checked wardrobe used
@@ -20,7 +21,7 @@ export function mountRewardResults(document,wardrobe){
   const box=make("article",undefined,"reward-reveal");
   box.setAttribute("data-reward",item.id);box.setAttribute("data-choice","pending");
   const picture=make("div",undefined,"reward-picture");
-  picture.setAttribute("data-category",item.category);picture.setAttribute("aria-hidden","true");
+  frameCosmeticThumbnail(picture,item);picture.setAttribute("aria-hidden","true");
   const img=make("img");img.src=new URL("../../assets/"+item.art,import.meta.url).href;img.alt="";img.width=120;img.height=168;
   picture.append(img);
   const copy=make("div",undefined,"reward-reveal-copy");

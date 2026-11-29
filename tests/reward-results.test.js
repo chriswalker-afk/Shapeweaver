@@ -95,3 +95,14 @@ test("blocked storage still supports equip this session; final collection and no
  assert.equal(f.els["results-next"].hidden,true);
  f.ui.show(result,null,"level1","level2");assert.equal(f.els["results-rewards"].hidden,true);assert.equal(f.els["results-new-rewards"].children.length,0);
 });
+
+test("expanded milestones reveal the original new art and dynamic totals, including existing-player progress",()=>{
+ const {view,data}=storage(),best=createBestResults(view),f=fixture(view,best);earn(best,6,1);
+ f.ui.show(result,null,"level1","level2",campaignProgress(best));
+ assert.equal(f.els["results-new-rewards"].children.length,0);
+ assert.equal(f.els["results-reward-count"].textContent,"2 / 20 rewards unlocked");
+ assert.equal(f.els["results-reward-next"].textContent,"Next unlock: Woodland Scarf");
+ show(f,best);const a=actions(f);assert.equal(a.card.attributes["data-reward"],"woodland-scarf");assert.match(a.card.children[0].children[0].src,/woodland-scarf.svg$/);
+ assert.equal(f.els["results-reward-count"].textContent,"3 / 20 rewards unlocked");
+ a.equip.click();assert.equal(JSON.parse(data.get(WARDROBE_KEY)).equipped.scarf,"woodland-scarf");
+});

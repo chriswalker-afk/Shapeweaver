@@ -1314,8 +1314,6 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 @media(min-width:651px) and (max-height:500px){.wardrobe-stage{height:180px}.wardrobe-item-art{height:82px}}
 
 /* Frame the narrow layer artwork, not its transparent registration canvas. */
-.wardrobe-item[data-category="scarf"] .wardrobe-item-art img{transform:scale(2.1) translateX(17%);transform-origin:50% 46%}
-.wardrobe-item[data-category="staff"] .wardrobe-item-art img{transform:scale(1.12) translateX(-30%);transform-origin:center 63%}
 @media(max-width:650px){#title-view .wardrobe-link{justify-self:end;max-width:100%;white-space:normal}.wardrobe-item-art{height:90px}}
 
 /* Let enlarged text determine the minimum useful card width. The stage
@@ -1339,8 +1337,6 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 .reward-reveal{display:grid;grid-template-columns:minmax(0,7rem) minmax(0,1fr);align-items:center;gap:.8rem;min-width:0;padding:.55rem .75rem;border:1px solid #d4ac76;border-radius:.45rem;background:radial-gradient(ellipse at 12% 35%,#75526b55,transparent 50%),#30243f;box-shadow:inset 0 0 20px #e7c08d0c}
 .reward-picture{position:relative;height:clamp(92px,15vh,132px);min-width:0;display:grid;place-items:center;border:1px solid #b4957355;border-radius:.35rem;overflow:hidden;background:radial-gradient(ellipse,#ac86b849,#392c48 72%)}
 .reward-picture img{display:block;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
-.reward-picture[data-category="scarf"] img{transform:scale(2.1) translateX(17%);transform-origin:50% 46%}
-.reward-picture[data-category="staff"] img{transform:scale(1.12) translateX(-30%);transform-origin:center 63%}
 .reward-reveal-copy{min-width:0;display:grid;gap:.24rem}
 .reward-reveal-copy p,.reward-reveal-copy h4{margin:0;line-height:1.35}
 .reward-kicker{text-transform:uppercase;font-size:.7rem;letter-spacing:.075em;font-weight:800;color:#f1cf8f}
@@ -1377,3 +1373,44 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
  .reward-reveal{grid-template-columns:minmax(0,5.5rem) minmax(0,1fr);padding:.4rem .55rem}
  .reward-picture{height:86px}
 }
+
+/* PR57: browse, try on and return without hunting through a long page. */
+.wardrobe-filters,.wardrobe-cast-types,.wardrobe-preview-actions{display:flex;flex-wrap:wrap;gap:.35rem;min-width:0}
+.wardrobe-filters{margin-top:.55rem;padding-top:.45rem;border-top:1px solid #93809a60}
+.wardrobe-filters button,.wardrobe-cast-types button{flex:1 1 auto;min-width:44px;min-height:44px;padding:.35rem .5rem;border:1px solid #8b7895;border-radius:.4rem;background:#2f283f;color:#e9dcc7;font:650 .78rem/1.2 system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer}
+.wardrobe-filters button[aria-pressed=true],.wardrobe-cast-types button[aria-pressed=true]{background:#594562;border-color:#ebcc94;color:#fff0cd}
+.wardrobe-cast-types button{border-bottom:3px solid var(--spell-colour)}
+.wardrobe-filter-summary{font-size:.76rem;color:#e1cedc;margin:.45rem 0 0}
+.wardrobe-preview-actions button{flex:1 1 auto;min-width:44px}
+.wardrobe-display{scroll-margin-top:.6rem}
+.wardrobe-item-status{border-top:1px solid #8d789466;padding-top:.3rem;font-weight:650}
+.wardrobe-item[data-unlocked=false] .wardrobe-item-status{color:#e1c8a5}
+.wardrobe-item[data-equipped=true] .wardrobe-item-status{color:#c2e8bd}
+.wardrobe-item[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ecc991}
+.wardrobe-item-art,.reward-picture{position:relative;container-type:size}
+:is(.wardrobe-item-art,.reward-picture)[data-cosmetic-frame] img{position:absolute;max-width:none;object-fit:contain;transform:none;transform-origin:center}
+:is(.wardrobe-item-art,.reward-picture)[data-cosmetic-frame="robe"] img{width:min(133.33cqw,79.47cqh);height:auto;left:50%;top:50%;transform:translate(-44.2%,-44.94%)}
+:is(.wardrobe-item-art,.reward-picture)[data-cosmetic-frame="scarf"] img{width:min(226.42cqw,222.22cqh);height:auto;left:50%;top:50%;transform:translate(-22.08%,-47.02%)}
+:is(.wardrobe-item-art,.reward-picture)[data-cosmetic-frame="staff"] img{width:min(300cqw,100.84cqh);height:auto;left:50%;top:50%;transform:translate(-83.33%,-58.04%)}
+:is(.wardrobe-item-art,.reward-picture)[data-cosmetic-frame="effect"] img{width:min(107.14cqw,84.51cqh);height:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
+/* Deliberate in-page navigation, not a modal or a sticky overlay. The
+   selected item and its 44px actions are near the top of the preview. */
+@media(max-width:650px){
+ .wardrobe-display{grid-template-columns:minmax(0,1fr);scroll-margin-top:.4rem}
+ .wardrobe-preview-heading{grid-row:1}
+ .wardrobe-stage{grid-row:2;height:clamp(142px,25vh,190px)}
+ .wardrobe-stage-caption{grid-row:3}
+ .wardrobe-selection{grid-row:4;padding:.35rem .2rem}
+ .wardrobe-motion{grid-row:5}
+ .wardrobe-cast-types{grid-row:6}
+ .wardrobe-equipped{grid-row:7}
+ .wardrobe-storage{grid-row:8}
+ .wardrobe-items{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr))}
+ .wardrobe-item{scroll-margin-block:.7rem}
+}
+
+/* The whole miniature is proportional to its actual crop. CSS hidden
+   remains authoritative, even inside the flexible preview controls. */
+.wardrobe-cast-types[hidden]{display:none!important}
+.wardrobe-item-art:not(:has(img)){container-type:normal}
+.wardrobe-item-art span{position:relative}

@@ -46,6 +46,10 @@ async function cast(p,c){
  await click(p,c,"object-toggle");await q(p,"object-select").selectOption("brook-beam");await click(p,c,"palette-translate");
  await enterSpellParameters(p,"translate",{dx:"12",dy:"0"});
  assert.ok(await q(p,"object-apply").isEnabled());await click(p,c,"object-apply");
+ // In full motion, movement is deliberately disabled during casting. Wait
+ // for the actual rendered animation to settle before pressing movement.
+ await p.waitForFunction(()=>document.getElementById("room-stage").dataset.castingSpell==="");
+ assert.ok(await q(p,"undo-cast").isEnabled());
 }
 async function finish(p,c,{extra=false}={}){
  await cast(p,c);

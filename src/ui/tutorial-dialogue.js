@@ -44,7 +44,7 @@ export function createTutorialDialogue(document,view,field){
   show.hidden=!lesson;
   show.setAttribute("aria-pressed",String(enabled));writeText(show,enabled?"Hide tutorial":"Show tutorial");
   dismiss.hidden=!lesson;message=enabled?presentation:null;
-  if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;dehidden(tail,true);guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}
+  if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;detail.hidden=true;guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}
   const old=guide.dataset.lessonKey,newKey=[presentation.phase,presentation.story,presentation.action,presentation.detail].join("|");
   guide.setAttribute("data-lesson-key",newKey);
   guide.setAttribute("data-spell",presentation.type);

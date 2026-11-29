@@ -130,7 +130,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     motionButton?.setAttribute("aria-pressed",String(preferences.reduced));setText(motionButton,preferences.reduced?"Motion: reduced":reducedMotion()?"Motion: system (reduced)":"Motion: system");
   }
   updatePresentation();
-  const input=mountMovementInput(document,view,()=>active&&!resetDialog?.open&&!animation&&!player.completed&&!player.blockedRespawn&&!previewHandles?.dragging);
+  const input=mountMovementInput(document,view,()=>active&&!resetDialog?.open&&!animation&&!player.completed&&!player.blockedRespawn&&!previewHandles?.dragging&&!inspector?.getState().reviewEditor);
   let wasInterpolating=false;
   const loop=createFixedLoop(view,()=>{
     if(!active||document.hidden||resetDialog?.open)return;
@@ -147,7 +147,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     if(["respawn","reset-required","exit"].includes(next.event))snapCharacter();
     lastSafe=rememberSafePosition(physics,player,lastSafe);
     // Do not run expensive swept-path validation every physics tick.
-    if(++previewTick>=12){previewTick=0;if(objectMode&&inspector?.refreshPreview()){dirty=true;if(!previewHandles?.dragging)updateGuide();}}
+    if(++previewTick>=12){previewTick=0;if(objectMode&&inspector?.refreshPreview()){dirty=true;if(!previewHandles?.dragging&&!inspector?.getState().reviewEditor)updateGuide();}}
     if(next.event==="exit"||next.event==="respawn"||next.event==="reset-required"){
       hovered=null;paletteLayout.reset();
       if(objectMode){objectMode=false;inspector?.setActive(false);}
@@ -186,15 +186,15 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   let mapKey="";
   let grid=true,axes=true,picking=false,snap=1,point=null;
   const images=loadWorldArt(view,()=>viewport?.resize());
-  inspector=mountObjectInspector(document,room,()=>player,()=>{if(!previewHandles?.dragging)updateGuide();redraw();},setObjectMode,{
+  inspector=mountObjectInspector(document,room,()=>player,()=>{if(!previewHandles?.dragging&&!inspector?.getState().reviewEditor)updateGuide();redraw();},setObjectMode,{
     composition:()=>compositionFor(document,view),
     canApply:type=>Boolean(roomSpells(room).includes(type)&&!animation&&!player.completed&&!player.blockedRespawn),
     preview:(type,id,raw)=>TUTORIALS[type].preview(room,player,id,raw),
-    apply:applySpell,focusHandle:()=>{if(!previewHandles?.focus()){selectReviewView("full");previewHandles?.focus();}},focusWorld:(reveal=false)=>{if(reveal)canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});canvas.focus?.({preventScroll:true});}
+    apply:applySpell,clearMovement:()=>input.clear(),focusHandle:()=>{if(!previewHandles?.focus()){selectReviewView("full");previewHandles?.focus();}},focusWorld:(reveal=false)=>{if(reveal)canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});canvas.focus?.({preventScroll:true});}
   });
   previewHandles=mountPreviewHandle($("spell-preview-handle"),canvas,playfield,document,view,{
     camera:()=>camera,bounds:()=>room.bounds,
-    canEdit:()=>Boolean(active&&objectMode&&!picking&&!animation&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn&&inspector?.getState().step==="review"),
+    canEdit:()=>Boolean(active&&objectMode&&!picking&&!animation&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn&&inspector?.getState().step==="review"&&!inspector?.getState().reviewEditor),
     begin:()=>{input.clear();return inspector?.beginPreviewEdit();},
     move:(point,bounds)=>inspector?.movePreviewHandle(point,bounds),
     finish:cancel=>{if(!inspector?.finishPreviewEdit(cancel))redraw();},
@@ -445,6 +445,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     if(active&&preferences.sound)audio.unlock();
     if(!active||event.code!=="Escape"||animation||resetDialog?.open)return;
     if(previewHandles?.cancel()){}
+    else if(inspector?.finishTypedEdit(true)){}
     else if(inspector?.getState().parameterPicking){inspector.setParameterPicking(false);}
     else if(hintStage){setHintStage(0);hintButton?.focus?.({preventScroll:true});}
     else if(picking){setPicking(false);canvas.focus?.({preventScroll:true});}
@@ -475,7 +476,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   on(document,"visibilitychange",()=>{pointerCamera=null;pointerId=null;pointerRect=null;dirty=true;});
   on(document,"pointerup",event=>{if(event.pointerId===pointerId){const held=pointerCamera;view.requestAnimationFrame?.(()=>{if(pointerCamera===held)releasePointer(event);});}});
   function activateCanvas(event){
-    if(!active||!camera||animation||resetDialog?.open||player.completed||player.blockedRespawn)return;
+    if(!active||!camera||animation||resetDialog?.open||player.completed||player.blockedRespawn||inspector?.getState().reviewEditor)return;
     const held=pointerCamera,rect=pointerRect;pointerCamera=null;pointerId=null;pointerRect=null;
     const actual=canvas.getBoundingClientRect();
     if(held&&(["width","height","cx","cy","scale"].some(k=>Math.abs(held[k]-camera[k])>1e-7)||

@@ -101,8 +101,8 @@ export function gatehouseDialogue(room,player,inspection,context,situation){
  if(!situation.raw)return say(null,"Undo or Reset so I can show you the original worked example. "+situation.worked,"recover");
  if(inspection.minimized&&!inspection.parameterPicking)return say(inspection.step==="review"?review:Math.max(3,3+lesson.steps.indexOf(inspection.step)),"Click + to expand my spell card and continue.","expand");
  if(inspection.step==="review"||inspection.preview){
-  if(!inspection.preview?.ok)return say(review,"That preview isn't clear. Read the feedback, then "+(inspection.canAdjustPreview?"drag the handle or choose Revise. ":"use Revise or the back arrow. ")+situation.worked,"revise");
-  if(!readyPreview(room,situation,inspection.preview))return say(review,"That preview doesn't make the route I need. "+(inspection.canAdjustPreview?"Drag the handle or choose Revise. ":"Use Revise or the back arrow. ")+situation.worked,"revise");
+  if(!inspection.preview?.ok)return say(review,"That preview isn't clear. Read the feedback, then "+(inspection.canEditReview?"edit a value or use an available handle. ":inspection.canAdjustPreview?"drag the handle or choose Revise. ":"use Revise or the back arrow. ")+situation.worked,"revise");
+  if(!readyPreview(room,situation,inspection.preview))return say(review,"That preview doesn't make the route I need. "+(inspection.canEditReview?"Edit a value or use an available handle. ":inspection.canAdjustPreview?"Drag the handle or choose Revise. ":"Use Revise or the back arrow. ")+situation.worked,"revise");
   return say(review,"That's the image I need! Click Apply to cast the spell. Preview is free; Apply uses one move.","apply");
  }
  const step=inspection.step??lesson.steps[0],number=3+Math.max(0,lesson.steps.indexOf(step));

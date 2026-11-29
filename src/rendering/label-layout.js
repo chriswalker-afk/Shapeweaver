@@ -44,14 +44,14 @@ function pathHitsBox(path,box,padding=0){
 }
 /** Shortest visible polyline around label corners; most leaders are direct.
  * Only blocked leaders build the small visibility graph. */
-function routeLeader(path,rect,blockers){
+function routeLeader(path,rect,blockers,cornerOffset=2.5){
  if(path.length===0)return path;
  const clear=(a,b)=>!blockers.some(o=>leaderHitsBox(a,b,o,1.25));
  const [start,end]=path;
  if(clear(start,end))return path;
  const nodes=[start,end];
  for(const o of blockers){
-  for(const x of [o.left-2.5,o.right+2.5])for(const y of [o.top-2.5,o.bottom+2.5]){
+  for(const x of [o.left-cornerOffset,o.right+cornerOffset])for(const y of [o.top-cornerOffset,o.bottom+cornerOffset]){
    if(x<rect.left+1||x>rect.right-1||y<rect.top+1||y>rect.bottom-1)continue;
    if(blockers.some(b=>x>b.left-1.25&&x<b.right+1.25&&y>b.top-1.25&&y<b.bottom+1.25))continue;
    nodes.push({x,y});
@@ -72,6 +72,30 @@ function routeLeader(path,rect,blockers){
  return null;
 }
 
+/** The nearest edge of a label can be inaccessible even when another edge
+ * has a clear approach. Keep the original route in ordinary views. Only
+ * crowded failures search the other edges and the tighter visibility graph. */
+export function routeInspectionLeader(label,rect,blockers){
+ const initial=initialLeader(label,label);
+ const direct=routeLeader(initial,rect,blockers);
+ if(direct!==null)return direct;
+ const start={x:label.x,y:label.y};
+ const endpoints=[initial.at(-1)];
+ for(const x of [label.left,(label.left+label.right)/2,label.right])for(const y of [label.top,label.bottom])endpoints.push({x,y});
+ for(const y of [label.top,(label.top+label.bottom)/2,label.bottom])for(const x of [label.left,label.right])endpoints.push({x,y});
+ let best=null,length=Infinity;
+ for(const end of endpoints){
+  if(!end)continue;
+  for(const offset of [2.5,1.4]){
+   const path=routeLeader([start,end],rect,blockers,offset);
+   if(!path)continue;
+   const distance=path.slice(1).reduce((sum,p,i)=>sum+segmentLength(path[i],p)+2,0);
+   if(distance<length){best=path;length=distance;}
+  }
+ }
+ return best;
+}
+
 /** One screen-space pass for mathematical annotations, exact anchors and
  * lower-priority scene labels. Stable priority/order, no geometry mutation,
  * no covering a marker or ruler, no overlapping fallback. When crowded,
@@ -90,7 +114,7 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
  for(const l of labels)if(l.priority===0&&inside(l.x,l.y)){
   occupied.push({left:l.x-3,right:l.x+3,top:l.y-3,bottom:l.y+3});
  }
- const placed=[],omitted=[];
+ const anchorObstacles=occupied.slice(),placed=[],omitted=[];
  const ordered=labels.map((label,index)=>({label,index})).sort((a,b)=>(a.label.priority??5)-(b.label.priority??5)||a.index-b.index);
  for(const {label,index} of ordered){
   const {x,y,text}=label,size=label.size??12,w=Math.max(14,measure(text,size)+10),h=size+7;
@@ -121,12 +145,43 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
   if(!best){omitted.push({index,text,role:label.role,x,y,reason:"crowded"});continue;}
   occupied.push(best);placed.push({...label,index,...best});
  }
- // Resolve any remaining blocked connections after all label backs are known.
- // Never draw a partially occluded leader. Non-mathematical scenery can fall
- // back to its nearby text; mathematical labels without a path are reported.
- for(const p of placed){
-  const others=placed.filter(q=>q!==p),path=routeLeader(p.leaderPath,rect,others);
+ // Resolve routes with every opaque back present. Preserve the established
+ // placement whenever the original route works. If another edge cannot be
+ // reached either, look for a new non-overlapping position for that label.
+ // A disconnected mathematical label is misleading; only after exhausting
+ // these alternatives omit its text, retaining the exact marker and Details.
+ for(let index=0;index<placed.length;index++){
+  const p=placed[index],others=placed.filter(q=>q!==p);
+  let path=routeInspectionLeader(p,rect,others);
+  if(path===null&&p.role&&p.role!=="world"){
+   const w=p.right-p.left,h=p.bottom-p.top,obstacles=[...anchorObstacles,...others];
+   const existing=others.map(q=>routeInspectionLeader(q,rect,others.filter(r=>r!==q)));
+   let best=null;
+   for(const d of [0,8,16,26,40,58,80,110,150]){
+    const dx=w/2+d,dy=h/2+d;
+    for(const [ox,oy] of [[dx,-dy],[-dx,-dy],[dx,dy],[-dx,dy],[0,-dy],[0,dy],[dx,0],[-dx,0]]){
+     const cx=clamp(p.x+ox,rect.left+w/2+2,rect.right-w/2-2),cy=clamp(p.y+oy,rect.top+h/2+2,rect.bottom-h/2-2);
+     const candidate={...p,left:cx-w/2,right:cx+w/2,top:cy-h/2,bottom:cy+h/2,cx,cy};
+     if(obstacles.some(o=>overlap(candidate,o)))continue;
+     if(existing.some(route=>route&&pathHitsBox(route,candidate,1.25)))continue;
+     const route=routeInspectionLeader(candidate,rect,others);
+     if(route&&(!best||Math.hypot(cx-p.x,cy-p.y)<best.distance))best={candidate,route,distance:Math.hypot(cx-p.x,cy-p.y)};
+    }
+    if(best)break;
+   }
+   if(best){Object.assign(p,best.candidate,{distance:best.distance});path=best.route;}
+   else{
+    omitted.push({index:p.index,text:p.text,role:p.role,x:p.x,y:p.y,reason:"leader-clearance"});
+    placed.splice(index--,1);continue;
+   }
+  }
   p.leaderBlocked=path===null;p.leaderPath=path??[];
+ }
+ // Recheck after relocation/removal. Relocations preserve all existing
+ // readable routes, and removing a blocker can only open up space.
+ for(const p of placed){
+  const route=routeInspectionLeader(p,rect,placed.filter(q=>q!==p));
+  if(route!==null){p.leaderPath=route;p.leaderBlocked=false;}
  }
  return {placed,omitted};
 }

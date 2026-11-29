@@ -29,7 +29,7 @@ test("inspector supports pointer/list selection, typed preview, stale-preview re
   const inputs=els["object-fields"].querySelectorAll();inputs.find(i=>i.name==="dx").value="14";inputs.find(i=>i.name==="dy").value="−3.65";
   els["object-form"].fire("submit");assert.equal(ui.getState().preview.ok,true);
   assert.equal(els["object-result"].dataset.state,"clear");
-  els["object-fields"].fire("input");assert.equal(ui.getState().preview,null);
+  inputs.find(i=>i.name==="dx").value="13";els["object-fields"].fire("input");assert.equal(ui.getState().preview,null);
   els["object-select"].value="gate";els["object-select"].fire("change");
   assert.equal(ui.getState().selected,"gate");assert.match(els["object-references"].textContent,/H \(31.2, 6\)/);
   els["object-close"].fire("click");assert.equal(ui.getState().active,false);assert.equal(ui.getState().selected,null);assert.equal(els["object-panel"].hidden,true);
@@ -97,7 +97,37 @@ test("preview handle draft transactions revalidate without changing source or st
  els["object-apply"].fire("click");assert.equal(applied,0);assert.equal(JSON.stringify(ui.getState().objects),before);
  assert.equal(ui.finishPreviewEdit(true),true);assert.deepEqual(values(),{dx:"12.0",dy:"1.00"});
  assert.equal(ui.beginPreviewEdit(),true);assert.equal(ui.movePreviewHandle({x:15,y:3}),true);
- assert.equal(ui.finishPreviewEdit(false),true);assert.deepEqual(values(),{dx:"12",dy:"0"});
+ assert.equal(ui.finishPreviewEdit(false),true);assert.deepEqual(values(),{dx:"12.0",dy:"0"});
  assert.equal(ui.getState().preview.ok,true);assert.equal(JSON.stringify(ui.getState().objects),before);assert.equal(applied,0);
  ui.destroy();
+});
+
+test("typed and graphical edits share exact draft history, cancel incomplete values and reset independently of casts",()=>{
+ const ids="object-panel object-toggle object-select object-spell object-form object-fields object-result object-references object-permissions object-clear object-apply spell-palette review-edit-vector review-done review-cancel review-undo-edit review-reset-edit review-edit-history review-parameters".split(" ");
+ const els=Object.fromEntries(ids.map(id=>[id,element()])),doc={getElementById:id=>els[id],createElement:tag=>element(tag)};
+ let ui,applied=0;
+ ui=mountObjectInspector(doc,ACROSS_THE_BROOK,()=>({x:2.5,y:3}),()=>{},v=>ui.setActive(v),{canApply:()=>true,preview:(_,id,raw)=>previewTranslation(ACROSS_THE_BROOK,{x:2.5,y:3},id,raw),apply:()=>{applied++;return {ok:true};}});
+ ui.setActive(true);ui.selectObject("brook-beam");ui.selectType("translate");ui.showPreview({dx:"12.00",dy:"1.0"});
+ const values=()=>Object.fromEntries(els["object-fields"].querySelectorAll().map(e=>[e.name,e.value]));
+ const put=(name,value)=>{els["object-fields"].querySelectorAll().find(e=>e.name===name).value=value;els["object-fields"].fire("input");};
+ const source=JSON.stringify(ui.getState().objects);
+ assert.equal(ui.beginTypedEdit("vector"),true);put("dy","−");
+ assert.equal(ui.getState().preview.ok,false);assert.equal(ui.getState().preview.geometry,undefined);assert.equal(els["object-apply"].disabled,true);
+ assert.equal(ui.finishTypedEdit(false),false);assert.equal(ui.beginPreviewEdit(),false);
+ assert.equal(ui.finishTypedEdit(true),true);assert.deepEqual(values(),{dx:"12.00",dy:"1.0"});assert.equal(ui.getState().previewEdits,0);
+ assert.equal(ui.beginTypedEdit("vector"),true);put("dy","0.00");assert.equal(ui.getState().preview.ok,true);
+ els["object-apply"].fire("click");assert.equal(applied,0);
+ assert.equal(ui.finishTypedEdit(false),true);assert.equal(ui.getState().previewEdits,1);
+ // A native change notification from the just-hidden focused field cannot
+ // send the player back to the entry step after a successful Done/Enter.
+ els["object-fields"].fire("change");assert.equal(ui.getState().step,"review");assert.equal(ui.getState().previewEdits,1);
+ assert.equal(ui.beginPreviewEdit(),true);ui.movePreviewHandle({x:15,y:4});ui.movePreviewHandle({x:15,y:5});
+ assert.equal(ui.getState().previewEdits,1);assert.equal(ui.finishPreviewEdit(false),true);assert.equal(ui.getState().previewEdits,2);
+ assert.equal(ui.undoPreviewEdit(),true);assert.deepEqual(values(),{dx:"12.00",dy:"0.00"});assert.equal(ui.getState().preview.ok,true);
+ assert.equal(ui.beginPreviewEdit(),true);ui.movePreviewHandle({x:15,y:4});ui.finishPreviewEdit(true);
+ assert.equal(ui.getState().previewEdits,1);assert.deepEqual(values(),{dx:"12.00",dy:"0.00"});
+ assert.equal(ui.resetPreviewEdits(),true);assert.deepEqual(values(),{dx:"12.00",dy:"1.0"});assert.equal(ui.getState().previewEdits,0);
+ assert.equal(JSON.stringify(ui.getState().objects),source);assert.equal(applied,0);
+ ui.beginTypedEdit("vector");put("dy","0.00");ui.finishTypedEdit(false);ui.clearPreview();ui.showPreview({dx:"12.00",dy:"0"});
+ assert.equal(ui.getState().previewEdits,2);ui.setActive(false);assert.equal(ui.getState().previewEdits,0);ui.destroy();
 });

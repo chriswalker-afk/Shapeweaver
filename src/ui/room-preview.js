@@ -2,7 +2,8 @@ import {createPresentationPreferences} from "../core/presentation.js";
 import {createGameAudio} from "../core/game-audio.js";
 import {polygonBounds} from "../geometry/world.js";
 import {deliveryFilled} from "../mechanisms/delivery.js";
-import { GATEHOUSE_PREVIEW, validateRoom } from "../levels/gatehouse-preview.js";
+import { validateRoom } from "../levels/gatehouse-preview.js";
+import {PRACTICE_STATIONS,DEFAULT_PRACTICE,practiceStation,availableRoomSpells} from "../levels/practice-room.js";
 import {LEVELS as CAMPAIGN_LEVELS} from "../levels/campaign.js";
 import { previewReflection, commitReflection, reflectedFrame } from "../transformations/reflection.js";
 import { previewEnlargement, commitEnlargement, enlargedFrame } from "../transformations/enlargement.js";
@@ -53,7 +54,7 @@ const TUTORIALS=Object.freeze({
     ready:"Reflection applied. Jump onto the barrel, then onto the ledge.",finished:"You rescued the barrel and reached the ledge."}
 });
 const LEVELS=Object.freeze(Object.fromEntries(CAMPAIGN_LEVELS.map(l=>[l.route,l.room])));
-const roomSpells=room=>room.tutorial?(room.tutorial.spells??[room.tutorial.spell??"translate"]):[];
+const roomSpells=availableRoomSpells;
 
 /** Movement practice room, coordinate inspection, and deterministic simulation. */
 export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=>undefined}={}) {
@@ -62,7 +63,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   // Rails are inside the stage but outside the measured mathematical viewport.
   const playfield=document.getElementById("room-playfield")??host;
   if(!canvas||!host||!status)return null;
-  let initialRoom=validateRoom(GATEHOUSE_PREVIEW),room=initialRoom;
+  let initialRoom=DEFAULT_PRACTICE.room,room=initialRoom;
   const $=id=>document.getElementById(id);
   let physics=createPhysicsWorld(room),animation=null,history=createAttemptHistory(),hintStage=0,result=null;
   let player=createPlayer(physics),active=false,lastEvent=null,objectMode=false,inspector=null;
@@ -79,11 +80,19 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   const guidanceButton=$("tutorial-guidance-toggle"),hintPanel=$("tutorial-hint-panel"),hintTitle=$("tutorial-hint-title"),hintText=$("tutorial-hint-text"),hintPrevious=$("tutorial-hint-previous"),hintNext=$("tutorial-hint-next"),hintClose=$("tutorial-hint-close");
   const canHint=()=>Boolean(active&&situation&&!animation&&!player.completed&&!player.blockedRespawn);
   const undoButton=$("undo-cast"),returnButton=$("return-safety"),recoveryCount=$("recovery-count");
+  const practicePicker=$("practice-station-picker"),practiceSelect=$("practice-station");
+  if(practiceSelect&&document.createElement){
+    const groups=new Map();
+    for(const station of PRACTICE_STATIONS){
+      if(!groups.has(station.group)){const group=document.createElement("optgroup");group.label=station.group;groups.set(station.group,group);practiceSelect.appendChild(group);}
+      const option=document.createElement("option");option.value=station.id;option.textContent=station.label;groups.get(station.group).appendChild(option);
+    }
+  }
   const resetButton=$("reset-practice"),resetDialog=$("room-reset-dialog"),resetCancel=$("room-reset-cancel"),resetConfirm=$("room-reset-confirm");
   const canUndo=()=>active&&!animation&&!player.completed&&history.stack.length>0;
   const tutorial=()=>TUTORIALS[roomSpells(room)[0]];
   const actionLabel=()=>TUTORIALS[animation?.type]?.label??"Transformation";
-  const readyMessage=()=>castStatusMessage(room,situation,guidanceEnabled,tutorial()?.ready);
+  const readyMessage=()=>room.practice?"Transformation applied. Experiment further, Undo or Reset.":castStatusMessage(room,situation,guidanceEnabled,tutorial()?.ready);
   const preferences=createPresentationPreferences(view),audio=createGameAudio(view,preferences),root=$("room-view");
   const focusButton=$("focus-toggle"),soundButton=$("sound-toggle"),motionButton=$("motion-toggle"),quickCamera=$("quick-camera"),locateButton=$("object-locate"),imageButton=$("object-image");
   const reducedMotion=()=>preferences.reduceMotion;
@@ -159,11 +168,11 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     if(next.event&&next.event!==lastEvent){
       if(next.event==="respawn"||next.event==="exit"||next.event==="reset-required")input.clear();
       if(next.event==="checkpoint")cue("checkpoint");else if(next.event==="respawn"||next.event==="reset-required")cue("return");else if(next.event==="exit")cue("complete");
-      if(playStatus)playStatus.textContent=next.event==="respawn"?(player.checkpoint?"Returned to the last safe checkpoint.":"Returned to the start.")+" Your transformations are kept.":next.event==="checkpoint"?"Checkpoint reached.":next.event==="exit"?(room.tutorial?"Level "+room.number+" complete! "+(room.chapter!==1?"You reached the portal.":tutorial().finished)+" Reset to try again.":"Gatehouse practice complete! Reset to play again."):"No safe return point. "+(canUndo()?"Undo a transformation or reset.":"Reset to start a fresh attempt.");
+      if(playStatus)playStatus.textContent=next.event==="respawn"?(player.checkpoint?"Returned to the last safe checkpoint.":"Returned to the start.")+" Your transformations are kept.":next.event==="checkpoint"?"Checkpoint reached.":next.event==="exit"?(room.tutorial?"Level "+room.number+" complete! "+(room.chapter!==1?"You reached the portal.":tutorial().finished)+" Reset to try again.":"Practice portal reached."):"No safe return point. "+(canUndo()?"Undo a transformation or reset.":"Reset to start a fresh attempt.");
     }
     lastEvent=next.event;
     // Refresh movement-dependent guidance only on stage changes.
-    if(room.chapter>=5&&(moved||next.event)){const nextSituation=tutorialSituation(room,player);if(nextSituation?.phase!==situation?.phase){situation=nextSituation;hintStage=0;updateGuide();}else situation=nextSituation;}
+    if(room.tutorial&&room.chapter>=5&&(moved||next.event)){const nextSituation=tutorialSituation(room,player);if(nextSituation?.phase!==situation?.phase){situation=nextSituation;hintStage=0;updateGuide();}else situation=nextSituation;}
     if(moved&&situation?.ready&&isGatehouseLesson(room)&&gatehouseTravel(room,previous).key!==gatehouseTravel(room,player).key)updateGuide();
     if(moved&&situation?.ready&&isGardenLesson(room)&&gardenTravel(room,previous).phase!==gardenTravel(room,player).phase)updateGuide();
     if(["exit","respawn","reset-required"].includes(next.event))updateGuide();
@@ -522,7 +531,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     updateComposition();
     if(!canHint())hintStage=0;
     const config=situation?.config;
-    if(tutorialTools)tutorialTools.hidden=!config;
+    if(tutorialTools)tutorialTools.hidden=!config&&!room.practice;
+    if(hintButton)hintButton.hidden=!config;
     const context=contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation});
     const hint=hintStage?tutorialHint(room,player,hintStage,situation):null;
     const garden=isGardenLesson(room);
@@ -605,24 +615,38 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   function resetPlayer(){
     audio.silence();room=initialRoom;physics=createPhysicsWorld(room);player=createPlayer(physics);history=createAttemptHistory();result=null;situation=tutorialSituation(room,player);
     lastSafe=rememberSafePosition(physics,player);clearRecoveryInteraction();
-    if(playStatus)playStatus.textContent=room.tutorial?"Click a glowing object · Preview freely · Apply when clear":"Click a glowing object to practise a spell. Practice previews are free.";
+    if(playStatus)playStatus.textContent=room.practice?room.practice.description+" Preview freely; Apply when clear.": "Click a glowing object · Preview freely · Apply when clear";
     updateGuide();redraw();
   }
   // Session-local trusted snapshot: never serialized or loaded from storage.
   function captureAttempt(){return {room,player:{...player},history,lastSafe};}
-  function setLevel(key,attempt=null){
+  function setLevel(key,attempt=null,stationId=DEFAULT_PRACTICE.id){
     previewHandles?.cancel();canvasTap.reset();speech.reset();framing.reset();reviewView="both";wasReview=false;pointerCamera=null;pointerId=null;pointerRect=null;overviewOpen=false;mapKey="";
-    initialRoom=validateRoom(Object.hasOwn(LEVELS,key)?LEVELS[key]:GATEHOUSE_PREVIEW);
+    const station=practiceStation(stationId)??DEFAULT_PRACTICE;
+    initialRoom=validateRoom(Object.hasOwn(LEVELS,key)?LEVELS[key]:station.room);
+    if(practicePicker)practicePicker.hidden=!initialRoom.practice;
+    if(practiceSelect){practiceSelect.value=station.id;practiceSelect.title="Changing station starts a fresh practice attempt.";}
+    root?.setAttribute?.("data-practice",String(Boolean(initialRoom.practice)));
+    root?.setAttribute?.("data-practice-station",initialRoom.practice?.station??"");
     toolsOpen=false;
     const heading=$("room-heading"),chapter=$("room-chapter");
     if(heading)heading.textContent=initialRoom.title;
+    document.title=initialRoom.practice?"Practice Room | Shapeweaver":initialRoom.title+" | Shapeweaver";
+    const back=$("close-room");if(back){const label=initialRoom.practice?"Home":"Levels";setText(back,label);back.setAttribute("aria-label",initialRoom.practice?"Back to home":"Back to levels");back.title=initialRoom.practice?"Back to home":"Back to levels";}
+    const resetLabel=initialRoom.practice?"Reset station":"Reset puzzle";setText(resetButton,resetLabel);
     canvas.setAttribute("aria-label",initialRoom.title+". Arrow keys or WASD to move; Space or Z to jump. Click or tap a glowing object to choose a spell. Movement remains available while inspecting objects.");
-    if(chapter)chapter.textContent=initialRoom.tutorial?"Chapter "+(["","I","II","III","IV","V","VI","VII"][initialRoom.chapter]??String(initialRoom.chapter))+" · Level "+initialRoom.number+" · "+roomSpells(initialRoom).map(t=>TUTORIALS[t].label).join(" + "):"Chapter I · Interactive object practice";
+    if(chapter)chapter.textContent=initialRoom.tutorial?"Chapter "+(["","I","II","III","IV","V","VI","VII"][initialRoom.chapter]??String(initialRoom.chapter))+" · Level "+initialRoom.number+" · "+roomSpells(initialRoom).map(t=>TUTORIALS[t].label).join(" + "):"Free practice · No campaign score";
     if(attempt?.room?.id===initialRoom.id&&attempt.player&&!attempt.player.completed){
       room=attempt.room;physics=createPhysicsWorld(room);player={...attempt.player};history=attempt.history;lastSafe=attempt.lastSafe;result=null;situation=tutorialSituation(room,player);
       clearRecoveryInteraction();if(playStatus)playStatus.textContent="Attempt resumed. Your transformations and moves are kept.";updateGuide();redraw();
     }else resetPlayer();
   }
+  on(practiceSelect,"change",()=>{
+    if(!active||!room.practice)return;
+    const station=practiceStation(practiceSelect.value);if(!station){practiceSelect.value=room.practice.station;return;}
+    if(station.id===room.practice.station)return;
+    input.clear();setLevel("room",null,station.id);practiceSelect.focus?.({preventScroll:true});
+  });
   on(guidanceButton,"click",()=>setGuidance(!guidanceEnabled));
   on($("tutorial-show"),"click",()=>{if(hintStage)setHintStage(0);else setGuidance(!guidanceEnabled);});
   on($("tutorial-dismiss"),"click",()=>{if(isGardenLesson(room)&&hintStage)setHintStage(0);else setGuidance(false);canvas.focus?.({preventScroll:true});});

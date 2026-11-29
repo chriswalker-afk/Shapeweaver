@@ -1650,3 +1650,11 @@ html[data-preview-gesture="true"] #tutorial-guide-home{min-height:var(--handle-h
    card on an expanded review. Give it its own flow box, not an inner scroll. */
 #room-view #spell-palette[data-review="true"] #spell-extra[open] #object-result:not([hidden]){display:block;box-sizing:border-box;max-width:100%;margin:.35rem 0 0;overflow-wrap:anywhere}
 #room-view #review-issue-panel .review-issue-actions button{margin:0}
+
+/* Practice stays in the existing gameplay HUD, not a second menu or a scene overlay. */
+#room-view #practice-station-picker:not([hidden]){display:flex;min-width:0;max-width:100%;margin-top:.2rem}
+#room-view #practice-station{font:600 .78rem/1.2 system-ui,sans-serif;color:#f4e4c7;background:#3c3047;border:1px solid #af926e;border-radius:.35rem;padding:.25rem .4rem;min-height:44px;width:min(100%,21rem);min-width:0;max-width:100%;cursor:pointer}
+#room-view #practice-station:focus-visible{outline:2px solid #efd29c;outline-offset:2px}
+#room-view[data-composition="short"][data-practice="true"] .room-heading{display:grid;gap:.15rem;align-items:center}
+#room-view[data-composition="short"][data-practice="true"] #practice-station-picker{margin:0}
+#room-view[data-practice="true"] .hud-moves{white-space:nowrap}

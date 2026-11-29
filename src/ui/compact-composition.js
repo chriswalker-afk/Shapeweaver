@@ -30,3 +30,13 @@ export function revealRegion(view,...elements){
  if(Math.abs(dy)<1)return false;
  view.scrollBy({top:dy,left:0,behavior:"instant"});return true;
 }
+
+
+/** One persistent card, four presentation states. The icon palette always
+ * stays attached to its selected object. Picking always gets a clear scene. */
+export function spellEntryMode(composition,{active=false,type=null,step="choose",parameterPicking=false}={}){
+ if(!active||!type||step==="choose")return "floating";
+ if(step==="review")return "review";
+ if(parameterPicking)return "picking";
+ return composition==="roomy"?"floating":"shelf";
+}

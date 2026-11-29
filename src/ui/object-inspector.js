@@ -1,3 +1,4 @@
+import {spellEntryMode} from "./compact-composition.js";
 import {deliveryFilled} from "../mechanisms/delivery.js";
 import {mirrorRailFor,railEquation,railMirrorValue} from "../mechanisms/movable-mirrors.js";
 import {dockedSocket} from "../mechanisms/hinge-sockets.js";
@@ -30,19 +31,34 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const mirrorGroup=$("spell-mirror-buttons"),scaleGroup=$("spell-scale-buttons"),scaleRange=$("spell-scale-range"),linkedButton=$("spell-linked-mirror");
   const cardContent=$("spell-card-content"),paletteOptions=$("spell-palette-options"),paletteNote=$("spell-palette-note"),backButton=$("spell-back"),minimizeButton=$("spell-minimize"),currentIcon=$("spell-current-icon");
   const listPanel=$("spell-object-list"),stepHeading=$("spell-step-heading"),stepTitle=$("spell-step-title"),stepCount=$("spell-step-count"),stepValues=$("spell-step-values"),pickControls=$("spell-pick-controls"),angleGroup=$("spell-angle-group"),directionGroup=$("spell-direction-group"),actionBar=$("spell-action-bar"),actionFooter=$("spell-action-footer"),extra=$("spell-extra"),reviseButton=$("object-clear");
-  const reviewDock=$("spell-review-dock"),paletteHome=palette?.parentElement,resultHome=result.parentElement;
+  const reviewDock=$("spell-review-dock"),entryDock=$("spell-entry-dock"),paletteHome=palette?.parentElement,resultHome=result.parentElement;
+  const pickView=$("spell-pick-view"),dragGrip=$("spell-drag"),reposition=$("spell-reposition");
+  let viewportComposition=actions.composition?.()??"roomy",entryMode="floating";
   const reviewFeedback=$("spell-review-feedback"),reviewViews=$("spell-review-views"),extraLabel=$("spell-extra-label");
   const vector=$("spell-review-vector"),vectorX=$("spell-vector-x"),vectorY=$("spell-vector-y");
   let step="choose",lineStep=false,minimized=false,draftError="",fieldWrappers=new Map();
   // Reparent the single existing card. Keep form fields, handlers, IDs and
   // the authoritative preview together; no mirrored state or cast buttons.
   function syncReviewLayout(review){
-    if(palette)palette.dataset.review=String(review);
-    if(reviewDock&&paletteHome&&palette){
-      const parent=review?reviewDock:paletteHome;
-      if(palette.parentElement!==parent)parent.append(palette);
-      reviewDock.hidden=!review;
+    entryMode=spellEntryMode(viewportComposition,{active,type,step,parameterPicking});
+    const shelf=entryMode==="shelf"||entryMode==="picking";
+    if(palette){
+      palette.dataset.review=String(review);palette.dataset.entry=entryMode;
+      palette.dataset.docked=String(shelf);
     }
+    if(reviewDock&&paletteHome&&palette){
+      const parent=review?reviewDock:shelf&&entryDock?entryDock:paletteHome;
+      if(palette.parentElement!==parent){
+        const focused=document.activeElement,restore=palette.contains?.(focused);
+        parent.append(palette);
+        if(restore)focused?.focus?.({preventScroll:true});
+      }
+      reviewDock.hidden=!review;
+      if(entryDock)entryDock.hidden=!shelf;
+    }
+    if(dragGrip)dragGrip.hidden=review||shelf;
+    if(reposition)reposition.hidden=review||shelf;
+    if(pickView)pickView.hidden=!parameterPicking;
     if(resultHome&&extra){
       const parent=review?extra:resultHome;
       if(result.parentElement!==parent)parent.append(result);
@@ -92,9 +108,14 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     panel.dataset.spell=type??"";
     if(pickButton){pickButton.setAttribute("aria-pressed",String(parameterPicking));pickButton.disabled=!available||!POINT_STEPS.has(step);}
     if(pickLabel)pickLabel.textContent=parameterPicking?"Cancel pick":title;
+    if(pickButton)pickButton.setAttribute("aria-label",parameterPicking?"Cancel pick and return to parameters":title);
     if(snapInput)snapInput.value=String(parameterSnap);
     if(pickHelp)pickHelp.textContent=parameterPicking?(pickMessage||"Click or tap the grid."):(ref?ref.id+" = "+format(ref.point)+". Pick its image or type the vector.":type==="reflect"?"Position the mirror or type its equation.":centre?"Pick the marked centre or type coordinates.":"Pick or type the centre.");
-    if(indicator){indicator.hidden=!parameterPicking;indicator.textContent=parameterPicking?(pickMessage||"Tap the grid. Full room shows off-screen points."):"";}
+    if(indicator){
+      indicator.hidden=!parameterPicking;
+      const instruction=type==="translate"?"Tap the destination of "+(ref?.id??"A")+"′.":type==="reflect"?"Tap a point on "+(mirrorAxis==="x"?"the vertical mirror (x = a).":"the horizontal mirror (y = b)."):"Tap the centre on the grid.";
+      indicator.textContent=parameterPicking?(pickMessage||instruction):"";
+    }
     for(const [value,button] of angleButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("angle")?.value===value));
     for(const [value,button] of directionButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("direction")?.value===value));
     syncStep();
@@ -103,17 +124,18 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     const editing=Boolean(active&&type),review=editing&&step==="review",raw=readRaw(),steps=spellSteps(type,lineStep);
     if(review)minimized=false;
     syncReviewLayout(review);
-    if(palette){palette.dataset.step=step;palette.dataset.spell=type??"";palette.dataset.minimized=String(minimized);palette.dataset.picking=String(parameterPicking);}
-    if(cardContent)cardContent.hidden=minimized;
-    if(minimizeButton){minimizeButton.hidden=review;minimizeButton.textContent=minimized?"+":"−";minimizeButton.setAttribute("aria-expanded",String(!minimized));minimizeButton.setAttribute("aria-label",minimized?"Expand spell card":"Minimise spell card");}
-    if(backButton)backButton.hidden=!editing;
+    const floating=entryMode==="floating",collapsed=floating&&minimized;
+    if(palette){palette.dataset.step=step;palette.dataset.spell=type??"";palette.dataset.minimized=String(collapsed);palette.dataset.picking=String(parameterPicking);}
+    if(cardContent)cardContent.hidden=collapsed;
+    if(minimizeButton){minimizeButton.hidden=!floating;minimizeButton.textContent=collapsed?"+":"−";minimizeButton.setAttribute("aria-expanded",String(!collapsed));minimizeButton.setAttribute("aria-label",collapsed?"Expand spell card":"Minimise spell card");}
+    if(backButton)backButton.hidden=!editing||parameterPicking;
     if(currentIcon){currentIcon.hidden=!editing;if(editing)currentIcon.setAttribute("src","./assets/ui/"+type+".svg");}
     if(listPanel)listPanel.hidden=editing||!listOpen;
-    if(stepHeading)stepHeading.hidden=!editing||review;
+    if(stepHeading)stepHeading.hidden=!editing||review||parameterPicking;
     if(stepTitle)stepTitle.textContent=STEP_LABELS[step]??"";
     if(stepCount)stepCount.textContent=review?"Review":editing?"Step "+(steps.indexOf(step)+1)+" of "+(type==="reflect"&&step==="mirror"?2:steps.length):"";
     const previous=step==="angle"||step==="direction"||step==="factor"?"Centre "+format([raw.cx,raw.cy])+(step==="direction"?" · "+raw.angle+"°"+(raw.angle==="180"?" (either direction)":""):""):step==="line"?(mirrorAxis==="x"?"Vertical mirror":"Horizontal mirror"):"";
-    if(stepValues){stepValues.hidden=!previous;stepValues.textContent=previous;}
+    if(stepValues){stepValues.hidden=!previous||parameterPicking;stepValues.textContent=previous;}
     const names=parameterPicking?[]:stepFields(step);
     for(const [name,wrapper] of fieldWrappers)wrapper.hidden=!names.includes(name);
     fields.hidden=!editing||!names.length;
@@ -146,19 +168,23 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(previous==="choose"){selectType(null);paletteButtons.find(([s,b])=>!b?.disabled)?.[1]?.focus?.({preventScroll:true});return;}
     changeStep(previous,{focus:true});
   }
-  function toggleMinimized(){if(step==="review")return;minimized=!minimized;syncPanels();syncApply();onChange();}
+  function toggleMinimized(){if(entryMode!=="floating")return;minimized=!minimized;syncPanels();syncApply();onChange();}
 
   function resetParameterPick(){parameterPicking=false;parameterTarget=null;pickMessage="";}
   function setParameterPicking(value,axis=null){
     if(value&&(!graphicalType()||!POINT_STEPS.has(step)))return false;
     if(value&&type==="reflect")mirrorAxis=currentRail()?"x":axis==="x"||axis==="y"?axis:mirrorAxis;
-    resetParameterPick();parameterPicking=Boolean(value);minimized=false;draftError="";
+    // Do not clear raw fields, errors, or the manual card position when
+    // entering or leaving the temporary picking presentation.
+    const wasPicking=parameterPicking;
+    resetParameterPick();parameterPicking=Boolean(value);
     syncPanels();
     // A cancelled pick can restore an older preview. Refresh it against the
     // current apprentice immediately rather than wait for the next physics tick.
     if(!parameterPicking)refreshPreview();
     syncApply();onChange();
-    if(parameterPicking)actions.focusWorld?.(true);
+    if(parameterPicking)actions.focusWorld?.();
+    else if(wasPicking)pickButton?.focus?.({preventScroll:true});
     return parameterPicking;
   }
   function trackParameter(camera,p){
@@ -171,7 +197,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(!parameterPicking)return false;
     const target=graphicalSpellTarget(camera,room.bounds,engine.get(selected),type,p,parameterSnap,pickOptions());
     if(!target){pickMessage="Choose a point inside the room.";parameterTarget=null;syncGraphical();onChange();return true;}
-    resetParameterPick();minimized=false;writeRaw(target.raw);invalidatePreview();advanceStep();
+    resetParameterPick();minimized=false;writeRaw(target.raw);invalidatePreview();advanceStep({focus:true});
     return true;
   }
   const listeners=[];
@@ -317,7 +343,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   for(const [value,button] of directionButtons)on(button,"click",event=>graphicalChoice("rotate","direction",value,event));
   function chooseMirror(value,event){
     if(!active||type!=="reflect"||step!=="mirror"||(currentRail()&&value!=="x"))return;
-    if(value==="x"||value==="y"){lineStep=true;mirrorAxis=value;if(lineKind()!==value)writeRaw({line:""});changeStep("line");setParameterPicking(true,value);return;}
+    if(value==="x"||value==="y"){lineStep=true;mirrorAxis=value;changeStep("line");setParameterPicking(true,value);return;}
     lineStep=false;writeRaw({line:value});showPreview(readRaw());if(event?.detail===0)reviewFeedback?.focus?.({preventScroll:true});
   }
   for(const [value,button] of mirrorButtons)on(button,"click",event=>chooseMirror(value,event));
@@ -337,6 +363,10 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function fieldEdited(){if(preview||parameterPicking)clearPreview();else{draftError="";syncPanels();syncApply();onChange();}}
   on(fields,"input",fieldEdited);on(fields,"change",fieldEdited);
   on($("object-clear"),"click",clearPreview);
+  function setComposition(next){
+    if(next===viewportComposition)return;
+    viewportComposition=next;syncPanels();syncApply();
+  }
   updateObject();setActive(false);
-  return {setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getState:()=>({active,selected,type,step,minimized,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

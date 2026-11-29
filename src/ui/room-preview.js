@@ -90,25 +90,32 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   let pointerCamera=null,pointerId=null,pointerRect=null,overviewOpen=false;
   let reviewView="both",wasReview=false;
   const quickTools=$("room-quick-tools"),quickHome=$("room-stage-tools"),hud=root?.querySelector?.(".game-hud");
-  let composition="",activity="",layoutEpoch=0;
+  let composition="",activity="",layoutEpoch=0,entryKey="";
   function updateComposition(){
-    const next=compositionFor(document,view),s=inspector?.getState();
+    const next=compositionFor(document,view);let s=inspector?.getState();
     const phase=activityFor({casting:Boolean(animation),reviewing:objectMode&&s?.step==="review",editing:objectMode,picking:picking||Boolean(s?.parameterPicking)});
     if(next!==composition){
       composition=next;root?.setAttribute?.("data-composition",next);
       const parent=next==="short"?hud:quickHome;
       if(quickTools&&parent&&quickTools.parentElement!==parent){const focused=document.activeElement;const restore=quickTools.contains?.(focused);if(parent===quickHome)parent.prepend(quickTools);else parent.insertBefore(quickTools,hud.querySelector(".hud-actions"));if(restore)focused?.focus?.({preventScroll:true});}
-      speech.setCompactViewport?.(next!=="roomy");
+      inspector?.setComposition(next);s=inspector?.getState();
+      speech.setCompactViewport?.(next!=="roomy"||Boolean(s?.parameterPicking),s?.step==="review"||s?.entryMode==="shelf"||Boolean(s?.parameterPicking));
     }
-    if(phase!==activity){
-      const old=activity;activity=phase;root?.setAttribute?.("data-activity",phase);
+    const key=[phase,s?.step,s?.entryMode].join("|");
+    if(key!==entryKey){
+      entryKey=key;const old=activity;activity=phase;root?.setAttribute?.("data-activity",phase);
       const epoch=++layoutEpoch;
       // Only an interaction transition may reposition the page. Never
       // scroll on a simulation tick, camera pan or live parameter update.
-      if(active&&composition!=="roomy"&&(phase==="review"||old==="review"||old==="casting"))view.requestAnimationFrame?.(()=>{
-        if(!active||epoch!==layoutEpoch||activity!==phase)return;
-        if(phase==="review")revealRegion(view,playfield,$("spell-action-footer"));
-        else revealRegion(view,playfield);
+      if(active&&(s?.entryMode==="picking"||s?.entryMode==="shelf"||old==="picking"||composition!=="roomy"&&(phase==="review"||old==="review"||old==="casting")))view.requestAnimationFrame?.(()=>{
+        if(!active||epoch!==layoutEpoch||entryKey!==key)return;
+        if(s?.entryMode==="picking")revealRegion(view,playfield,$("spell-pick-controls"));
+        else if(phase==="review")revealRegion(view,playfield,$("spell-action-footer"));
+        else if(s?.entryMode==="shelf"){
+          // Reveal editable controls, not the top of a potentially oversized
+          // dialogue. Page scrolling remains natural at enlarged text.
+          revealRegion(view,$("spell-entry-dock"));
+        }else revealRegion(view,playfield);
       });
     }
   }
@@ -179,6 +186,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   let grid=true,axes=true,picking=false,snap=1,point=null;
   const images=loadWorldArt(view,()=>viewport?.resize());
   inspector=mountObjectInspector(document,room,()=>player,()=>{updateGuide();redraw();},setObjectMode,{
+    composition:()=>compositionFor(document,view),
     canApply:type=>Boolean(roomSpells(room).includes(type)&&!animation&&!player.completed&&!player.blockedRespawn),
     preview:(type,id,raw)=>TUTORIALS[type].preview(room,player,id,raw),
     apply:applySpell,focusWorld:(reveal=false)=>{if(reveal)canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});canvas.focus?.({preventScroll:true});}
@@ -199,7 +207,11 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     if(axesButton)axesButton.textContent=axes?"Axes: on":"Axes: off";
     if(pickButton)pickButton.textContent=picking?"Picking point":"Pick point";
     if(panel)panel.hidden=!picking;
-    const parameterPicking=Boolean(inspector?.getState().parameterPicking);
+    const parameterPicking=Boolean(inspector?.getState().parameterPicking),pickView=$("spell-pick-view");
+    if(pickView){
+      pickView.setAttribute("aria-pressed",String(framing.intent==="overview"));
+      setText(pickView,framing.intent==="overview"?"Adaptive view":"Full room");
+    }
     if(canvas.style)canvas.style.cursor=picking||parameterPicking?"crosshair":hovered?"pointer":"default";
     host.setAttribute?.("data-parameter-picking",String(parameterPicking));
     host.setAttribute?.("data-hovered-object",hovered??"");
@@ -248,7 +260,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     camera=framing.update({bounds:room.bounds,width:metrics.width,height:metrics.height,player,
       object:selected,preview:inspection?.preview,editing:objectMode,picking:picking||Boolean(inspection?.parameterPicking),
       casting:Boolean(animation),reduced:reducedMotion(),forceHold:Boolean(pointerCamera),
-      card:card&&!card.hidden&&!reviewing?{width:card.offsetWidth,height:card.offsetHeight}:null,
+      card:card&&!card.hidden&&!reviewing&&inspection?.entryMode==="floating"?{width:card.offsetWidth,height:card.offsetHeight}:null,
       reviewView:reviewing?reviewView:null,related});
     if(previousCamera&&["width","height","cx","cy","scale"].some(k=>Math.abs(previousCamera[k]-camera[k])>1e-7))inspector?.trackParameter(camera,null);
     const progress=animation?castProgress(animation.elapsed/animation.duration):0;
@@ -279,7 +291,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
       if(s.selected)drawObjectOverlay(ctx,camera,room.bounds,s.objects.filter(o=>o.id===s.selected),s.selected,s.parameterPicking?null:s.preview,{shapeSockets:room.shapeSockets??[],deliveries:(room.deliveries??[]).map(t=>({...t,filled:deliveryFilled(room,t)})),gridPlan:plan,axes,sceneLabels});
       const selectedObject=s.objects.find(o=>o.id===s.selected);
       if(s.parameterPicking&&selectedObject)drawSpellPickGuide(ctx,camera,room.bounds,selectedObject,s.type,s.parameterTarget,sceneLabels);
-      if(s.active&&s.step!=="review"){
+      if(s.active&&s.entryMode==="floating"){
         const p=playerBox(player),e=room.exit;
         // The exit is drawn about its centre x with its base at y.
         const avoid=[projectedBounds(camera,[[p.minX,p.minY],[p.maxX,p.maxY]]),
@@ -409,6 +421,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   on($("coordinate-close"),"click",()=>{setPicking(false);canvas.focus?.({preventScroll:true});});
   on(toolsButton,"click",()=>setToolsOpen(!toolsOpen));
   on(quickCamera,"click",()=>setMode(framing.intent==="overview"?"adaptive":"overview"));
+  on($("spell-pick-view"),"click",()=>setMode(framing.intent==="overview"?"adaptive":"overview"));
   on(mapButton,"click",()=>{overviewOpen=!overviewOpen;redraw();});
   on(mapSvg,"click",chooseMap);
   on(locateButton,"click",()=>locateGeometry(false));on(imageButton,"click",()=>locateGeometry(true));
@@ -420,7 +433,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   on(document,"keydown",event=>{
     if(active&&preferences.sound)audio.unlock();
     if(!active||event.code!=="Escape"||animation||resetDialog?.open)return;
-    if(inspector?.getState().parameterPicking){inspector.setParameterPicking(false);canvas.focus?.({preventScroll:true});}
+    if(inspector?.getState().parameterPicking){inspector.setParameterPicking(false);}
     else if(hintStage){setHintStage(0);hintButton?.focus?.({preventScroll:true});}
     else if(picking){setPicking(false);canvas.focus?.({preventScroll:true});}
     else if(objectMode)setObjectMode(false);
@@ -458,7 +471,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     const p=screenPoint(event);if(!p)return;
     if(picking){pickAt(p);return;}
     if(!active||!inspector)return;
-    if(inspector.pickParameter(camera,p)){canvas.focus?.({preventScroll:true});return;}
+    if(inspector.pickParameter(camera,p))return;
     const hit=inspector.hit(camera,p);
     if(hit){
       if(!objectMode)setObjectMode(true,{list:false});
@@ -512,7 +525,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
       if(speaker){speaker.hidden=!lesson;setText(speaker,lesson?"Apprentice"+(lesson.number?" · "+lesson.number+"/"+lesson.total:""):"");}
       const body=$("tutorial-guide-text")??guide;
       const message=lesson?.text??(context?context.step+" · "+context.text:"");
-      const handled=speech.setMessage(lesson,gardenLesson??gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden,inspection?.step==="review",composition!=="roomy");
+      const handled=speech.setMessage(lesson,gardenLesson??gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden,inspection?.step==="review"||inspection?.entryMode==="shelf"||Boolean(inspection?.parameterPicking),composition!=="roomy"||Boolean(inspection?.parameterPicking));
       if(!handled&&body.textContent!==message){setText(body,message);guide.scrollTop=0;}
     }
     if(guidanceButton){guidanceButton.hidden=!config;guidanceButton.setAttribute("aria-pressed",String(guidanceEnabled));setText(guidanceButton,guidanceEnabled?"Guide: on":"Guide: off");}

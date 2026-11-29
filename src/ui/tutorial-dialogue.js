@@ -24,7 +24,7 @@ export function createTutorialDialogue(document,view,field){
  }
  let message=null,previous=null,forcedDock=false,reviewDock=false,mode="",viewportKey="",highlight=null;
  let compact=false,expanded=false,expansionKey="",compactViewport=false;
- function setCompactViewport(value){compactViewport=Boolean(value);const next=Boolean(expand&&reviewDock&&compactViewport&&!message?.hint&&message?.action);if(next!==compact){compact=next;expanded=false;syncDisclosure();}}
+ function setCompactViewport(value,dock=reviewDock){reviewDock=Boolean(dock);compactViewport=Boolean(value);const next=Boolean(expand&&reviewDock&&compactViewport&&!message?.hint&&message?.action);if(next!==compact){compact=next;expanded=false;syncDisclosure();}}
  function syncDisclosure(){
   const collapsed=compact&&!expanded;
   hidden(expand,!compact);attr(expand,"aria-expanded",String(!collapsed));
@@ -117,7 +117,7 @@ export function createTutorialDialogue(document,view,field){
    for(const plate of room.plates??[])avoid.push(pad(projectedBounds(camera,[[plate.x,plate.y],[plate.x+plate.width,plate.y+.3]]),8));
   }
   if(inspection?.preview?.geometry)avoid.push(pad(projectedBounds(camera,inspection.preview.geometry.vertices),8));
-  if(card&&!card.hidden&&card.dataset.review!=="true")avoid.push(pad(localRect(card,field),8));
+  if(card&&!card.hidden&&card.parentElement===field&&card.dataset.review!=="true")avoid.push(pad(localRect(card,field),8));
   const target=message.target;
   if(target?.kind==="point"){
    const q=worldToScreen(camera,{x:target.point[0],y:target.point[1]});

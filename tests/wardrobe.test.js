@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 import {LEVELS,campaignProgress} from "../src/levels/campaign.js";
 import {BEST_RESULTS_KEY,createBestResults} from "../src/core/best-results.js";
 import {createWardrobe,WARDROBE_KEY} from "../src/core/wardrobe.js";
-import {COSMETICS,REWARDS,DEFAULT_LOADOUT,CATEGORIES,COSMETIC_ASSETS,eligibleLoadout} from "../src/core/cosmetic-catalog.js";
+import {COSMETICS,REWARDS,DEFAULT_LOADOUT,CATEGORIES,COSMETIC_ASSETS,eligibleLoadout,cosmeticCollection} from "../src/core/cosmetic-catalog.js";
 import {costumeLayers,drawApprentice,WARDROBE_ART} from "../src/rendering/apprentice-art.js";
 import {drawStaffMagic,SPELL_COLOURS} from "../src/rendering/cast-effects.js";
 
@@ -19,9 +19,9 @@ function earn(best,stars){
   if(stars<=0)break;const n=Math.min(3,stars);best.record(score(level,n));stars-=n;
  }
 }
-test("all ten milestones use official bests, exact boundaries and retroactive progress",()=>{
- assert.deepEqual(REWARDS.map(r=>r.stars),[3,6,12,24,36,48,60,72,90,108]);
- assert.equal(COSMETICS.length,14);assert.equal(new Set(COSMETICS.map(c=>c.id)).size,14);
+test("all twenty milestones use official bests, exact boundaries and retroactive progress",()=>{
+ assert.deepEqual(REWARDS.map(r=>r.stars),[3,6,9,12,18,24,30,36,42,48,54,60,66,72,78,84,90,96,102,108]);
+ assert.equal(COSMETICS.length,24);assert.equal(new Set(COSMETICS.map(c=>c.id)).size,24);
  for(const reward of REWARDS){
   for(const n of [reward.stars-1,reward.stars]){
    const {view}=storage(),best=createBestResults(view);earn(best,n);
@@ -32,7 +32,7 @@ test("all ten milestones use official bests, exact boundaries and retroactive pr
   }
  }
  const {view}=storage(),best=createBestResults(view);earn(best,108);const w=createWardrobe(view,best);
- assert.equal(w.next,null);assert.equal(w.unlocked.length,10);assert.equal(w.stars,108);
+ assert.equal(w.next,null);assert.equal(w.unlocked.length,20);assert.equal(w.stars,108);
 });
 test("only improvements award stars; repeated, worse and unknown scores cannot farm rewards",()=>{
  const {view,data}=storage(),best=createBestResults(view),w=createWardrobe(view,best);
@@ -62,13 +62,13 @@ test("loadout persists one item per category, rejects forged and locked IDs, han
 });
 test("every registered layer is distinct original manifest artwork; no scripts or external refs",async()=>{
  const manifest=JSON.parse(await readFile(new URL("../assets/manifest.json",import.meta.url),"utf8"));
- const paths=Object.values(COSMETIC_ASSETS);assert.equal(paths.length,17);
+ const paths=Object.values(COSMETIC_ASSETS);assert.equal(paths.length,32);
  const texts=[];
  for(const path of paths){
   const s=await readFile(new URL("../assets/"+path,import.meta.url),"utf8");texts.push(s);
   assert.match(s,/^<svg .*viewBox="0 0 120 168"/);assert.match(s,/<title>.+<\/title>/);
   assert.doesNotMatch(s,/<(?:script|image|foreignObject|animate)\b|\bon\w+=|href=["']https?:/i);
-  assert.ok(manifest.assets.find(a=>a.path===path)?.provenance.includes("PR55"));
+  assert.ok(/PR5[57]/.test(manifest.assets.find(a=>a.path===path)?.provenance??""));
  }
  assert.equal(new Set(texts).size,paths.length);
  for(const item of COSMETICS.filter(c=>c.art))assert.ok(manifest.assets.some(a=>a.path===item.art));
@@ -100,9 +100,41 @@ test("magic variants add decoration after the same classic spell stream",()=>{
  const camera={width:390,height:300,cx:4,cy:5,scale:30},tip={x:100,y:80},target={x:8,y:4};
  for(const type of Object.keys(SPELL_COLOURS)){
   const a=recorder();drawStaffMagic(a.ctx,camera,tip,target,type,.6);
-  for(const effect of ["firefly-magic","starlight-magic"]){
+  for(const effect of ["firefly-magic","starlight-magic","ember-magic","aurora-magic"]){
    const b=recorder();drawStaffMagic(b.ctx,camera,tip,target,type,.6,effect);
    assert.deepEqual(b.calls.slice(0,a.calls.length-1),a.calls.slice(0,-1));assert.ok(b.calls.length>a.calls.length);
+  }
+ }
+});
+
+test("PR55 milestones and old saved equipment survive expansion without any migration",()=>{
+ const old={"crimson-scarf":3,"crystal-staff":6,"gatehouse-robes":12,"vine-staff":24,"firefly-magic":36,"clockwork-robes":48,"frostweave-scarf":60,"moonstone-staff":72,"starlight-magic":90,"master-shapeweaver":108};
+ for(const [id,stars] of Object.entries(old))assert.equal(REWARDS.find(r=>r.id===id).stars,stars);
+ const saved={robe:"clockwork-robes",scarf:"frostweave-scarf",staff:"moonstone-staff",effect:"firefly-magic"};
+ const {view,data}=storage({[WARDROBE_KEY]:JSON.stringify({version:1,equipped:saved})}),best=createBestResults(view);earn(best,72);
+ const raw=data.get(WARDROBE_KEY),w=createWardrobe(view,best);assert.deepEqual(w.loadout,saved);assert.equal(data.get(WARDROBE_KEY),raw);
+ assert.ok(w.canEquip("riverkeeper-cloak"));assert.ok(w.canEquip("clockwork-staff"));assert.ok(!w.canEquip("aurora-magic"));
+});
+test("all, unlocked and equipped category counts include the starter and never change a loadout",()=>{
+ const loadout={...DEFAULT_LOADOUT,scarf:"woodland-scarf"};
+ for(const c of CATEGORIES){
+  const items=COSMETICS.filter(i=>i.category===c.id),before=JSON.stringify(loadout);
+  const all=cosmeticCollection(c.id,9,loadout),unlocked=cosmeticCollection(c.id,9,loadout,"unlocked"),equipped=cosmeticCollection(c.id,9,loadout,"equipped");
+  assert.deepEqual(all.items,items);assert.equal(all.total,items.length);assert.equal(all.unlocked,items.filter(i=>i.stars<=9).length);
+  assert.deepEqual(unlocked.items,items.filter(i=>i.stars<=9));assert.deepEqual(equipped.items.map(i=>i.id),[loadout[c.id]]);assert.equal(JSON.stringify(loadout),before);
+ }
+ assert.deepEqual(CATEGORIES.map(c=>cosmeticCollection(c.id,108,loadout).total),[6,6,7,5]);
+});
+test("each new wearable uses the registered full-scale layer in gameplay with or without motion",()=>{
+ const art=Object.fromEntries(Object.keys(WARDROBE_ART).map(k=>[k,k])),camera={width:390,height:300,cx:4,cy:5,scale:30},p={x:4,y:3,grounded:true,facing:1};
+ for(const item of REWARDS.filter(r=>r.category!=="effect")){
+  const loadout={...DEFAULT_LOADOUT,[item.category]:item.id};
+  for(const reduced of [false,true]){
+   const {ctx,calls}=recorder();const result=drawApprentice(ctx,camera,p,art,reduced,{loadout});
+   const ids=calls.filter(c=>c[0]==="drawImage").map(c=>c[1]);assert.ok(ids.includes(item.id),item.id+" actual rendered asset");
+   if(item.category==="robe")assert.ok(ids.includes(item.id+"-arm"));
+   if(item.category==="scarf")assert.ok(ids.includes(item.id+"-neck"));
+   assert.deepEqual(calls.find(c=>c[0]==="translate"),["translate",195,210]);assert.ok(Number.isFinite(result.tip.x)&&Number.isFinite(result.tip.y));
   }
  }
 });

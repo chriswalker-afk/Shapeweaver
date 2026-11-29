@@ -1412,3 +1412,9 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
  .wardrobe-items{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr))}
  .wardrobe-item{scroll-margin-block:.7rem}
 }
+
+/* The whole miniature is proportional to its actual crop. CSS hidden
+   remains authoritative, even inside the flexible preview controls. */
+.wardrobe-cast-types[hidden]{display:none!important}
+.wardrobe-item-art:not(:has(img)){container-type:normal}
+.wardrobe-item-art span{position:relative}

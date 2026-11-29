@@ -61,7 +61,7 @@ async function checkLayout(p,c,editing=false){
  for(const [i,p] of scene.placed.entries()){
   assert.ok(scene.placed.slice(0,i).every(r=>!overlap(p,r)));assert.ok(scene.reserved.every(r=>!overlap(p,r)));
   assert.ok(scene.anchors.every(a=>!overlap(p,{left:a.x-a.radius,right:a.x+a.radius,top:a.y-a.radius,bottom:a.y+a.radius})));
-  if(p.role!=="world")assert.ok(!p.leaderBlocked,c.name+" unblocked mathematical leader "+p.text);
+  if(p.role!=="world")assert.ok(!p.leaderBlocked,c.name+" unblocked mathematical leader "+p.text+" "+JSON.stringify(scene));
   for(const other of scene.placed.filter(q=>q!==p))assert.ok(p.leaderPath.every((v,i)=>!i||!leaderHitsBox(p.leaderPath[i-1],v,other,1)));
  }
  if(editing)assert.ok(await q(p,"review-cancel").isVisible());

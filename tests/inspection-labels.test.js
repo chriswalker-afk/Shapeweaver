@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {layoutInspectionLabels,leaderHitsBox,createSceneLabels,drawSceneLabels,queueSceneLabel,reserveSceneAnchor} from "../src/rendering/label-layout.js";
+import {layoutInspectionLabels,routeInspectionLeader,leaderHitsBox,createSceneLabels,drawSceneLabels,queueSceneLabel,reserveSceneAnchor} from "../src/rendering/label-layout.js";
 import {gridPlan,rulerLayout} from "../src/rendering/coordinate-grid.js";
 import {createCamera,worldToScreen} from "../src/rendering/camera.js";
 import {drawObjectOverlay} from "../src/rendering/object-overlay.js";
@@ -80,4 +80,26 @@ test("segment clipping identifies crossing leaders but not disjoint ones",()=>{
  assert.ok(leaderHitsBox({x:15,y:0},{x:15,y:30},b));
  assert.ok(!leaderHitsBox({x:0,y:0},{x:9,y:9},b));
  assert.ok(!leaderHitsBox({x:0,y:9},{x:30,y:9},b));
+});
+
+test("a mathematical leader can approach an alternative label edge in a crowded view",()=>{
+ // Nearest-edge approach at the right is blocked by a label nearly
+ // adjoining the target. A route around its end to the top is clear.
+ const target={x:112,y:40,left:38,right:75,top:32,bottom:50,leader:true};
+ const blockers=[{left:77.1,right:103,top:1,bottom:65},{left:0,right:35.5,top:1,bottom:60}];
+ const bounds={left:0,right:140,top:0,bottom:78};
+ const path=routeInspectionLeader(target,bounds,blockers);
+ assert.ok(path);assert.deepEqual(path[0],{x:112,y:40});
+ assert.ok(path.length>=2);assert.ok(blockers.every(b=>path.every((p,i)=>!i||!leaderHitsBox(path[i-1],p,b,1))));
+ assert.deepEqual(path,routeInspectionLeader(target,bounds,blockers));
+});
+test("crowded mathematical review never shows a disconnected reference or moves an exact anchor",()=>{
+ const bounds={left:0,right:320,top:0,bottom:122},reserved=[{left:0,right:24,top:0,bottom:122},{left:0,right:320,top:100,bottom:122}];
+ const anchors=Array.from({length:16},(_,i)=>({x:75+i%4*8,y:40+Math.floor(i/4)*11,radius:3}));
+ const labels=[{x:82,y:50,text:"Centre (10, 6)",priority:0,role:"centre"},{x:111,y:62,text:"90° ACW",priority:0,role:"angle"},...anchors.map((a,i)=>({x:a.x,y:a.y,text:String.fromCharCode(65+i),priority:2,role:"source"}))];
+ const r=layoutInspectionLabels(labels,bounds,measure,{anchors,reserved});
+ assert.ok(r.placed.some(p=>p.role==="centre"));assert.ok(r.placed.some(p=>p.role==="source"));
+ assert.equal(r.placed.length+r.omitted.length,labels.length);
+ for(const p of r.placed){assert.equal(p.leaderBlocked,false,p.text);assert.equal(p.x,labels[p.index].x);assert.equal(p.y,labels[p.index].y);assert.ok(r.placed.filter(q=>q!==p).every(q=>p.leaderPath.every((v,i)=>!i||!leaderHitsBox(p.leaderPath[i-1],v,q,1))));}
+ assert.deepEqual(r,layoutInspectionLabels(labels,bounds,measure,{anchors,reserved}));
 });

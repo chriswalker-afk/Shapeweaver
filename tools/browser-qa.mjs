@@ -220,7 +220,11 @@ try{
     await page.locator("#object-select").selectOption(id);assert.ok(await page.locator("#palette-"+type).isEnabled());await page.locator("#palette-"+type).click();
     await enterSpellParameters(page,type,fields);
     assert.equal(await page.locator("#object-apply").isEnabled(),true,name+" legal preview "+id);
-    if(["archive-ladder","chain-comb","wandering-socket","mirror-socket","selector-weight","star-mirror","star-deck","orbit-socket","lost-crystal","machine-fork","socket-beam","wandering-beam","mirror-beam","orbit-walkway","brass-key"].includes(id))await showSpellDetails(page);
+    // Detailed validator evidence is intentionally collapsed in PR54.
+    // Exercise the real disclosure, then inspect its visible text, not
+    // hidden DOM content. Return to compact review before screenshots.
+    const needsDetails=["garden-barrel","sluice-barrel","sluice-crate","garden-ladder","service-ladder","east-span","west-span","lower-step","upper-step","dock-span","tower-span","double-seal","chain-key","archive-ladder","chain-comb","wandering-socket","mirror-socket","selector-weight","star-mirror","star-deck","orbit-socket","lost-crystal","machine-fork","socket-beam","wandering-beam","mirror-beam","orbit-walkway","brass-key"].includes(id);
+    if(needsDetails){await showSpellDetails(page);assert.ok(await page.locator("#object-result").isVisible(),id+" visible detailed feedback");}
      if(id==="garden-barrel")assert.match(await page.locator("#object-result").innerText(),/gate will open/);
     if(id==="sluice-barrel")assert.match(await page.locator("#object-result").innerText(),/Plate 1 will be held.*1\/2 linked plates will be held/);
     if(id==="sluice-crate")assert.match(await page.locator("#object-result").innerText(),/Plate 2 will be held.*2\/2 linked plates will be held.*gate will open/);
@@ -243,6 +247,7 @@ try{
     if(id==="machine-fork"){assert.match(await page.locator("#object-permissions").innerText(),/Rigid linked feet.*Selector weight/);assert.match(await page.locator("#object-result").innerText(),/one gate opens and the other closes.*Inlet gate will open.*Outlet gate will close/);}
     if(id==="orbit-walkway"){assert.match(await page.locator("#object-permissions").innerText(),/Fixed external centre/);assert.match(await page.locator("#object-references").innerText(),/Centre.*32.*11/);}
     if(id==="brass-key")assert.match(await page.locator("#object-references").innerText(),/Lock outline: S1/);
+    if(needsDetails)await closeSpellDetails(page);
     await capture(page,name+"-level"+(index+5)+"-cast"+(move+1)+".png",index+5);
     await page.locator("#object-apply").click();
     assert.match(await page.locator("#tutorial-moves").innerText(),new RegExp("Moves: "+(move+1)));

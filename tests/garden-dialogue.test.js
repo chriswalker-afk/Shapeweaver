@@ -47,7 +47,8 @@ test("support fades explicitly and only the Gardens use the new presentation",()
    const review=say(room,p,{...selected,type:s.type,preview:{ok:true}});
    noAnswer(review,room.number);assert.match(review.action,/Does this help/);assert.equal(review.control,null);
    const invalid=say(room,p,{...selected,type:s.type,preview:{ok:false,message:"The image is blocked."}});
-   assert.match(invalid.action,/image is blocked/);
+   assert.match(invalid.action,/Read the preview feedback below/);
+    assert.doesNotMatch(invalid.action,/image is blocked/,"the shelf owns the exact validator reason, not a duplicated dialogue");
   }
   assert.equal(JSON.stringify(room),before);
  }

@@ -156,7 +156,7 @@ export function gardenDialogue(room,p,inspection,context,hint=null){
  const cue=policy.objects?goal.target??null:null;
  if(inspection?.active&&inspection.selected&&inspection.type){
   if(inspection.preview){
-   if(!inspection.preview.ok)return make("garden-revise","That spell isn't clear yet.",inspection.preview.message||"Read the preview feedback.", "Revise for free, or choose another approach.",null,null,type);
+   if(!inspection.preview.ok)return make("garden-revise","That spell isn't clear yet.","Read the preview feedback below.", "Revise for free, or choose another approach.",null,null,type);
    return make("garden-review","Look at the ghost image.","Does this help you reach the portal?","Apply if it helps; otherwise Revise for free.",null,null,type);
   }
   if(inspection.minimized&&!inspection.parameterPicking)return make("garden-expand","Let's open the spell card again.","Click + to continue.", "",null,null,type);

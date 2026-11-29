@@ -38,3 +38,8 @@ overflow, and all existing campaign, graphical, camera, motion, tutorial
 and workshop checks. A new parallel browser job is required by browser-smoke.
 Inspect the actual screenshots before merging and verify the exact hosted
 commit afterwards.
+
+Acceptance follow-up: campaign and graphical regression checks open the real
+Details disclosure before reading mechanism and vertex text, then close it
+before compact screenshots. The Garden invalid-review dialogue points to
+the exact validator feedback in the shelf instead of repeating it.

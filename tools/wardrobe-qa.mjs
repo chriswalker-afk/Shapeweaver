@@ -1,0 +1,103 @@
+// Production browser acceptance: real menu actions, persisted loadout, actual
+// animated rendering, six layouts and an earned (not seeded) first reward.
+import {chromium} from "playwright";
+import assert from "node:assert/strict";
+import {mkdir,writeFile} from "node:fs/promises";
+import {fileURLToPath} from "node:url";
+import {createStaticServer} from "./serve.mjs";
+import {verifyDist} from "./verify-dist.mjs";
+import {LEVELS} from "../src/levels/campaign.js";
+import {BEST_RESULTS_KEY} from "../src/core/best-results.js";
+import {WARDROBE_KEY} from "../src/core/wardrobe.js";
+import {DEFAULT_LOADOUT,REWARDS,CATEGORIES} from "../src/core/cosmetic-catalog.js";
+import {enterSpellParameters} from "./spell-qa-helpers.mjs";
+const root=fileURLToPath(new URL("../dist/",import.meta.url)),out="browser-qa/wardrobe-review";
+await verifyDist(root);await mkdir(out,{recursive:true});
+const server=createStaticServer({root,basePath:"/Shapeweaver/"});
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+const browser=await chromium.launch({headless:true}),url="http://127.0.0.1:"+server.address().port+"/Shapeweaver/";
+const cases=[{name:"desktop",width:1366,height:768,stars:108},{name:"small-desktop",width:1024,height:600,stars:36},{name:"landscape",width:844,height:390,touch:true,stars:108},{name:"portrait",width:390,height:844,touch:true,stars:108},{name:"compact",width:320,height:568,touch:true,stars:6},{name:"text-zoom",width:390,height:844,touch:true,zoom:2,stars:108,reduced:true}];
+const q=(p,id)=>p.locator("#"+id),rootView=p=>q(p,"wardrobe-view"),report=[];
+const click=async(p,c,id)=>{const l=q(p,id);if(c.touch)await l.tap();else await l.click();};
+const item=(p,id)=>p.locator('[data-item="'+id+'"]'),tab=(p,id)=>q(p,"wardrobe-tabs").locator('[data-category="'+id+'"]');
+const shot=(p,c,name)=>p.screenshot({path:out+"/"+c.name+"-"+name+".png",fullPage:true});
+const loadout=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)??"null")?.equipped??null,WARDROBE_KEY);
+function seed(n){const levels={};for(const l of LEVELS){if(n<=0)break;const stars=Math.min(n,3);levels[l.id]={moves:l.room.tutorial.efficientMoves,stars};n-=stars;}return {version:1,levels};}
+async function open(p,c){await click(p,c,"open-wardrobe");await rootView(p).waitFor({state:"visible"});await p.waitForFunction(()=>document.getElementById("wardrobe-view").dataset.previewReady==="true");}
+async function layout(p,c){
+ const m=await rootView(p).evaluate(e=>({width:innerWidth,doc:document.documentElement.scrollWidth,view:e.scrollWidth,available:e.clientWidth,buttons:[...e.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height,id:b.id||b.dataset.item||b.dataset.category};})}));
+ assert.ok(m.doc<=m.width+1&&m.view<=m.available+1,c.name+" wardrobe horizontal layout "+JSON.stringify(m));
+ assert.ok(m.buttons.every(b=>b.w>=44&&b.h>=44),c.name+" usable buttons "+JSON.stringify(m));
+}
+try{
+ for(const c of cases){
+  const p=await browser.newPage({viewport:{width:c.width,height:c.height},hasTouch:Boolean(c.touch),reducedMotion:c.reduced?"reduce":"no-preference"}),errors=[],failed=[];
+  p.on("pageerror",e=>errors.push(e.message));p.on("response",r=>{if(r.status()>=400)failed.push(r.url());});
+  try{
+   // Seed existing official bests only once, so reload tests cannot pass by
+   // accidentally overwriting the selected cosmetic loadout.
+   await p.goto(url);await p.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key:BEST_RESULTS_KEY,data:seed(c.stars)});await p.reload();
+   if(c.zoom)await p.evaluate(n=>document.documentElement.style.fontSize=n*100+"%",c.zoom);
+   assert.equal(await q(p,"title-view").locator(".home-card").count(),4);
+   assert.equal(await q(p,"home-stars-text").innerText(),c.stars+" / 108 stars");
+   await open(p,c);await layout(p,c);
+   assert.equal(await q(p,"wardrobe-count").innerText(),REWARDS.filter(r=>r.stars<=c.stars).length+" / 10 rewards");
+   if(!c.reduced){
+    const t=Number(await rootView(p).getAttribute("data-preview-frame"));
+    await p.waitForFunction(t=>Number(document.getElementById("wardrobe-view").dataset.previewFrame)>t+90,t);
+    await click(p,c,"wardrobe-pause");const paused=await rootView(p).getAttribute("data-preview-frame");await p.waitForTimeout(120);assert.equal(await rootView(p).getAttribute("data-preview-frame"),paused);
+    await click(p,c,"wardrobe-pause");
+   }else assert.equal(await q(p,"wardrobe-pause").isDisabled(),true);
+   await shot(p,c,"initial");
+   const expected={...DEFAULT_LOADOUT};
+   for(const cat of CATEGORIES){
+    await tab(p,cat.id).click();
+    const rewards=REWARDS.filter(r=>r.category===cat.id);
+    for(const reward of rewards){
+     await item(p,reward.id).click();
+     assert.equal(JSON.parse(await rootView(p).getAttribute("data-preview-loadout"))[cat.id],reward.id);
+     assert.equal(await item(p,reward.id).getAttribute("data-unlocked"),String(reward.stars<=c.stars));
+     assert.equal(await q(p,"wardrobe-equip").isEnabled(),reward.stars<=c.stars);
+     if(reward.stars<=c.stars){await click(p,c,"wardrobe-equip");expected[cat.id]=reward.id;assert.deepEqual(await loadout(p),expected);}
+     else{assert.equal(await q(p,"wardrobe-preview-status").innerText(),"Locked item preview");assert.deepEqual(await loadout(p),Object.values(expected).every((v,i)=>v===Object.values(DEFAULT_LOADOUT)[i])?null:expected);}
+     if(cat.id==="effect"){await click(p,c,"wardrobe-cast");if(!c.reduced)await p.waitForFunction(()=>Number(document.getElementById("wardrobe-view").dataset.previewFrame)>=450);}
+     await layout(p,c);await shot(p,c,reward.id);
+    }
+    await click(p,c,"wardrobe-show-equipped");
+   }
+   assert.deepEqual(await loadout(p),expected);
+   await click(p,c,"close-wardrobe");assert.ok(await rootView(p).isHidden());
+   await p.reload();if(c.zoom)await p.evaluate(n=>document.documentElement.style.fontSize=n*100+"%",c.zoom);
+   await open(p,c);assert.deepEqual(JSON.parse(await rootView(p).getAttribute("data-preview-loadout")),expected);
+   await click(p,c,"close-wardrobe");await click(p,c,"open-room");await q(p,"room-canvas").waitFor({state:"visible"});
+   await p.waitForFunction(expected=>JSON.stringify(JSON.parse(document.getElementById("room-stage").dataset.cosmetics))===JSON.stringify(expected),expected);
+   assert.ok(await q(p,"tutorial-moves").isHidden()||/Moves: 0/.test(await q(p,"tutorial-moves").innerText()));
+   await shot(p,c,"equipped-gameplay");
+   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
+   report.push({layout:c.name,stars:c.stars,unlocked:REWARDS.filter(r=>r.stars<=c.stars).length,loadout:expected,persisted:true,allPreviews:true,reduced:Boolean(c.reduced)});
+  }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
+ }
+ // Fresh player: locked try-on does not unlock or change the stored outfit.
+ const p=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"}),c={name:"earned-unlock"};
+ try{
+  await p.goto(url);await open(p,c);await tab(p,"scarf").click();await item(p,"crimson-scarf").click();
+  assert.ok(await q(p,"wardrobe-equip").isDisabled());assert.equal(await loadout(p),null);
+  await click(p,c,"close-wardrobe");await click(p,c,"open-continue");await q(p,"room-canvas").waitFor();
+  await click(p,c,"object-toggle");await q(p,"object-select").selectOption("brook-beam");await click(p,c,"palette-translate");
+  await enterSpellParameters(p,"translate",{dx:"12",dy:"0"});assert.ok(await q(p,"object-apply").isEnabled());await click(p,c,"object-apply");
+  await q(p,"room-canvas").focus();await p.keyboard.down("ArrowRight");
+  try{
+   await p.waitForFunction(()=>document.getElementById("tutorial-guide").dataset.lessonPhase==="bridge-jump",null,{timeout:10000});
+   await p.keyboard.down("Space");
+   try{await p.waitForFunction(()=>document.getElementById("room-stage").dataset.playerGrounded==="false",null,{timeout:5000});}
+   finally{await p.keyboard.up("Space");}
+   await q(p,"results-view").waitFor({state:"visible",timeout:15000});
+  }finally{await p.keyboard.up("ArrowRight");await p.keyboard.up("Space");}
+  assert.equal(await q(p,"results-stars").getAttribute("aria-label"),"3 out of 3 stars");await shot(p,c,"results");
+  await click(p,c,"results-title");await open(p,c);await tab(p,"scarf").click();await item(p,"crimson-scarf").click();
+  assert.equal(await q(p,"wardrobe-stars").innerText(),"★ 3 / 108 stars");assert.ok(await q(p,"wardrobe-equip").isEnabled());
+  await click(p,c,"wardrobe-equip");assert.equal((await loadout(p)).scarf,"crimson-scarf");await shot(p,c,"unlocked");
+  report.push({layout:"earned-unlock",realPortalCompletion:true,stars:3,scarf:"crimson-scarf"});
+ }finally{await p.close();}
+ assert.equal(report.length,7);console.log("WARDROBE ACCEPTANCE: six layouts, all ten rewards previewed per layout, persisted cosmetics, and one real earned unlock.");
+}finally{await writeFile(out+"/report.json",JSON.stringify(report,null,2));await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

@@ -19,7 +19,7 @@ export function mountWardrobe(document,view,wardrobe){
  function paint(ctx,m){
   if(!active)return;
   ctx.setTransform(m.scaleX,0,0,m.scaleY,0,0);ctx.clearRect(0,0,m.width,m.height);
-  const scale=Math.min(m.height*.74/1.72,m.width/3.6),camera={width:m.width,height:m.height,cx:0,cy:.88,scale};
+  const scale=Math.min(m.height*.76/1.72,m.width/(mode==="cast"?3.6:2.65)),camera={width:m.width,height:m.height,cx:0,cy:.88,scale};
   const staticPose=reduced()||mode==="idle";
   const castMode=mode==="cast",progress=reduced()?.55:Math.min(1,(elapsed%2300)/1450);
   const player={x:castMode?-.45:0,y:0,vx:mode==="walk"?7.2:0,vy:0,grounded:true,facing:1};
@@ -54,7 +54,7 @@ export function mountWardrobe(document,view,wardrobe){
   for(const b of tabs.children)b.setAttribute("aria-pressed",String(b.dataset.category===category));
   items.replaceChildren();
   for(const c of COSMETICS.filter(c=>c.category===category)){
-   const button=document.createElement("button");button.type="button";button.className="wardrobe-item";button.dataset.item=c.id;
+   const button=document.createElement("button");button.type="button";button.className="wardrobe-item";button.dataset.item=c.id;button.dataset.category=c.category;
    button.dataset.unlocked=String(wardrobe.canEquip(c.id));button.dataset.equipped=String(loadout[category]===c.id);
    button.setAttribute("aria-pressed",String(selected===c.id));
    const art=document.createElement("div");art.className="wardrobe-item-art";art.style.setProperty("--item-glow",c.colour+"66");

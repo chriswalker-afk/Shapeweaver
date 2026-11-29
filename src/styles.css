@@ -1312,3 +1312,8 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 @media(max-width:650px){.wardrobe-layout{grid-template-columns:minmax(0,1fr);gap:.75rem}.wardrobe-stage{height:200px}.wardrobe-heading{flex-wrap:wrap}.wardrobe-display{gap:.45rem}.wardrobe-collection{grid-row:1}.wardrobe-item-art{height:90px}.wardrobe-items{gap:.45rem}.wardrobe-heading button{margin-left:auto}}
 @media(max-width:360px){.wardrobe-item{padding:.38rem}.wardrobe-item-art{height:74px}.wardrobe-equipped{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:651px) and (max-height:500px){.wardrobe-stage{height:180px}.wardrobe-item-art{height:82px}}
+
+/* Frame the narrow layer artwork, not its transparent registration canvas. */
+.wardrobe-item[data-category="scarf"] .wardrobe-item-art img{transform:scale(2.1) translateX(17%);transform-origin:50% 46%}
+.wardrobe-item[data-category="staff"] .wardrobe-item-art img{transform:scale(1.12) translateX(-30%);transform-origin:center 63%}
+@media(max-width:650px){#title-view .wardrobe-link{justify-self:end;max-width:100%;white-space:normal}.wardrobe-item-art{height:90px}}

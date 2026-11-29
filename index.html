@@ -297,6 +297,7 @@
           <div class="room-playfield" id="room-playfield">
             <svg id="tutorial-speech-tail" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" hidden><path id="tutorial-speech-path"/><g id="tutorial-speech-marker" hidden><path d="M -11 -7 Q -11 -12 -6 -12 H 6 Q 11 -12 11 -7 V -1 Q 11 4 6 4 H 2 L 0 9 L -3 4 H -6 Q -11 4 -11 -1 Z" fill="#f6e2b5" stroke="#a77b47" stroke-width="1.4"/><g fill="#735139"><circle cx="-5" cy="-4" r="1.4"/><circle cx="0" cy="-4" r="1.4"/><circle cx="5" cy="-4" r="1.4"/></g></g></svg>
             <canvas id="room-canvas" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space A D W S Z" aria-label="Gatehouse puzzle. Arrow keys or WASD to move; Space or Z to jump. Click or tap an enchanted object to choose a spell."></canvas>
+            <button type="button" id="spell-preview-handle" data-preview-handle aria-label="Adjust preview position" hidden><span aria-hidden="true">✥</span></button>
           <section id="spell-palette" class="spell-palette" aria-label="Object spell card" data-docked="false" data-step="choose" data-minimized="false" hidden>
             <div class="spell-palette-heading">
               <button id="spell-drag" type="button" data-spell-drag aria-label="Move spell card. Arrow keys move it; Home resets its position." title="Drag to move · Arrow keys · Home resets" class="spell-drag"><svg viewBox="0 0 20 24" width="20" height="24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="5" r="1.7"/><circle cx="13" cy="5" r="1.7"/><circle cx="7" cy="12" r="1.7"/><circle cx="13" cy="12" r="1.7"/><circle cx="7" cy="19" r="1.7"/><circle cx="13" cy="19" r="1.7"/></svg></button>
@@ -369,7 +370,7 @@
             <button type="button" id="review-image" aria-pressed="false">Image</button>
             <button type="button" id="review-full" aria-pressed="false">Full room</button>
           </div>
-          <details id="spell-extra" class="spell-extra" hidden><summary id="spell-extra-label">Object details &amp; view tools</summary><span id="object-permissions"></span><p id="object-references" class="object-references"></p><button id="object-image" type="button" disabled>Locate image</button><button id="spell-reposition" type="button">Reset card position</button></details>
+          <details id="spell-extra" class="spell-extra" hidden><summary id="spell-extra-label">Object details &amp; view tools</summary><div id="review-handle-tools" hidden><label for="review-handle-snap">Snap <select id="review-handle-snap"><option value="1">1 unit</option><option value="0.5">½ unit</option><option value="0.1">0.1 unit</option></select></label><button type="button" id="review-focus-handle" data-preview-handle title="Focus the scene handle or use arrow keys here">Focus handle</button><p>Drag or use arrow keys. Escape cancels a drag. Revise opens exact typed entry.</p></div><span id="object-permissions"></span><p id="object-references" class="object-references"></p><button id="object-image" type="button" disabled>Locate image</button><button id="spell-reposition" type="button">Reset card position</button></details>
         </section>
         
             </div>

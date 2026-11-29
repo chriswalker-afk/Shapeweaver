@@ -41,7 +41,7 @@ export function mountPreviewHandle(button,canvas,playfield,document,view,actions
   const location=handle.type==="reflect"?handle.axis+" = "+handle.value:"("+world.x+", "+world.y+")";
   const name=handle.label+" "+location+(handle.locked?". Fixed by this mechanism.":". Drag or use arrow keys to adjust; Escape cancels a drag.");
   button.setAttribute("aria-label",name);button.setAttribute("aria-disabled",String(handle.locked));button.title=name;
-  if(sceneLabels){reserveSceneAnchor(sceneLabels,position,14);reserveSceneAnchor(sceneLabels,anchor,5);}
+  if(sceneLabels){reserveSceneAnchor(sceneLabels,position,15);reserveSceneAnchor(sceneLabels,anchor,5);const length=Math.hypot(position.x-anchor.x,position.y-anchor.y);for(let t=5;t<length-10;t+=6)reserveSceneAnchor(sceneLabels,{x:anchor.x+(position.x-anchor.x)*t/length,y:anchor.y+(position.y-anchor.y)*t/length},3); }
   if(Math.hypot(position.x-anchor.x,position.y-anchor.y)>1){
    ctx.save();ctx.strokeStyle="#ffe6b4";ctx.lineWidth=1.5;ctx.setLineDash?.([3,3]);ctx.beginPath();ctx.moveTo(anchor.x,anchor.y);ctx.lineTo(position.x,position.y);ctx.stroke();ctx.setLineDash?.([]);ctx.restore();
   }

@@ -1573,3 +1573,17 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view[data-composition="short"] .spell-entry-dock{grid-column:2;grid-row:2;border-left:1px solid #8a7894;align-content:start}
 #room-view[data-composition="roomy"] .room-scene:has(#spell-entry-dock:not([hidden])) #spell-palette[data-entry="picking"] .spell-pick-indicator{flex:1 1 16em}
 #room-view[data-composition="roomy"] .room-scene:has(#spell-entry-dock:not([hidden])) #spell-palette[data-entry="picking"] :is(.spell-pick-button,.spell-snap-field,#spell-pick-view){flex:0 1 auto}
+
+/* PR61: a precise mathematical anchor with a separate 44px hit target. */
+#room-view #spell-preview-handle{position:absolute;z-index:6;width:44px;height:44px;min-width:44px;min-height:44px;transform:translate(-50%,-50%);display:grid;place-items:center;background:transparent;border:0;padding:0;cursor:grab;touch-action:none;user-select:none;color:#fff0cc}
+#room-view #spell-preview-handle[hidden]{display:none!important}
+#room-view #spell-preview-handle span{display:grid;place-items:center;width:26px;height:26px;box-sizing:border-box;border:2px solid #ffe9b5;border-radius:50%;background:#3a294d;color:#fff0cc;font:700 17px/1 system-ui,sans-serif;box-shadow:0 0 0 2px #211c31,0 2px 6px #171323a0;pointer-events:none}
+#room-view #spell-preview-handle[data-locked="true"]{cursor:default}
+#room-view #spell-preview-handle[data-locked="true"] span{font-size:13px;border-color:#c7b69e;background:#53495c}
+#room-view #spell-preview-handle[data-dragging="true"]{cursor:grabbing}
+#room-view #spell-preview-handle:focus-visible{outline:2px solid #fff1c4;outline-offset:-3px;border-radius:50%}
+#room-view #room-playfield[data-handle-dragging="true"]{height:var(--handle-held-height);min-height:var(--handle-held-height);align-self:start}
+#room-view #review-handle-tools:not([hidden]){display:flex;align-items:center;gap:.35rem .6rem;flex-wrap:wrap;margin:.35rem 0;padding:.35rem;border:1px solid #776581;border-radius:.3rem}
+#room-view #review-handle-tools label{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+#room-view #review-handle-tools select,#room-view #review-focus-handle{min-height:44px;min-width:44px;max-width:100%}
+#room-view #review-handle-tools p{flex-basis:100%;margin:0;font-size:.85em}

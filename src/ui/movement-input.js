@@ -15,7 +15,7 @@ export function mountMovementInput(document,view,enabled,onChange=()=>{}){
   }
   function release(source){if(held.delete(source))changed();}
   function clear(){held.clear();jump=false;changed();}
-  function editable(target,code){return Boolean(target?.closest?.("input, select, textarea, [contenteditable], [data-spell-drag], [data-tutorial-scroll]")||(code==="Space"&&target?.closest?.("button, a, summary")));}
+  function editable(target,code){return Boolean(target?.closest?.("input, select, textarea, [contenteditable], [data-spell-drag], [data-preview-handle], [data-tutorial-scroll]")||(code==="Space"&&target?.closest?.("button, a, summary")));}
   on(view,"keydown",event=>{
     const action=KEY[event.code];
     if(event.defaultPrevented||!action||!enabled()||editable(event.target,event.code)||event.altKey||event.ctrlKey||event.metaKey)return;
@@ -24,7 +24,7 @@ export function mountMovementInput(document,view,enabled,onChange=()=>{}){
   });
   on(view,"keyup",event=>{if(KEY[event.code])release("key:"+event.code);});
   on(document,"focusin",event=>{
-    if(!event.target?.closest?.("input, select, textarea, [contenteditable], [data-spell-drag], [data-tutorial-scroll]"))return;
+    if(!event.target?.closest?.("input, select, textarea, [contenteditable], [data-spell-drag], [data-preview-handle], [data-tutorial-scroll]"))return;
     // A held movement key must not keep walking when the user begins typing.
     for(const source of [...held.keys()])if(source.startsWith("key:")||source.startsWith("button:"))release(source);
     if(!pressed("jump"))jump=false;
@@ -58,7 +58,7 @@ export function mountMovementInput(document,view,enabled,onChange=()=>{}){
 export function restorePointerGameplayFocus(event,document,canvas,root,enabled){
  if(!enabled||event.defaultPrevented||!(event.detail>0||event.pointerType==="touch"))return false;
  const button=event.target?.closest?.("button");
- if(!button||!root?.contains?.(button)||button.closest?.("dialog, [data-move], [data-spell-drag]"))return false;
+ if(!button||!root?.contains?.(button)||button.closest?.("dialog, [data-move], [data-spell-drag], [data-preview-handle]"))return false;
  if(document.activeElement!==button)return false;
  canvas.focus?.({preventScroll:true});return true;
 }

@@ -65,7 +65,7 @@ async function assertSpeech(page,c){
   const guide=q("tutorial-guide"),field=q("room-playfield"),card=q("spell-palette"),dismiss=q("tutorial-dismiss");
   return {guide:r(guide),field:r(field),card:card.hidden?null:r(card),dismiss:r(dismiss),mode:guide.dataset.placement,
    anchor:guide.dataset.anchorVisible,font:parseFloat(getComputedStyle(guide).fontSize),pointer:getComputedStyle(guide).pointerEvents,
-   tail:q("tutorial-speech-tail").hidden,worldWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
+   tail:getComputedStyle(q("tutorial-speech-tail")).display==="none",worldWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
  });
  assert.ok(info.font>=16,c.name+" readable dialogue "+JSON.stringify(info));
  assert.ok(info.dismiss.width>=44&&info.dismiss.height>=44,c.name+" accessible dismiss");

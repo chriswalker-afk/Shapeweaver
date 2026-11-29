@@ -4,6 +4,8 @@ import {projectedBounds} from "./spell-palette.js";
 import {playerBox} from "../physics/collision.js";
 const pad=(b,n)=>({left:b.left-n,right:b.right+n,top:b.top-n,bottom:b.bottom+n});
 const writeText=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value;};
+const hidden=(el,value)=>{if(el&&el.hasAttribute("hidden")!==value)el.toggleAttribute("hidden",value);};
+const attr=(el,key,value)=>{if(el&&el.getAttribute(key)!==value)el.setAttribute(key,value);};
 function localRect(el,parent){
  const a=el.getBoundingClientRect(),b=parent.getBoundingClientRect();
  return {left:a.left-b.left,right:a.right-b.left,top:a.top-b.top,bottom:a.bottom-b.top};
@@ -22,7 +24,7 @@ export function createTutorialDialogue(document,view,field){
   if(!available)return;
   const parent=next==="float"?field:next==="dock"?dock:home;
   if(guide.parentElement!==parent)parent.append(guide);
-  dock.hidden=next!=="dock";tail.hidden=true;
+  dock.hidden=next!=="dock";hidden(tail,true);
   guide.setAttribute("data-placement",next);
   if(content){
    if(next==="dock"){content.setAttribute("tabindex","0");content.setAttribute("data-tutorial-scroll","true");}
@@ -42,7 +44,7 @@ export function createTutorialDialogue(document,view,field){
   show.hidden=!lesson;
   show.setAttribute("aria-pressed",String(enabled));writeText(show,enabled?"Hide tutorial":"Show tutorial");
   dismiss.hidden=!lesson;message=enabled?presentation:null;
-  if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;detail.hidden=true;guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}
+  if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;dehidden(tail,true);guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}
   const old=guide.dataset.lessonKey,newKey=[presentation.phase,presentation.story,presentation.action,presentation.detail].join("|");
   guide.setAttribute("data-lesson-key",newKey);
   guide.setAttribute("data-spell",presentation.type);
@@ -62,19 +64,19 @@ export function createTutorialDialogue(document,view,field){
   if(wanted!==mode)relocate(wanted);
   const anchor=worldToScreen(camera,{x:player.x,y:player.y+1.48});
   const anchorVisible=anchor.x>=0&&anchor.x<=camera.width&&anchor.y>=0&&anchor.y<=camera.height;
-  guide.setAttribute("data-anchor-visible",String(anchorVisible));
-  tail.setAttribute("viewBox","0 0 "+camera.width+" "+camera.height);
+  attr(guide,"data-anchor-visible",String(anchorVisible));
+  attr(tail,"viewBox","0 0 "+camera.width+" "+camera.height);
   if(mode==="dock"){
    // Pair the compact portrait panel with a speech marker over the actual actor.
-   path.hidden=true;path.setAttribute("display","none");
+   hidden(path,true);
    if(marker){
     const visible=anchorVisible&&anchor.y>=24;
-    marker.hidden=!visible;marker.setAttribute("display",visible?"inline":"none");tail.hidden=!visible;
-    marker.setAttribute("transform","translate("+anchor.x+" "+(anchor.y-18)+")");
-   }else tail.hidden=true;
+    hidden(marker,!visible);hidden(tail,!visible);
+    attr(marker,"transform","translate("+Math.round(anchor.x)+" "+Math.round(anchor.y-18)+")");
+   }else hidden(tail,true);
    return;
   }
-  path.hidden=false;path.removeAttribute("display");if(marker){marker.hidden=true;marker.setAttribute("display","none");}
+  hidden(path,false);hidden(marker,true);
   const size={width:guide.offsetWidth,height:guide.offsetHeight};
   if(!size.width||!size.height)return;
   const p=playerBox(player),exit=room.exit;
@@ -101,11 +103,12 @@ export function createTutorialDialogue(document,view,field){
    // A single fallback for this room/viewport, not an oscillating reflow.
    forcedDock=true;relocate("dock");return;
   }
-  previous=next;guide.style.left=Math.round(next.x)+"px";guide.style.top=Math.round(next.y)+"px";
-  guide.setAttribute("data-side",next.side);
+  previous=next;const x=Math.round(next.x)+"px",y=Math.round(next.y)+"px";
+  if(guide.style.left!==x)guide.style.left=x;if(guide.style.top!==y)guide.style.top=y;
+  attr(guide,"data-side",next.side);
   const d=dialogueTail(next,size,anchor);
-  tail.hidden=!d;tail.setAttribute("viewBox","0 0 "+camera.width+" "+camera.height);
-  path.setAttribute("d",d);path.setAttribute("data-leader",String(!d.endsWith("Z")));
+  hidden(tail,!d);attr(tail,"viewBox","0 0 "+camera.width+" "+camera.height);
+  attr(path,"d",d);attr(path,"data-leader",String(!d.endsWith("Z")));
  }
  return {available,setMessage,layout,get target(){return message?.target??null;},
   reset(){forcedDock=false;previous=null;},destroy(){clearHighlight();relocate("rail");}};

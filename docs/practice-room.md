@@ -32,3 +32,6 @@ New required browser job: all stations and their initial object permissions
 on desktop, essentials and linked assemblies on every other layout;
 genuine Apply, move counts, undo, reset, selector, title, no progress writes,
 no guide or result, actual screenshots. Inspect before accepting.
+
+### First CI follow-up
+At 8057cb5, new semantic catalogue/commit/portal unit tests passed; three old translation-ui assertions expected the obsolete movement fixture and preview-only practice. Replace them with actual independent practice translation and rotation commits, exact geometry, move accounting, hidden hint/guide and absent results. Update the inherited HUD test to check the actual new practice ladder. No campaign assertions removed.

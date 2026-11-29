@@ -68,9 +68,10 @@ test("first tutorial selection, actual Apply, animation locks, reset, and separa
   assert.equal(c.getPlayer().completed,true);assert.equal(c.getPlayer().respawns,0);
   assert.match(els["tutorial-guide"].textContent,/using 1 translation/);
   click("reset-practice");assert.equal(c.room.objects[0].vertices[0][0],3);assert.equal(c.getRecords().length,0);assert.equal(c.getPlayer().completed,false);
-  c.setActive(false);c.setLevel("room");assert.equal(c.room.id,"gatehouse-movement-preview");assert.equal(els["tutorial-tools"].hidden,true);
-  c.setActive(true);click("object-toggle");c.inspector.selectObject("beam");c.inspector.selectType("translate");c.inspector.showPreview({dx:14,dy:-3.65});
-  assert.equal(els["object-apply"].hidden,true);c.destroy();
+  c.setActive(false);c.setLevel("room");assert.equal(c.room.id,"practice-basics");assert.equal(els["tutorial-tools"].hidden,false);assert.equal(els["tutorial-hint"].hidden,true);
+  c.setActive(true);click("object-toggle");c.inspector.selectObject("practice-crate");c.inspector.selectType("translate");c.inspector.showPreview({dx:2,dy:0});
+  assert.equal(els["object-apply"].hidden,false);assert.equal(els["object-apply"].disabled,false);assert.equal(c.getRecords().length,0);
+  click("object-apply");frame(45);assert.equal(c.room.objects.find(o=>o.id==="practice-crate").vertices[0][0],7);assert.equal(c.getRecords().length,1);assert.equal(c.getResult(),null);assert.equal(c.getPlayer().completed,false);c.destroy();
  }
 });
 
@@ -105,8 +106,9 @@ test("second tutorial validates angle, direction and exact centre; applies, anim
   assert.match(els["tutorial-guide"].textContent,/using 1 rotation/);
   click("reset-practice");assert.deepEqual(c.room.objects[0].vertices[0],[14,3]);assert.equal(c.getRecords().length,0);assert.equal(c.getPlayer().completed,false);
   c.setLevel("level1");assert.equal(c.room.id,"gatehouse-01");assert.match(els["room-chapter"].textContent,/Level 1.*Translation/);
-  c.setLevel("room");assert.equal(els["tutorial-tools"].hidden,true);click("object-toggle");c.inspector.selectObject("gate");c.inspector.selectType("rotate");
-  c.inspector.showPreview({angle:90,direction:"anticlockwise",cx:31.2,cy:6});assert.equal(els["object-apply"].hidden,true);
+  c.setLevel("room");assert.equal(els["tutorial-tools"].hidden,false);assert.equal(els["tutorial-hint"].hidden,true);click("object-toggle");c.inspector.selectObject("practice-turn");c.inspector.selectType("rotate");
+  c.inspector.showPreview({angle:90,direction:"anticlockwise",cx:12,cy:7});assert.equal(els["object-apply"].hidden,false);assert.equal(els["object-apply"].disabled,false);
+  click("object-apply");frame(50);assert.equal(c.getRecords().length,1);assert.deepEqual(c.room.objects.find(o=>o.id==="practice-turn").vertices,[[12,7],[12,10],[10,10]]);assert.equal(c.getResult(),null);
   c.destroy();
  }
 });
@@ -376,7 +378,7 @@ test("five-stage hints reveal only on request and never alter inspector fields, 
  click("tutorial-guidance-toggle");assert.equal(els["tutorial-guide"].hidden,false);
  click("tutorial-hint");click("reset-practice");assert.equal(c.getTutorialState().hintStage,0);
  click("tutorial-hint");assert.equal(c.recoverPlayer(),true);assert.equal(c.getTutorialState().hintStage,0);
- c.setLevel("room");assert.equal(els["tutorial-tools"].hidden,true);assert.equal(c.setHintStage(1),false);c.destroy();
+  c.setLevel("room");assert.equal(els["tutorial-tools"].hidden,false);assert.equal(els["tutorial-hint"].hidden,true);assert.equal(els["tutorial-guide"].hidden,true);assert.equal(c.setHintStage(1),false);c.destroy();
 });
 
 test("compact view controls collapse safely, picking can always be closed, Escape dismisses interaction",()=>{

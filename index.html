@@ -204,7 +204,7 @@
             <div class="hud-tool-group"><span class="hud-group-label">Camera</span>
               <div class="camera-controls" aria-label="Camera and coordinate tools">
                 <button type="button" id="camera-overview" aria-pressed="true">Full room</button>
-                <button type="button" id="camera-inspect" aria-pressed="false">Inspect</button>
+                <button type="button" id="camera-inspect" aria-pressed="true">Adaptive</button>
                 <div class="zoom-controls" role="group" aria-label="Zoom">
                   <button type="button" id="camera-zoom-out" aria-label="Zoom out" disabled>−</button>
                   <button type="button" id="camera-zoom-in" aria-label="Zoom in">+</button>
@@ -216,6 +216,11 @@
                   <button type="button" id="camera-down" aria-label="Pan down" disabled>↓</button>
                 </div>
                 <button type="button" id="follow-toggle" class="room-back" aria-pressed="true">Follow</button>
+                <button type="button" id="camera-map-toggle" aria-expanded="false" aria-controls="camera-map-panel">Map</button>
+              </div>
+              <div id="camera-map-panel" class="camera-map-panel" hidden>
+                <svg id="camera-map" role="img" aria-label="Room overview, gold outline is the current view. Click or tap to reframe; use pan buttons for keyboard navigation." preserveAspectRatio="xMidYMid meet"><g id="camera-map-world"></g><rect id="camera-map-view" fill="#f5df9d" fill-opacity=".12" stroke="#ffdf91" stroke-width="2" vector-effect="non-scaling-stroke"/><circle id="camera-map-player" r=".48" fill="#e1b6ff" stroke="#37263c" stroke-width="1" vector-effect="non-scaling-stroke"/><circle id="camera-map-portal" r=".64" fill="#99e5d3" stroke="#302439" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+                <span>Gold: current view · Purple: apprentice · Mint: portal. Tap to reframe.</span>
               </div>
             </div>
             <div class="hud-tool-group"><span class="hud-group-label">Mathematics</span>
@@ -231,7 +236,7 @@
           <div class="stage-tools" role="group" aria-label="Quick puzzle tools">
             <div class="coordinate-controls primary-tools">
               <button type="button" id="grid-toggle" class="hud-button hud-view-tool" aria-label="Grid" aria-pressed="true" title="Toggle coordinate grid"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span data-hud-label>Grid: on</span></button>
-              <button type="button" id="quick-camera" class="hud-button hud-view-tool" aria-label="Close-up or full room" aria-pressed="false" title="Zoom in and follow the apprentice; press again for the full room"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M12 8v8M8 12h8"/></svg><span data-hud-label>Close-up</span></button>
+              <button type="button" id="quick-camera" class="hud-button hud-view-tool" aria-label="Toggle full room or adaptive camera" aria-pressed="true" title="Show full room; press again for adaptive framing"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M12 8v8M8 12h8"/></svg><span data-hud-label>Full room</span></button>
             </div>
             
             <button type="button" id="object-toggle" class="hud-button object-primary" aria-label="Find object" aria-expanded="false" aria-controls="spell-palette" title="Find an object by name or use the glowing objects in the world"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 11-11 3 3L7 23ZM16 2v4M14 4h4M5 3v4M3 5h4M21 14v4M19 16h4"/></svg><span data-hud-label>Find object</span></button>

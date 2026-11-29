@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import {createStaticServer} from "./serve.mjs";
 import {verifyDist} from "./verify-dist.mjs";
 import {LEVELS} from "../src/levels/campaign.js";
-import {createCamera,worldToScreen} from "../src/rendering/camera.js";
+import {visibleWorldPoint,fullRoom} from "./spell-qa-helpers.mjs";
 const root=fileURLToPath(new URL("../dist/",import.meta.url));await verifyDist(root);
 const server=createStaticServer({root,basePath:"/Shapeweaver/"});await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const browser=await chromium.launch({headless:true}),url="http://127.0.0.1:"+server.address().port+"/Shapeweaver/",out="browser-qa/graphical-spell-review";await mkdir(out,{recursive:true});
@@ -15,10 +15,8 @@ const cases=[{name:"desktop",width:1366,height:768},{name:"small-desktop",width:
 const field=(page,name)=>page.locator('#object-fields [name="'+name+'"]'),canvas=page=>page.locator("#room-canvas"),pick=page=>page.locator("#spell-pick"),apply=page=>page.locator("#object-apply"),moves=page=>page.locator("#tutorial-moves");
 async function worldClick(page,c,level,point,mode="overview"){
  await canvas(page).scrollIntoViewIfNeeded();
- const b=await canvas(page).boundingBox();assert.ok(b);
- const focus={x:level.room.spawn.x,y:level.room.spawn.y+.8},camera=createCamera(level.room.bounds,b.width,b.height,mode,focus);
- const p=worldToScreen(camera,point);assert.ok(p.x>=0&&p.x<=b.width&&p.y>=0&&p.y<=b.height,c.name+" target is inside the actual camera");
- const x=b.x+p.x,y=b.y+p.y;await exposeWorldPoint(page,x,y,Boolean(c.touch));
+ const {x,y}=await visibleWorldPoint(page,point,mode!=="inspect");
+ await exposeWorldPoint(page,x,y,Boolean(c.touch));
  if(c.touch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
 }
 async function arm(page){
@@ -113,6 +111,7 @@ try{
    await page.locator("#tutorial-show").click();assert.ok(await guide.isVisible());assert.ok(await page.locator("#tutorial-show").isHidden());
    assert.equal(await moves(page).innerText(),"Moves: 0");await assertSpeech(page,c);
    await page.screenshot({path:out+"/"+c.name+"-speech.png",fullPage:true});
+   await fullRoom(page);
    if(c.name==="desktop"){
     await page.locator("#tutorial-hint").click();assert.match(await page.locator("#tutorial-hint-title").innerText(),/Hint 1 of 5/);
     for(let i=0;i<3;i++)await page.locator("#tutorial-hint-next").click();
@@ -149,7 +148,7 @@ try{
    await checkValues(page,{dx:5.5,dy:1.5});assert.equal(await moves(page).innerText(),"Moves: 0");assert.equal(await grid.getAttribute("aria-pressed"),expectedGrid,"temporary grid does not change preference");
    await backSpell(page);await arm(page);await page.keyboard.press("Escape");assert.equal(await pick(page).getAttribute("aria-pressed"),"false");assert.ok(await card.isVisible());await checkValues(page,{dx:5.5,dy:1.5});assert.ok(await apply(page).isDisabled());
    if(c.name==="desktop"){
-    await arm(page);await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");
+    await arm(page);await fullRoom(page);await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");
     await worldClick(page,c,brook,{x:5.5,y:4.5},"inspect");await checkValues(page,{dx:2.5,dy:1.5});await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"false");await backSpell(page);
    }
    await arm(page);await worldClick(page,c,brook,{x:15,y:3});await checkValues(page,{dx:12,dy:0});await stepIs(page,"review");assert.ok(await apply(page).isEnabled());assert.equal(await moves(page).innerText(),"Moves: 0");

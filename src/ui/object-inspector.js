@@ -73,7 +73,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(pickLabel)pickLabel.textContent=parameterPicking?"Cancel pick":title;
     if(snapInput)snapInput.value=String(parameterSnap);
     if(pickHelp)pickHelp.textContent=parameterPicking?(pickMessage||"Click or tap the grid."):(ref?ref.id+" = "+format(ref.point)+". Pick its image or type the vector.":type==="reflect"?"Position the mirror or type its equation.":centre?"Pick the marked centre or type coordinates.":"Pick or type the centre.");
-    if(indicator){indicator.hidden=!parameterPicking;indicator.textContent=parameterPicking?(pickMessage||"Click or tap the grid"):"";}
+    if(indicator){indicator.hidden=!parameterPicking;indicator.textContent=parameterPicking?(pickMessage||"Tap the grid. Full room shows off-screen points."):"";}
     for(const [value,button] of angleButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("angle")?.value===value));
     for(const [value,button] of directionButtons)button?.setAttribute("aria-pressed",String(type==="rotate"&&field("direction")?.value===value));
     syncStep();

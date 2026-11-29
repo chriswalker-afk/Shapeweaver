@@ -682,7 +682,7 @@ test("the horizontal ladder is a solid bridge, then a climbable ladder after saf
 test("presentation controls locate actual geometry without casting and restore movement follow",()=>{
  const f=fixture(true),{controller:c,els}=f,click=id=>els[id].fire("click");
  c.setLevel("level36");c.setActive(true);const initial=JSON.stringify(c.room);
- click("quick-camera");assert.ok(c.getCamera().zoom>1);click("quick-camera");assert.equal(c.getCamera().zoom,1);
+ click("quick-camera");assert.equal(c.getCamera().zoom,1);click("quick-camera");assert.ok(c.getCamera().zoom>1);click("quick-camera");assert.equal(c.getCamera().zoom,1);
  c.setObjectMode(true);c.inspector.selectObject("ascent-crystal");assert.equal(els["object-locate"].disabled,false);
  click("object-locate");assert.ok(c.getCamera().zoom>1);c.inspector.selectType("reflect");assert.ok(c.inspector.showPreview({line:"x=45"}).ok);click("object-image");assert.ok(c.getCamera().cx>60);
  c.setObjectMode(false);assert.ok(c.getCamera().cx<40);assert.equal(JSON.stringify(c.room),initial);assert.equal(c.getAttemptSummary().moves,0);
@@ -731,7 +731,7 @@ test("reset confirmation pauses movement, cancellation keeps the attempt and con
 
 test("world click directly selects an enchanted object, four spells reflect permissions, and movement stays independent",()=>{
  const f=fixture(true),{controller:c,els,view,frame}=f,click=id=>els[id].fire("click");
- c.setLevel("level1");c.setActive(true);
+ c.setLevel("level1");c.setActive(true);c.setMode("overview");
  const target=worldToScreen(c.getCamera(),{x:6,y:3.25});
  els["room-canvas"].fire("pointermove",{clientX:target.x,clientY:target.y,pointerType:"mouse"});frame(2);
  assert.equal(els["room-stage"].attributes["data-hovered-object"],"brook-beam");
@@ -749,7 +749,7 @@ test("world click directly selects an enchanted object, four spells reflect perm
  assert.equal(c.inspector.getState().preview.ok,false,"apprentice on beam invalidates live preview");
  assert.equal(els["object-apply"].disabled,true);click("object-apply");assert.equal(c.getRecords().length,0);
  click("spell-palette-close");assert.equal(c.inspector.getState().active,false);assert.equal(els["spell-palette"].hidden,true);
- c.setLevel("level1");c.setActive(true);
+ c.setLevel("level1");c.setActive(true);c.setMode("overview");
  const p=worldToScreen(c.getCamera(),{x:7,y:3.25});
  els["room-canvas"].fire("click",{clientX:p.x,clientY:p.y});
  const empty=worldToScreen(c.getCamera(),{x:20,y:10});
@@ -765,7 +765,7 @@ function stagedFixture(level,point,spell){
  const world=(x,y,event="click")=>{const p=worldToScreen(c.getCamera(),{x,y});els["room-canvas"].fire(event,{clientX:p.x,clientY:p.y,pointerType:"mouse"});};
  const field=name=>els["object-fields"].querySelectorAll().find(e=>e.name===name);
  const submit=()=>els["object-form"].fire("submit"),back=()=>click("spell-back"),step=()=>c.inspector.getState().step;
- c.setLevel(level);c.setActive(true);world(...point);click("palette-"+spell);
+ c.setLevel(level);c.setActive(true);c.setMode("overview");world(...point);click("palette-"+spell);
  return {...f,c,click,world,field,submit,back,step};
 }
 test("translation shows only vector entry, picks exact signed values, and never casts until review Apply",()=>{
@@ -849,7 +849,7 @@ test("back and cancelled picking cannot restore a stale Apply after the apprenti
 
 test("trusted canvas touch activation selects, previews and dismisses once without a compatibility click",()=>{
  const {controller:c,els}=fixture(true),canvas=els["room-canvas"];
- c.setLevel("level1");c.setActive(true);
+ c.setLevel("level1");c.setActive(true);c.setMode("overview");
  const at=(x,y)=>worldToScreen(c.getCamera(),{x,y});
  const tap=(x,y,compat=false)=>{const p=at(x,y),e={pointerType:"touch",pointerId:7,isPrimary:true,button:0,clientX:p.x,clientY:p.y};
   canvas.fire("pointerdown",e);canvas.fire("pointerup",e);if(compat)canvas.fire("click",e);};

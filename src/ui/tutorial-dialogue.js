@@ -128,5 +128,5 @@ export function createTutorialDialogue(document,view,field){
   attr(path,"d",d);attr(path,"data-leader",String(!d.endsWith("Z")));
  }
  return {available,setMessage,layout,get target(){return message?.target??null;},
-  reset(){forcedDock=false;previous=null;},destroy(){clearHighlight();placeHint(false);relocate("rail");}};
+  reset(){forcedDock=false;reviewDock=false;previous=null;},destroy(){clearHighlight();placeHint(false);relocate("rail");}};
 }

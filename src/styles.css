@@ -1236,3 +1236,14 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
  #room-view .room-scene:has(#spell-review-dock:not([hidden])){grid-template-rows:auto minmax(max(190px,29dvh),1fr) auto}
  #room-view #spell-palette[data-review="true"]{padding:.35rem .45rem}
 }
+
+/* Maintain actual, keyboard-operable disclosure controls at large text.
+   Never leave the action footer below a scrollable inner panel. */
+#room-view #spell-palette[data-review="true"] #spell-extra:not([open]) summary{min-height:44px}
+#room-view #spell-palette[data-review="true"] #spell-extra[open]{
+ padding:.25rem .4rem;background:#292337;border:1px solid #75657c;border-radius:.4rem;
+}
+#room-view #spell-palette[data-review="true"] #spell-extra [id="object-image"]{min-height:44px}
+#room-view #spell-palette[data-review="true"] #spell-preview-state[data-state="invalid"]{color:#ffd1c9}
+#room-view #spell-palette[data-review="true"] #spell-action-footer #object-apply{background:#e6c18c;color:#302438}
+#room-view #spell-palette[data-review="true"] #spell-action-footer #object-apply:disabled{background:#484052;color:#c8bbc8;opacity:1}

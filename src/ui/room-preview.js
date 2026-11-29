@@ -86,6 +86,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   let focusView=false,locating=false,dirty=true;
   const framing=createAdaptiveCameraController();
   let pointerCamera=null,pointerId=null,pointerRect=null,overviewOpen=false;
+  let reviewView="both",wasReview=false;
+  const reviewButtons=Object.fromEntries(["both","source","image","full"].map(v=>[v,$("review-"+v)]));
   function cue(name){if(!document.hidden)audio.play(name);}
   function updatePresentation(){
     root?.setAttribute?.("data-focus",String(focusView));
@@ -190,6 +192,13 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     // Read-only rendered projection, useful for exact browser hit testing.
     host.setAttribute?.("data-camera",JSON.stringify(camera));
     const inspection=inspector?.getState();if(locateButton)locateButton.disabled=!objectMode||!inspection?.selected;if(imageButton)imageButton.disabled=!objectMode||parameterPicking||!inspection?.preview?.geometry;
+    const reviewing=Boolean(objectMode&&inspection?.step==="review");
+    const visibleReview=reviewing?(framing.intent==="overview"?"full":framing.intent==="manual"?"manual":reviewView):"";
+    host.setAttribute?.("data-review-view",visibleReview);
+    for(const [name,button] of Object.entries(reviewButtons))if(button){
+      button.setAttribute("aria-pressed",String(visibleReview===name));
+      button.disabled=!reviewing||(name==="image"&&!inspection?.preview?.geometry);
+    }
     const gridStatus=(grid||parameterPicking)&&plan?" · Grid "+plan.minorStep+(plan.minorStep===1?" unit":" units"):"";
     const zoomLabel=Number(camera.zoom.toFixed(2));
     const label=(framing.intent==="overview"?"Full room":(framing.intent==="adaptive"?"Adaptive":"Manual")+" · "+zoomLabel+"× fit")+gridStatus+" · "+(animation?"Casting "+actionLabel().toLowerCase():parameterPicking?"Choosing spell point":picking?"Picking coordinates":room.tutorial?"Level "+room.number:"Practice room");
@@ -206,10 +215,15 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const visual=reducedMotion()?{player,motion}:interpolateApprentice(previousVisual,player,previousMotion,motion,renderAlpha);
     const previousCamera=camera,inspection=inspector?.getState();
     const selected=inspection?.objects.find(o=>o.id===inspection.selected),card=$("spell-palette");
+    const reviewing=Boolean(objectMode&&inspection?.step==="review");
+    if(reviewing!==wasReview){reviewView="both";wasReview=reviewing;}
+    if(reviewView==="image"&&!inspection?.preview?.geometry)reviewView="both";
+    const related=reviewing?(inspection.preview?.attachedImages??[]).map(a=>inspection.objects.find(o=>o.id===a.id||o.id===a.objectId)).filter(Boolean):[];
     camera=framing.update({bounds:room.bounds,width:metrics.width,height:metrics.height,player,
       object:selected,preview:inspection?.preview,editing:objectMode,picking:picking||Boolean(inspection?.parameterPicking),
       casting:Boolean(animation),reduced:reducedMotion(),forceHold:Boolean(pointerCamera),
-      card:card&&!card.hidden&&inspection?.step!=="review"?{width:card.offsetWidth,height:card.offsetHeight}:null});
+      card:card&&!card.hidden&&!reviewing?{width:card.offsetWidth,height:card.offsetHeight}:null,
+      reviewView:reviewing?reviewView:null,related});
     if(previousCamera&&["width","height","cx","cy","scale"].some(k=>Math.abs(previousCamera[k]-camera[k])>1e-7))inspector?.trackParameter(camera,null);
     const progress=animation?castProgress(animation.elapsed/animation.duration):0;
     const frame=animation?resolveMechanisms(TUTORIALS[animation.type].frame(room,animation.transition,progress)):room;
@@ -252,8 +266,16 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   const listeners=[];
   function on(element,event,fn){if(!element?.addEventListener)return;element.addEventListener(event,fn);listeners.push([element,event,fn]);}
   function redraw(){dirty=false;viewport?.resize();if(!camera)updateControls();}
+  function selectReviewView(next){
+    const s=inspector?.getState();
+    if(!camera||!objectMode||s?.step!=="review"||!Object.hasOwn(reviewButtons,next)||(next==="image"&&!s.preview?.geometry))return false;
+    locating=false;reviewView=next;
+    framing.setIntent(next==="full"?"overview":"adaptive");redraw();
+    return true;
+  }
   function locateGeometry(image=false){
     if(!objectMode||!camera)return false;
+    if(inspector?.getState().step==="review")return selectReviewView(image?"image":"source");
     const s=inspector?.getState(),object=s?.objects.find(o=>o.id===s.selected);
     const geometry=image?s?.preview?.geometry:object;if(!geometry)return false;
     const points=[...geometry.vertices,...(geometry.hinge?[geometry.hinge]:[]),...(!image&&object.fixedCentre?[object.fixedCentre]:[])];
@@ -265,7 +287,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   function setMode(next){
     if(next!=="overview"&&next!=="inspect"&&next!=="adaptive"&&next!=="manual")return false;
     const intent=next==="inspect"?"adaptive":next;
-    framing.setIntent(intent);locating=false;redraw();return true;
+    framing.setIntent(intent);locating=false;if(intent==="adaptive")reviewView="both";redraw();return true;
   }
   function useCamera(next){framing.setManual(next);redraw();}
   function pan(dx,dy){if(!camera||camera.zoom<=1)return false;locating=false;useCamera(panCamera(camera,room.bounds,dx,dy));return true;}
@@ -354,6 +376,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   on(mapButton,"click",()=>{overviewOpen=!overviewOpen;redraw();});
   on(mapSvg,"click",chooseMap);
   on(locateButton,"click",()=>locateGeometry(false));on(imageButton,"click",()=>locateGeometry(true));
+  for(const [name,button] of Object.entries(reviewButtons))on(button,"click",()=>selectReviewView(name));
   on(focusButton,"click",()=>{setFocusView(!focusView);canvas.focus?.({preventScroll:true});});
   on(soundButton,"click",()=>{audio.setEnabled(!preferences.sound);updatePresentation();if(preferences.sound)cue("checkpoint");});
   on(motionButton,"click",()=>{preferences.setReduced(!preferences.reduced);updatePresentation();redraw();});
@@ -522,7 +545,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   // Session-local trusted snapshot: never serialized or loaded from storage.
   function captureAttempt(){return {room,player:{...player},history,lastSafe};}
   function setLevel(key,attempt=null){
-    canvasTap.reset();speech.reset();framing.reset();pointerCamera=null;pointerId=null;pointerRect=null;overviewOpen=false;mapKey="";
+    canvasTap.reset();speech.reset();framing.reset();reviewView="both";wasReview=false;pointerCamera=null;pointerId=null;pointerRect=null;overviewOpen=false;mapKey="";
     initialRoom=validateRoom(Object.hasOwn(LEVELS,key)?LEVELS[key]:GATEHOUSE_PREVIEW);
     toolsOpen=false;
     const heading=$("room-heading"),chapter=$("room-chapter");
@@ -567,7 +590,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   on(host,"click",event=>{if((event.target===canvas||!event.target)&&!picking&&!objectMode)canvas.focus?.({preventScroll:true});});
   updateControls();updateGuide();
   return {get room(){return room;},setLevel,captureAttempt,setActive,resetPlayer,setObjectMode,inspector,undoCast,recoverPlayer,getResult:()=>result,setToolsOpen,getToolsOpen:()=>toolsOpen,setGuidance,setHintStage,getTutorialState:()=>({guidanceEnabled,hintStage,step:contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation})?.step??null}),getAttemptSummary:()=>attemptSummary(history,player),getRecords:()=>history.entries.map(e=>e.record),getPlayer:()=>({...player}),setMode,pan,changeZoom,setOverlay,setPicking,setSnap,pickAt,enterPoint,clearPoint,
-    getCamera:()=>camera,locateGeometry,setFocusView,getPresentation:()=>({focus:focusView,sound:preferences.sound,reduced:reducedMotion()}),getCoordinateState:()=>({grid,axes,picking,snap,point:point?{...point}:null}),
+    getCamera:()=>camera,locateGeometry,selectReviewView,setFocusView,getPresentation:()=>({focus:focusView,sound:preferences.sound,reduced:reducedMotion()}),getCoordinateState:()=>({grid,axes,picking,snap,point:point?{...point}:null}),
     refresh:()=>viewport?.resize(),
     destroy(){loop.stop();audio.destroy();input.destroy();canvasTap.destroy();paletteLayout.destroy();speech.destroy();inspector?.destroy();viewport?.destroy();images.destroy();for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

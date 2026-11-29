@@ -33,3 +33,8 @@ filter counts, return focus, persisted equipment, earned first reward and
 real expanded milestone reveal. Preserve all existing PR56 results, camera,
 spell review, campaign and tutorial regressions. Inspect actual screenshots
 before merging; check exact hosted release after merge.
+
+Final integration: removed obsolete PR55 thumbnail transforms so the shared
+crop rules apply consistently. The browser gallery equips all 24 items
+through normal UI in seven mixed outfits, captures each in actual Practice
+Room gameplay, and repeats with reduced motion.

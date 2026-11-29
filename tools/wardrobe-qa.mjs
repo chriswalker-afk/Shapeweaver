@@ -98,6 +98,39 @@ try{
    report.push({layout:c.name,stars:c.stars,unlocked:REWARDS.filter(r=>r.stars<=c.stars).length,loadout:expected,persisted:true,allPreviews:true,reduced:Boolean(c.reduced)});
   }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
  }
+ // Capture every cosmetic in the actual gameplay renderer, with the same
+ // outfits in ordinary and reduced-motion settings. Seed only official
+ // bests; all equip actions still use the public wardrobe.
+ const gallery=[];
+ for(const reduced of [false,true]){
+  const c={name:reduced?"gameplay-static":"gameplay-motion",width:1366,height:768},p=await browser.newPage({viewport:{width:c.width,height:c.height},reducedMotion:reduced?"reduce":"no-preference"}),errors=[];
+  p.on("pageerror",e=>{errors.push(e.message);console.error("COSTUME GALLERY ERROR",e.stack??e.message);});
+  try{
+   await p.goto(url);await p.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key:BEST_RESULTS_KEY,data:seed(108)});await p.reload();
+   const groups=CATEGORIES.map(cat=>COSMETICS.filter(item=>item.category===cat.id));
+   const count=Math.max(...groups.map(g=>g.length));
+   const seen=new Set();
+   for(let n=0;n<count;n++){
+    await open(p,c);const expected={};
+    for(const [i,cat] of CATEGORIES.entries()){
+     const choice=groups[i][n%groups[i].length];expected[cat.id]=choice.id;seen.add(choice.id);
+     await tab(p,cat.id).click();await item(p,choice.id).click();
+     if(await q(p,"wardrobe-equip").isEnabled())await click(p,c,"wardrobe-equip");
+    }
+    await click(p,c,"close-wardrobe");await click(p,c,"open-room");await q(p,"room-canvas").waitFor({state:"visible"});
+    await p.waitForFunction(expected=>JSON.stringify(JSON.parse(document.getElementById("room-stage").dataset.cosmetics))===JSON.stringify(expected),expected);
+    await p.waitForFunction(()=>["static","idle"].includes(document.getElementById("room-stage").dataset.characterMode??document.getElementById("room-stage").dataset.characterArt)||document.getElementById("room-canvas").width>0);
+    // The wardrobe preloads every layer, so the actual game has the
+    // registered assets cached. Let the canvas paint after entering.
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await shot(p,c,"outfit-"+(n+1));
+    await click(p,c,"close-room");await q(p,"title-view").waitFor({state:"visible"});
+    gallery.push({motion:reduced?"reduced":"normal",outfit:n+1,loadout:expected});
+   }
+   assert.equal(seen.size,COSMETICS.length);assert.deepEqual(errors,[]);
+  }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
+ }
+ await writeFile(out+"/gameplay-gallery.json",JSON.stringify(gallery,null,2));
  // Fresh player: locked try-on does not unlock or change the stored outfit.
  const p=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"}),c={name:"earned-unlock"},errors=[];
  p.on("pageerror",e=>{errors.push(e.message);console.error("WARDROBE UNLOCK ERROR",e.stack??e.message);});
@@ -122,5 +155,5 @@ try{
   assert.deepEqual(errors,[]);
   report.push({layout:"earned-unlock",realPortalCompletion:true,stars:3,scarf:"crimson-scarf"});
  }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
- assert.equal(report.length,7);console.log("WARDROBE ACCEPTANCE: six layouts, all "+REWARDS.length+" rewards previewed per layout, category filters, mobile return, four spell colours, persisted cosmetics, and one real earned unlock.");
+ assert.equal(report.length,7);console.log("WARDROBE ACCEPTANCE: six layouts, all "+REWARDS.length+" rewards previewed per layout, category filters, mobile return, four spell colours, persisted cosmetics, "+gallery.length+" actual gameplay outfits covering all "+COSMETICS.length+" items, and one real earned unlock.");
 }finally{await writeFile(out+"/report.json",JSON.stringify(report,null,2));await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

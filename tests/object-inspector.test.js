@@ -97,7 +97,7 @@ test("preview handle draft transactions revalidate without changing source or st
  els["object-apply"].fire("click");assert.equal(applied,0);assert.equal(JSON.stringify(ui.getState().objects),before);
  assert.equal(ui.finishPreviewEdit(true),true);assert.deepEqual(values(),{dx:"12.0",dy:"1.00"});
  assert.equal(ui.beginPreviewEdit(),true);assert.equal(ui.movePreviewHandle({x:15,y:3}),true);
- assert.equal(ui.finishPreviewEdit(false),true);assert.deepEqual(values(),{dx:"12",dy:"0"});
+ assert.equal(ui.finishPreviewEdit(false),true);assert.deepEqual(values(),{dx:"12.0",dy:"0"});
  assert.equal(ui.getState().preview.ok,true);assert.equal(JSON.stringify(ui.getState().objects),before);assert.equal(applied,0);
  ui.destroy();
 });

@@ -1,4 +1,5 @@
 import {spellEntryMode} from "./compact-composition.js";
+import {createPreviewHistory,sameRaw,reviewGroups,canConfirmReview,mirrorOrientation,orientationEquation,mergeHandlePatch} from "./review-draft.js";
 import {previewHandle,handlePatch,nudgeHandle} from "../geometry/preview-handles.js";
 import {deliveryFilled} from "../mechanisms/delivery.js";
 import {mirrorRailFor,railEquation,railMirrorValue} from "../mechanisms/movable-mirrors.js";
@@ -21,7 +22,9 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const select=$("object-select"),spell=$("object-spell"),form=$("object-form"),fields=$("object-fields");
   const result=$("object-result"),refs=$("object-references"),permissions=$("object-permissions");
   const apply=$("object-apply"),note=$("object-preview-note"),previewState=$("spell-preview-state"),summary=$("spell-summary"),previewButton=$("object-preview");
-  let active=false,selected=null,preview=null,type=null,listOpen=false,previewRaw=null,previewPose=null,previewEdit=null;
+  let active=false,selected=null,preview=null,type=null,listOpen=false,previewRaw=null,previewPose=null,previewEdit=null,typedEdit=null,reviewHistory=null;
+  const editParams=$("review-parameters"),editorHeading=$("review-editor-heading"),editorTitle=$("review-editor-title"),orientationWrap=$("review-orientation-wrap"),orientation=$("review-orientation"),doneEdit=$("review-done"),cancelEdit=$("review-cancel"),historyTools=$("review-edit-history"),undoEdit=$("review-undo-edit"),resetEdit=$("review-reset-edit");
+  const chips=Object.fromEntries(["vector","angle","direction","centre","factor","line"].map(key=>[key,$("review-edit-"+key)]));
   const reviewSnap=$("review-handle-snap"),reviewTools=$("review-handle-tools"),reviewFocus=$("review-focus-handle");
   const palette=$("spell-palette"),paletteName=$("spell-palette-name");
   const paletteButtons=SPELLS.map(s=>[s,$("palette-"+s.id)]);
@@ -67,7 +70,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
       result.setAttribute("aria-live",review?"off":"polite");
     }
     if(reviewFeedback)reviewFeedback.hidden=!review;
-    if(reviewViews)reviewViews.hidden=!review;
+    if(reviewViews)reviewViews.hidden=!review||Boolean(typedEdit);
     if(extraLabel)extraLabel.textContent=review?"Details":"Object details & view tools";
   }
   let parameterPicking=false,parameterSnap=1,parameterTarget=null,pickMessage="",mirrorAxis="x";
@@ -76,7 +79,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const lineKind=()=>parseMirrorLine(field("line")?.value)?.kind;
   const pickOptions=()=>({mirrorAxis,linkedMirror:currentRail()?railMirrorValue(currentRail()):null});
   const field=name=>Array.from(fields.querySelectorAll("input, select")).find(e=>e.name===name);
-  function writeRaw(values){for(const [key,value] of Object.entries(values)){const input=field(key);if(input)input.value=String(value);}}
+  function writeRaw(values){for(const [key,value] of Object.entries(values)){const input=field(key);if(input&&input.value!==String(value))input.value=String(value);}}
   function syncGraphical(){
     const available=Boolean(graphicalType()),object=engine.get(selected),ref=type==="translate"?translationReference(object):null,centre=type==="rotate"?requiredRotationCentre(object):null;
     const rail=type==="reflect"?currentRail():null;
@@ -141,18 +144,18 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(stepCount)stepCount.textContent=review?"Review":editing?"Step "+(steps.indexOf(step)+1)+" of "+(type==="reflect"&&step==="mirror"?2:steps.length):"";
     const previous=step==="angle"||step==="direction"||step==="factor"?"Centre "+format([raw.cx,raw.cy])+(step==="direction"?" · "+raw.angle+"°"+(raw.angle==="180"?" (either direction)":""):""):step==="line"?(mirrorAxis==="x"?"Vertical mirror":"Horizontal mirror"):"";
     if(stepValues){stepValues.hidden=!previous||parameterPicking;stepValues.textContent=previous;}
-    const names=parameterPicking?[]:stepFields(step);
+    const names=parameterPicking?[]:review&&typedEdit?typedEdit.fields:stepFields(step);
     for(const [name,wrapper] of fieldWrappers)wrapper.hidden=!names.includes(name);
     fields.hidden=!editing||!names.length;
     if(actionBar)actionBar.hidden=!editing||!review;
     if(actionFooter)actionFooter.hidden=collapsed||!editing||parameterPicking||(!review&&!names.length);
     if(previewButton){previewButton.hidden=review||parameterPicking||!names.length;previewButton.textContent=nextSpellStep(type,step,lineStep)==="review"?"Preview":"Next";}
-    if(reviseButton)reviseButton.hidden=!review;
-    if(extra){extra.hidden=!selected||(!review&&Boolean(type))||(!review&&!listOpen);if(!review)extra.open=false;}
+    if(reviseButton)reviseButton.hidden=!review||Boolean(typedEdit);
+    if(extra){extra.hidden=!selected||Boolean(typedEdit)||(!review&&Boolean(type))||(!review&&!listOpen);if(!review)extra.open=false;}
     result.hidden=!editing||parameterPicking||(!review&&!draftError);
     if(draftError&&!review){result.textContent=draftError;result.dataset.state="invalid";}
   }
-  function invalidatePreview(){preview=null;previewRaw=null;previewPose=null;previewEdit=null;draftError="";result.dataset.state="";}
+  function invalidatePreview(){preview=null;previewRaw=null;previewPose=null;previewEdit=null;typedEdit=null;draftError="";result.dataset.state="";}
   function changeStep(next,{focus=false}={}){
     resetParameterPick();invalidatePreview();step=next;minimized=false;syncPanels();syncApply();if(cardContent)cardContent.scrollTop=0;onChange();
     if(focus)stepTitle?.focus?.({preventScroll:true});
@@ -168,6 +171,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     return true;
   }
   function goBack(){
+    if(typedEdit||previewEdit)return;
     if(parameterPicking){setParameterPicking(false);return;}
     const previous=previousSpellStep(type,step,lineStep);
     if(previous==="choose"){selectType(null);paletteButtons.find(([s,b])=>!b?.disabled)?.[1]?.focus?.({preventScroll:true});return;}
@@ -232,23 +236,23 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function pathScope(){return {translate:"translation-path",rotate:"rotation-path",enlarge:"enlargement-path",reflect:"reflection-destination"}[type];}
   function syncApply(){
-    if(apply){apply.hidden=!canApply()||step!=="review";apply.disabled=step!=="review"||parameterPicking||Boolean(previewEdit)||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent="Apply";apply.setAttribute("aria-label",type?"Apply "+getSpell(type).label.toLowerCase():"Apply");}
+    if(apply){apply.hidden=!canApply()||step!=="review"||Boolean(typedEdit);apply.disabled=step!=="review"||parameterPicking||Boolean(previewEdit||typedEdit)||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent="Apply";apply.setAttribute("aria-label",type?"Apply "+getSpell(type).label.toLowerCase():"Apply");}
     const handle=getReviewHandle();
-    if(note)note.textContent=previewEdit?"Release to review · Escape cancels.":handle&&!handle.locked?(canApply()?"Drag to edit · Apply uses one move.":"Drag to edit · Preview only."):(canApply()?"Preview is free. Apply uses one move.":"Practice preview only.");
+    if(note){note.hidden=Boolean(typedEdit);note.textContent=previewEdit?"Release to review · Escape cancels.":handle&&!handle.locked?(canApply()?"Drag to edit · Apply uses one move.":"Drag to edit · Preview only."):(canApply()?"Preview is free. Apply uses one move.":"Practice preview only.");}
     if(reviewTools)reviewTools.hidden=!handle||handle.locked;
     if(reviewSnap)reviewSnap.value=String(parameterSnap);
-    if(reviseButton)reviseButton.disabled=Boolean(previewEdit);
-    if(backButton)backButton.disabled=Boolean(previewEdit);
+    if(reviseButton)reviseButton.disabled=Boolean(previewEdit||typedEdit);
+    if(backButton)backButton.disabled=Boolean(previewEdit||typedEdit);
     reviewFeedback?.setAttribute("aria-live",previewEdit?"off":"polite");
     const state=parameterPicking?"picking":preview?.ok?"clear":preview?"invalid":"draft";
     if(previewState){previewState.dataset.state=state;previewState.textContent=parameterPicking?"Choose on the grid":preview?.ok?"Preview ready":preview?"Revise parameters":"Choose parameters";}
     const request=preview?.request??(step==="review"?parsePreviewRequest(type,previewRaw):null);
     if(summary){const description=parameterPicking?"":describeSpellRequest(request,previewRaw);summary.hidden=!description;summary.textContent=description;}
-    const isVector=Boolean(step==="review"&&request?.type==="translate");
+    const isVector=Boolean(step==="review"&&type==="translate"&&previewRaw);
     if(vector)vector.hidden=!isVector;
-    if(vectorX&&vectorY){const n=v=>String(Object.is(v,-0)?0:v).replace(/^-/,"−");vectorX.textContent=isVector?n(request.dx):"";vectorY.textContent=isVector?n(request.dy):"";}
+    if(vectorX&&vectorY){const n=v=>String(Object.is(v,-0)?0:v).replace(/^-/,"−");vectorX.textContent=isVector?n(previewRaw.dx):"";vectorY.textContent=isVector?n(previewRaw.dy):"";}
     if(previewButton)previewButton.disabled=parameterPicking||step==="review";
-    panel.dataset.preview=state;
+    panel.dataset.preview=state;syncReviewEditor();
   }
   function makeField(id,label,placeholder="",parent=fields){
     const wrap=document.createElement("label"),input=document.createElement("input");
@@ -285,12 +289,12 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     buildFields();result.textContent=object?"Choose a transformation and enter its parameters.":"No object selected.";
   }
   function selectObject(id,{direct=false}={}){
-    const o=engine.get(id);
+    reviewHistory=null;const o=engine.get(id);
     resetParameterPick();if(direct)listOpen=false;
     selected=o?.id??null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();updateObject();onChange();return Boolean(o);
   }
   function selectType(next){
-    const o=engine.get(selected);
+    reviewHistory=null;const o=engine.get(selected);
     resetParameterPick();type=o?.permissions.includes(next)?next:null;step=firstSpellStep(type);lineStep=false;minimized=false;invalidatePreview();spell.value=type??"";buildFields();result.textContent=type==="reflect"?(mirrorRailFor(room,o)?"Use the linked mirror or enter its equation.":"Choose a mirror line or enter its equation."):type==="translate"?"Pick the image of the marked vertex or type a column vector.":type==="rotate"?"Choose angle, direction and centre.":type==="enlarge"?"Choose a scale factor and centre.":"Choose a permitted transformation.";onChange();
     return Boolean(type);
   }
@@ -309,8 +313,8 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function showPreview(raw){
     if(!active||!selected||!type)return null;
-    resetParameterPick();previewEdit=null;minimized=false;draftError="";step="review";writeRaw(raw);
-    previewRaw=readRaw();previewPose=pose();preview=calculate(previewRaw);syncPanels();renderPreview();if(cardContent)cardContent.scrollTop=0;onChange();return preview;
+    resetParameterPick();previewEdit=null;typedEdit=null;minimized=false;draftError="";step="review";writeRaw(raw);
+    previewRaw=readRaw();if(reviewHistory)reviewHistory.record(previewRaw);else reviewHistory=createPreviewHistory(previewRaw);previewPose=pose();preview=calculate(previewRaw);syncPanels();renderPreview();if(cardContent)cardContent.scrollTop=0;onChange();return preview;
   }
   // Refresh only when the apprentice's collision-relevant pose changed.
   // Commit still performs its own full validation against the latest pose.
@@ -325,24 +329,109 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     writeRaw(raw);previewRaw=readRaw();previewPose=pose();preview=calculate(previewRaw);renderPreview();onChange();return true;
   }
   function beginPreviewEdit(){
-    const handle=getReviewHandle();if(!handle||handle.locked||previewEdit)return false;
+    const handle=getReviewHandle();if(!handle||handle.locked||previewEdit||typedEdit)return false;
     previewEdit={raw:{...previewRaw}};syncApply();return true;
   }
   function movePreviewHandle(world,bounds=room.bounds){
     if(!previewEdit)return false;
     const patch=handlePatch(getReviewHandle(),world,bounds,parameterSnap);
-    if(!patch||Object.entries(patch).every(([k,v])=>String(v)===previewRaw[k]))return false;
-    return updatePreviewDraft({...previewRaw,...patch});
+    if(!patch)return false;
+    const next=mergeHandlePatch(previewRaw,patch);return sameRaw(next,previewRaw)?false:updatePreviewDraft(next);
   }
   function finishPreviewEdit(cancel=false){
     if(!previewEdit)return false;
     const raw=cancel?previewEdit.raw:previewRaw;previewEdit=null;
+    if(!cancel)reviewHistory?.record(raw);
     return updatePreviewDraft(raw);
   }
   function nudgePreviewHandle(key){
-    if(previewEdit)return false;
+    if(previewEdit||typedEdit)return false;
     const patch=nudgeHandle(getReviewHandle(),key,parameterSnap,room.bounds);
-    return patch?updatePreviewDraft({...previewRaw,...patch}):false;
+    if(!patch)return false;const raw=mergeHandlePatch(previewRaw,patch);
+    if(sameRaw(raw,previewRaw))return false;
+    reviewHistory?.record(raw);return updatePreviewDraft(raw);
+  }
+  // One editor, one authoritative set of fields. Only its target fields
+  // are revealed; all other exact raw strings stay untouched.
+  function currentGroups(){
+    if(!active||step!=="review"||!previewRaw)return [];
+    const rail=type==="reflect"?currentRail():null;
+    return reviewGroups(type,engine.get(selected),previewRaw,{linkedMirror:rail?railMirrorValue(rail):null});
+  }
+  function syncReviewEditor(){
+    const groups=currentGroups(),review=groups.length>0,editing=Boolean(typedEdit&&review);
+    if(palette){palette.dataset.reviewEditor=editing?typedEdit.id:"";palette.dataset.previewEdits=String(review?reviewHistory?.count??0:0);}
+    if(editParams)editParams.hidden=!review||editing;
+    for(const [id,chip] of Object.entries(chips)){
+      if(!chip)continue;
+      const group=groups.find(g=>g.id===id);
+      chip.hidden=!group;chip.disabled=Boolean(!group||previewEdit||editing);
+      chip.setAttribute("aria-disabled",String(Boolean(!group||group.locked||previewEdit||editing)));
+      chip.dataset.locked=String(Boolean(group?.locked));
+      if(!group)continue;
+      const label=chip.querySelector?.("[data-parameter-label]"),value=chip.querySelector?.("[data-parameter-value]");
+      if(label&&label.textContent!==group.label)label.textContent=group.label;
+      if(value&&value.textContent!==group.value)value.textContent=group.value;
+      chip.setAttribute("aria-label",(group.locked?group.label+" "+group.value+" (locked)":"Edit "+group.label+": "+group.value));
+      chip.title=group.locked?"Fixed by this mechanism":group.constrained?"Mechanism restriction applies":"Edit "+group.label.toLowerCase();
+    }
+    if(editorHeading)editorHeading.hidden=!editing;
+    const group=editing?groups.find(g=>g.id===typedEdit.id):null;
+    if(editorTitle)editorTitle.textContent=editing?"Edit "+group?.label.toLowerCase():"";
+    if(orientationWrap)orientationWrap.hidden=!editing||typedEdit.id!=="line";
+    if(orientation){
+      orientation.disabled=Boolean(editing&&typedEdit.id==="line"&&currentRail());
+      if(editing&&typedEdit.id==="line")orientation.value=mirrorOrientation(previewRaw.line);
+    }
+    if(doneEdit){doneEdit.hidden=!editing;doneEdit.disabled=!editing||!canConfirmReview(type,previewRaw,group);}
+    if(cancelEdit)cancelEdit.hidden=!editing;
+    if(historyTools)historyTools.hidden=!review||editing||!(reviewHistory?.count>0);
+    for(const button of [undoEdit,resetEdit])if(button)button.disabled=!review||Boolean(typedEdit||previewEdit)||!(reviewHistory?.count>0);
+    if(undoEdit)undoEdit.setAttribute("aria-label","Undo preview edit; "+(reviewHistory?.count??0)+" available");
+    for(const name of fieldWrappers.keys()){
+      const input=field(name);if(!input)continue;
+      input.readOnly=Boolean(editing&&typedEdit.lockedFields.includes(name));
+      if(editing&&typedEdit.fields.includes(name)&&!canConfirmReview(type,previewRaw,group))input.setAttribute("aria-invalid","true");
+      else input.removeAttribute?.("aria-invalid");
+    }
+  }
+  function focusReviewControl(id){
+    const target=chips[id]&&!chips[id].hidden&&!chips[id].disabled?chips[id]:reviewFeedback;
+    target?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"instant"});
+  }
+  function beginTypedEdit(id){
+    const group=currentGroups().find(g=>g.id===id);
+    if(!group||group.locked||typedEdit||previewEdit)return false;
+    typedEdit={id,fields:[...group.fields],lockedFields:[...group.lockedFields],raw:{...previewRaw}};
+    actions.clearMovement?.();syncPanels();syncApply();onChange();
+    const input=field(group.fields.find(name=>!group.lockedFields.includes(name)));
+    input?.focus?.({preventScroll:true});input?.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"instant"});
+    return true;
+  }
+  function syncMirrorDraft(){
+    if(type!=="reflect")return;
+    const axis=parseMirrorLine(previewRaw?.line)?.kind;
+    if(axis==="x"||axis==="y")mirrorAxis=axis;else if(axis)lineStep=false;
+  }
+  function finishTypedEdit(cancel=false){
+    if(!typedEdit)return false;
+    const edit=typedEdit,group=currentGroups().find(g=>g.id===edit.id);
+    if(!cancel&&!canConfirmReview(type,previewRaw,group))return false;
+    const raw=cancel?edit.raw:previewRaw;typedEdit=null;
+    if(!cancel)reviewHistory?.record(raw);
+    // Restore the exact raw strings before revealing the summary.
+    writeRaw(raw);previewRaw=readRaw();syncMirrorDraft();syncPanels();
+    updatePreviewDraft(previewRaw);focusReviewControl(edit.id);return true;
+  }
+  function historyAction(reset=false){
+    if(typedEdit||previewEdit||step!=="review"||!reviewHistory?.count)return false;
+    const raw=reset?reviewHistory.reset():reviewHistory.undo();
+    if(!raw)return false;
+    writeRaw(raw);previewRaw=readRaw();syncMirrorDraft();
+    updatePreviewDraft(previewRaw);
+    // If the last history control disappeared, keep focus in the review.
+    if(!reviewHistory.count)focusReviewControl(currentGroups().find(g=>!g.locked)?.id);
+    return true;
   }
   function refreshPreview(){
     if(!active||parameterPicking||!previewRaw||!preview||pose()===previewPose)return false;
@@ -350,10 +439,10 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(JSON.stringify(next)===JSON.stringify(preview))return false;
     preview=next;renderPreview();return true;
   }
-  function clearPreview(){changeStep(step==="review"?previousSpellStep(type,step,lineStep):step,{focus:true});}
+  function clearPreview(){if(typedEdit||previewEdit)return;changeStep(step==="review"?previousSpellStep(type,step,lineStep):step,{focus:true});}
   function setActive(value,{list=true}={}){
     resetParameterPick();active=Boolean(value);listOpen=active&&list;
-    if(!active||list){selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();updateObject();}
+    if(!active||list){reviewHistory=null;selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();updateObject();}
     syncApply();syncPanels();
   }
   function hit(camera,p){
@@ -372,9 +461,13 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     }
   });
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
+  for(const [id,chip] of Object.entries(chips))on(chip,"click",()=>beginTypedEdit(id));
+  on(doneEdit,"click",()=>finishTypedEdit(false));on(cancelEdit,"click",()=>finishTypedEdit(true));
+  on(undoEdit,"click",()=>historyAction(false));on(resetEdit,"click",()=>historyAction(true));
+  on(orientation,"change",()=>{if(typedEdit?.id!=="line"||currentRail())return;const line=orientationEquation(previewRaw.line,orientation.value);updatePreviewDraft({...previewRaw,line});field("line")?.focus?.();});
   on(backButton,"click",goBack);on(minimizeButton,"click",toggleMinimized);on(extra,"toggle",onChange);
   on(pickButton,"click",()=>setParameterPicking(!parameterPicking));
-  function changeParameterSnap(value){if(!SNAP_STEPS.includes(value)||previewEdit)return;parameterSnap=value;parameterTarget=null;pickMessage="";syncGraphical();syncApply();onChange();}
+  function changeParameterSnap(value){if(!SNAP_STEPS.includes(value)||previewEdit||typedEdit)return;parameterSnap=value;parameterTarget=null;pickMessage="";syncGraphical();syncApply();onChange();}
   on(snapInput,"change",()=>changeParameterSnap(Number(snapInput.value)));
   on(reviewSnap,"change",()=>changeParameterSnap(Number(reviewSnap.value)));
   on(reviewFocus,"click",()=>actions.focusHandle?.());
@@ -394,18 +487,18 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   for(const [value,button] of mirrorButtons)on(button,"click",event=>chooseMirror(value,event));
   on(linkedButton,"click",()=>{const rail=currentRail();if(active&&type==="reflect"&&step==="mirror"&&rail){lineStep=false;writeRaw({line:railEquation(rail)});showPreview(readRaw());}});
   for(const [value,button] of scaleButtons)on(button,"click",event=>{if(scalePresetAllowed(engine.get(selected),value))graphicalChoice("enlarge","factor",value,event);});
-  function readRaw(){const raw={};for(const input of fields.querySelectorAll("input, select"))raw[input.name]=input.value.replace(/\u2212/g,"-");return raw;}
-  on(form,"submit",event=>{event.preventDefault();if(!parameterPicking)advanceStep({focus:true});});
+  function readRaw(){const raw={};for(const input of fields.querySelectorAll("input, select"))raw[input.name]=input.value;return raw;}
+  on(form,"submit",event=>{event.preventDefault();if(typedEdit)finishTypedEdit(false);else if(!parameterPicking)advanceStep({focus:true});});
   on(apply,"click",()=>{
-    if(step!=="review"||parameterPicking||previewEdit||!canApply()||!preview?.ok||preview.scope!==pathScope())return;
+    if(step!=="review"||parameterPicking||previewEdit||typedEdit||!canApply()||!preview?.ok||preview.scope!==pathScope())return;
     const raw=readRaw();
     // An autofill/programmatic edit must not silently apply different parameters than the ghost.
     if(JSON.stringify(parsePreviewRequest(type,raw))!==JSON.stringify(preview.request)){showPreview(raw);return;}
     const r=actions.apply(type,selected,raw);
     if(!r.ok){preview=r;previewPose=pose();renderPreview();onChange();}
   });
-  function replaceRoom(next){resetParameterPick();engine=createObjectEngine(next);room=next;selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();populate();updateObject();}
-  function fieldEdited(){if(preview||parameterPicking)clearPreview();else{draftError="";syncPanels();syncApply();onChange();}}
+  function replaceRoom(next){reviewHistory=null;resetParameterPick();engine=createObjectEngine(next);room=next;selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();populate();updateObject();}
+  function fieldEdited(){if(typedEdit){updatePreviewDraft(readRaw());return;}if(preview||parameterPicking)clearPreview();else{draftError="";syncPanels();syncApply();onChange();}}
   on(fields,"input",fieldEdited);on(fields,"change",fieldEdited);
   on($("object-clear"),"click",clearPreview);
   function setComposition(next){
@@ -413,5 +506,5 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     viewportComposition=next;syncPanels();syncApply();
   }
   updateObject();setActive(false);
-  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),canAdjustPreview:getReviewHandle()?.locked===false,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,beginTypedEdit,finishTypedEdit,undoPreviewEdit:()=>historyAction(false),resetPreviewEdits:()=>historyAction(true),getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),reviewEditor:typedEdit?.id??null,previewEdits:reviewHistory?.count??0,canAdjustPreview:!typedEdit&&getReviewHandle()?.locked===false,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

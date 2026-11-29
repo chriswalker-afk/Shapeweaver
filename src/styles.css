@@ -1594,3 +1594,32 @@ html[data-preview-gesture="true"] #room-view,
 html[data-preview-gesture="true"] #spell-review-dock,
 html[data-preview-gesture="true"] #tutorial-scene-dock,
 html[data-preview-gesture="true"] #tutorial-guide-home{min-height:var(--handle-held-flow-height,0px)}
+
+/* PR62: editable mathematics replaces the static summary, without another
+   floating card, duplicated fields or a second preview engine. */
+#room-view #spell-palette[data-review="true"] #spell-summary{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#room-view #review-parameters:not([hidden]){display:inline-flex;align-items:center;flex-wrap:wrap;gap:.2rem;min-width:0;max-width:100%}
+#room-view #review-parameters .review-parameter{display:inline-flex;align-items:center;justify-content:center;gap:.24em;flex-wrap:wrap;min-width:44px;min-height:44px;max-width:100%;padding:.12rem .35rem;border:1px solid #9d869c;border-radius:.4rem;color:#f9e9c9;background:#3a3049;font:650 .81rem/1.2 system-ui,sans-serif;overflow-wrap:anywhere}
+#room-view #review-parameters .review-parameter strong{font-variant-numeric:tabular-nums;color:#9ee2ec;font-size:1em}
+#room-view #review-parameters .review-parameter:hover:not([aria-disabled="true"]){background:#4a3c5a;border-color:#ead0a5}
+#room-view #review-parameters .review-parameter[data-locked="true"]{color:#cfbfbd;background:#332b40;cursor:default}
+#room-view #review-parameters .review-parameter[data-locked="true"] .review-pencil{font-size:0}
+#room-view #review-parameters .review-parameter[data-locked="true"] .review-pencil::after{content:"🔒";font-size:.9rem}
+#room-view #review-parameters .review-pencil{color:#d9bc88;font-size:.85em}
+#room-view #review-parameters .spell-review-vector{gap:.3em;font-size:.9rem}
+#room-view #review-parameters .column-vector{padding:.02em .45em;line-height:1.05}
+#room-view #review-secondary{display:contents}
+#room-view #review-secondary:has(#review-edit-history:not([hidden])){display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;min-width:0}
+#room-view #review-secondary:has(#review-edit-history:not([hidden])) #spell-extra{flex:1 1 auto}
+#room-view #review-secondary #spell-extra[open]{flex-basis:100%}
+#room-view #review-edit-history:not([hidden]){display:flex;flex-wrap:wrap;gap:.25rem;min-width:0;max-width:100%}
+#room-view #review-edit-history button{min-height:44px;min-width:44px;padding:.2rem .4rem;font:650 .78rem/1.25 system-ui,sans-serif;background:#30283f;border:1px solid #89738f;border-radius:.4rem;color:#f0ddbb;overflow-wrap:anywhere}
+#room-view #review-editor-heading:not([hidden]){display:grid;gap:.3rem;margin-bottom:.35rem;min-width:0}
+#room-view #review-editor-heading strong{color:#f5d49f;font-size:.95rem}
+#room-view #review-orientation-wrap:not([hidden]){display:flex;flex-wrap:wrap;gap:.2rem;align-items:center;font-size:.8rem}
+#room-view #review-orientation{min-height:44px;max-width:100%;min-width:0}
+#room-view #spell-palette[data-review-editor]:not([data-review-editor=""]) .object-fields .rotation-exact-choice:not([hidden]){display:grid}
+#room-view #spell-palette[data-review-editor]:not([data-review-editor=""]) .object-fields :is(input,select){min-height:44px;max-width:100%;width:100%;min-width:0}
+#room-view #spell-palette[data-review-editor]:not([data-review-editor=""]) .object-fields input[readonly]{color:#cbbbad;background:#3b334a}
+#room-view #spell-palette[data-review-editor]:not([data-review-editor=""]) .object-fields [aria-invalid="true"]{border-color:#f0b5a9}
+#room-view #spell-palette[data-review="true"] :is(#review-parameters,#review-editor-heading,#review-orientation-wrap,#review-edit-history,.review-parameter,#review-done,#review-cancel,#object-apply,#object-clear,#spell-extra,#spell-review-views,#object-preview-note,.object-fields label)[hidden]{display:none!important}

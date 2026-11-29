@@ -14,3 +14,5 @@ The script observes editor/room/player state rather than advancing on a timer. I
 Verification: pure dialogue regressions for all four spells and live correction, and existing graphical production browser journeys with new dialogue assertions at each editor step, across six layouts including touch and text zoom. Visual review is still required on the generated screenshots.
 
 Acceptance fixes: explicitly redraw the settled interpolation frame; give exact labels for horizontal and vertical input, guide the brook jump and barrel landing, update obsolete UI wording assertions, and test Level 1 through real fixed-step movement in normal and reduced motion.
+
+Focused Gatehouse browser acceptance follows all four lessons from selection through actual movement to the three-star results screen on desktop and portrait, using real touch picks in portrait and real keyboard movement. Observed player milestones are read-only. Portrait dialogue has a fixed taller rail to display several lines of mathematical text without resizing the playfield between steps.

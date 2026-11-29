@@ -1015,3 +1015,9 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view:has(#tutorial-hint-panel:not([hidden])) .stage-tools #tutorial-guide[data-dialogue="apprentice"]{display:none}
 #room-view .stage-tools #tutorial-guide[data-lesson-phase="apply"]{border-left-color:#9cdaa4}
 #room-view .stage-tools #tutorial-guide[data-lesson-phase="revise"],#room-view .stage-tools #tutorial-guide[data-lesson-phase="recover"]{border-left-color:#efac9f}
+
+/* Four-line portrait dialogue: enough space for mathematical instructions.
+   Keep a stable rail height across lesson steps and scroll at large text zoom. */
+@media (max-width:600px) and (orientation:portrait){
+ #room-view .stage-tools #tutorial-guide[data-dialogue="apprentice"]{height:4.5rem;line-height:1.4;overscroll-behavior:contain}
+}

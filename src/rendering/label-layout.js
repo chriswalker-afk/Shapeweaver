@@ -153,7 +153,7 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
  for(let index=0;index<placed.length;index++){
   const p=placed[index],others=placed.filter(q=>q!==p);
   let path=routeInspectionLeader(p,rect,others);
-  if(path===null&&p.role!=="world"){
+  if(path===null&&p.role&&p.role!=="world"){
    const w=p.right-p.left,h=p.bottom-p.top,obstacles=[...anchorObstacles,...others];
    const existing=others.map(q=>routeInspectionLeader(q,rect,others.filter(r=>r!==q)));
    let best=null;

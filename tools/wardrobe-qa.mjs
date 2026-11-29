@@ -32,7 +32,7 @@ async function layout(p,c){
 try{
  for(const c of cases){
   const p=await browser.newPage({viewport:{width:c.width,height:c.height},hasTouch:Boolean(c.touch),reducedMotion:c.reduced?"reduce":"no-preference"}),errors=[],failed=[];
-  p.on("pageerror",e=>errors.push(e.message));p.on("response",r=>{if(r.status()>=400)failed.push(r.url());});
+  p.on("pageerror",e=>{errors.push(e.message);console.error("WARDROBE BROWSER ERROR",c.name,e.stack??e.message);});p.on("response",r=>{if(r.status()>=400)failed.push(r.url());});
   try{
    // Seed existing official bests only once, so reload tests cannot pass by
    // accidentally overwriting the selected cosmetic loadout.
@@ -43,9 +43,9 @@ try{
    await open(p,c);await layout(p,c);
    assert.equal(await q(p,"wardrobe-count").innerText(),REWARDS.filter(r=>r.stars<=c.stars).length+" / 10 rewards");
    if(!c.reduced){
-    const t=Number(await rootView(p).getAttribute("data-preview-frame"));
-    await p.waitForFunction(t=>Number(document.getElementById("wardrobe-view").dataset.previewFrame)>t+90,t);
-    await click(p,c,"wardrobe-pause");const paused=await rootView(p).getAttribute("data-preview-frame");await p.waitForTimeout(120);assert.equal(await rootView(p).getAttribute("data-preview-frame"),paused);
+    const t=Number(await rootView(p).getAttribute("data-preview-frame")),pixels=await q(p,"wardrobe-canvas").evaluate(e=>e.toDataURL());
+    await p.waitForFunction(({t,pixels})=>Number(document.getElementById("wardrobe-view").dataset.previewFrame)>t+90&&document.getElementById("wardrobe-canvas").toDataURL()!==pixels,{t,pixels});
+    await click(p,c,"wardrobe-pause");const paused=await rootView(p).getAttribute("data-preview-frame"),still=await q(p,"wardrobe-canvas").evaluate(e=>e.toDataURL());await p.waitForTimeout(120);assert.equal(await rootView(p).getAttribute("data-preview-frame"),paused);assert.equal(await q(p,"wardrobe-canvas").evaluate(e=>e.toDataURL()),still);
     await click(p,c,"wardrobe-pause");
    }else assert.equal(await q(p,"wardrobe-pause").isDisabled(),true);
    await shot(p,c,"initial");
@@ -78,7 +78,8 @@ try{
   }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
  }
  // Fresh player: locked try-on does not unlock or change the stored outfit.
- const p=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"}),c={name:"earned-unlock"};
+ const p=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"}),c={name:"earned-unlock"},errors=[];
+ p.on("pageerror",e=>{errors.push(e.message);console.error("WARDROBE UNLOCK ERROR",e.stack??e.message);});
  try{
   await p.goto(url);await open(p,c);await tab(p,"scarf").click();await item(p,"crimson-scarf").click();
   assert.ok(await q(p,"wardrobe-equip").isDisabled());assert.equal(await loadout(p),null);
@@ -94,10 +95,11 @@ try{
    await q(p,"results-view").waitFor({state:"visible",timeout:15000});
   }finally{await p.keyboard.up("ArrowRight");await p.keyboard.up("Space");}
   assert.equal(await q(p,"results-stars").getAttribute("aria-label"),"3 out of 3 stars");await shot(p,c,"results");
-  await click(p,c,"results-title");await open(p,c);await tab(p,"scarf").click();await item(p,"crimson-scarf").click();
+  await click(p,c,"results-title");await q(p,"campaign-view").waitFor({state:"visible"});await click(p,c,"close-campaign");await open(p,c);await tab(p,"scarf").click();await item(p,"crimson-scarf").click();
   assert.equal(await q(p,"wardrobe-stars").innerText(),"★ 3 / 108 stars");assert.ok(await q(p,"wardrobe-equip").isEnabled());
   await click(p,c,"wardrobe-equip");assert.equal((await loadout(p)).scarf,"crimson-scarf");await shot(p,c,"unlocked");
+  assert.deepEqual(errors,[]);
   report.push({layout:"earned-unlock",realPortalCompletion:true,stars:3,scarf:"crimson-scarf"});
- }finally{await p.close();}
+ }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
  assert.equal(report.length,7);console.log("WARDROBE ACCEPTANCE: six layouts, all ten rewards previewed per layout, persisted cosmetics, and one real earned unlock.");
 }finally{await writeFile(out+"/report.json",JSON.stringify(report,null,2));await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

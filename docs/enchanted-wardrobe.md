@@ -33,3 +33,8 @@ wardrobe job is required by the existing browser-smoke gate. All existing
 36-level, camera, spell review, tutorial and workshop regressions remain.
 Inspect actual graphical evidence before merging. PR56 integrates unlock
 celebrations, equip-now and next-reward progress on results.
+
+Acceptance fixes: preview-stage ellipse supplies the complete Canvas API
+argument list; actual canvas pixel changes and pause stability are checked.
+The earned-unlock journey returns from Results through Puzzle Library to
+Home before opening the wardrobe; browser errors include stack traces.

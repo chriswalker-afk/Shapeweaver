@@ -25,7 +25,7 @@ export function mountWardrobe(document,view,wardrobe){
   const player={x:castMode?-.45:0,y:0,vx:mode==="walk"?7.2:0,vy:0,grounded:true,facing:1};
   const motion={phase:elapsed/1000*Math.PI*2*1.7,stride:mode==="walk"&&!staticPose?.85:0,landing:0};
   const cast=castMode&&!reduced()?{type:"translate",progress,targetX:1.15}:null;
-  ctx.save();ctx.strokeStyle="#d8b77977";ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(m.width/2,m.height/2+.88*scale,Math.min(m.width*.31,scale*.95),8,0,Math.PI*2);ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle="#d8b77977";ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(m.width/2,m.height/2+.88*scale,Math.min(m.width*.31,scale*.95),8,0,0,Math.PI*2);ctx.stroke();ctx.restore();
   const loadout=previewLoadout(),art=images?.art??{};
   const result=drawApprentice(ctx,camera,player,art,reduced(),{motion,cast,loadout});
   if(castMode)drawStaffMagic(ctx,camera,result.tip,{x:1.25,y:1.35},"translate",progress,loadout.effect);

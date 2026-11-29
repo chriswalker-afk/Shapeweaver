@@ -40,8 +40,8 @@ async function begin(p,c,group,fields){
  assert.ok(await q(p,"object-apply").isDisabled());assert.ok(await q(p,"spell-preview-handle").isHidden());
  await checkLayout(p,c,true);
 }
-async function finish(p,c,group,cancel=false,escape=false){
- if(escape)await p.keyboard.press("Escape");else await click(p,c,cancel?"review-cancel":"review-done");
+async function finish(p,c,group,cancel=false,escape=false,enter=false){
+ if(escape)await p.keyboard.press("Escape");else if(enter)await p.keyboard.press("Enter");else await click(p,c,cancel?"review-cancel":"review-done");
  await settle(p);await stepIs(p,"review");
  assert.equal(await q(p,"spell-palette").getAttribute("data-review-editor"),"");
  assert.ok(await focusIs(p,"review-edit-"+group),"focus restored to originating chip");
@@ -87,7 +87,16 @@ async function drag(p,c,delta,cancel=false){
  }finally{if(cdp)await cdp.detach();}
  await settle(p);assert.equal(await count(p),startCount+(cancel?0:1));
 }
-async function undo(p,c,expected,n){await click(p,c,"review-undo-edit");await settle(p);assert.deepEqual(await raw(p),expected);assert.equal(await count(p),n);assert.equal(await moves(p),"Moves: 0");}
+async function undo(p,c,expected,n){
+ // A completed pointer gesture may have changed the review's height. Expose
+ // the actual target in the viewport and wait for the real hit-test tree.
+ const b=q(p,"review-undo-edit");await b.scrollIntoViewIfNeeded();await settle(p);
+ const hit=await b.evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("#review-undo-edit")===e;});
+ assert.ok(hit,c.name+" Undo edit hit target is exposed");
+ await click(p,c,"review-undo-edit");
+ await p.waitForFunction(n=>Number(document.getElementById("spell-palette").dataset.previewEdits)===n,n,{timeout:5000});
+ await settle(p);assert.deepEqual(await raw(p),expected);assert.equal(await count(p),n);assert.equal(await moves(p),"Moves: 0");
+}
 async function editField(p,c,group,fields,name,value){await begin(p,c,group,fields);const el=spellField(p,name);if(await el.evaluate(e=>e.tagName==="SELECT"))await el.selectOption(value);else await el.fill(value);assert.ok(await q(p,"review-done").isEnabled());await finish(p,c,group);}
 async function locks(p,c){
  const gate={type:"rotate",n:2,chapter:1,id:"stubborn-gate",raw:{cx:"14.00",cy:"8",angle:"90",direction:"anticlockwise"}};
@@ -122,7 +131,7 @@ try{
     await begin(p,c,l.group,fields);await spellField(p,l.field).fill(l.value);await settle(p);
     assert.equal(await q(p,"spell-preview-state").getAttribute("data-state"),"clear");assert.ok(await q(p,"review-done").isEnabled());
     await checkLayout(p,c,true);await shot(p,c,l.type+"-live-edit");
-    await finish(p,c,l.group);let corrected={...l.raw,[l.field]:l.value};
+    await finish(p,c,l.group,false,false,l.type==="translate");let corrected={...l.raw,[l.field]:l.value};
     assert.deepEqual(await raw(p),corrected);assert.equal(await count(p),1);
     if(l.type==="rotate"){
      await editField(p,c,"angle",["angle"],"angle","180");assert.equal((await raw(p)).angle,"180");await undo(p,c,corrected,1);

@@ -16,6 +16,7 @@ test("all four introductory scenes supply an actual prop and spell cue",()=>{
   assert.equal(say(n,"apply").control,"object-apply");
   assert.equal(say(n,"revise",{preview:{ok:false}}).control,"object-clear");
   const edit=say(n,"revise",{preview:{ok:false},canAdjustPreview:true});assert.match(edit.action,/Drag the handle or choose Revise/);assert.equal(edit.detail,say(n,"revise",{preview:{ok:false}}).detail);
+  const typed=say(n,"revise",{preview:{ok:false},canAdjustPreview:true,canEditReview:true});assert.match(typed.action,/Edit a value or drag the handle/);assert.equal(typed.detail,edit.detail);
   assert.equal(JSON.stringify(r),snapshot);
  }
 });

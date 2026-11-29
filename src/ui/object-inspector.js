@@ -238,7 +238,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function syncApply(){
     if(apply){apply.hidden=!canApply()||step!=="review"||Boolean(typedEdit);apply.disabled=step!=="review"||parameterPicking||Boolean(previewEdit||typedEdit)||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent="Apply";apply.setAttribute("aria-label",type?"Apply "+getSpell(type).label.toLowerCase():"Apply");}
     const handle=getReviewHandle();
-    if(note){note.hidden=Boolean(typedEdit);note.textContent=previewEdit?"Release to review · Escape cancels.":handle&&!handle.locked?(canApply()?"Drag to edit · Apply uses one move.":"Drag to edit · Preview only."):(canApply()?"Preview is free. Apply uses one move.":"Practice preview only.");}
+    if(note){note.hidden=Boolean(typedEdit);note.textContent=previewEdit?"Release to review · Escape cancels.":handle&&!handle.locked?(canApply()?"Edit or drag · Apply: 1 move.":"Edit or drag · Preview only."):(canApply()?"Preview is free. Apply uses one move.":"Practice preview only.");}
     if(reviewTools)reviewTools.hidden=!handle||handle.locked;
     if(reviewSnap)reviewSnap.value=String(parameterSnap);
     if(reviseButton)reviseButton.disabled=Boolean(previewEdit||typedEdit);
@@ -353,10 +353,10 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   // One editor, one authoritative set of fields. Only its target fields
   // are revealed; all other exact raw strings stay untouched.
-  function currentGroups(){
-    if(!active||step!=="review"||!previewRaw)return [];
+  function currentGroups(raw=previewRaw){
+    if(!active||step!=="review"||!raw)return [];
     const rail=type==="reflect"?currentRail():null;
-    return reviewGroups(type,engine.get(selected),previewRaw,{linkedMirror:rail?railMirrorValue(rail):null});
+    return reviewGroups(type,engine.get(selected),raw,{linkedMirror:rail?railMirrorValue(rail):null});
   }
   function syncReviewEditor(){
     const groups=currentGroups(),review=groups.length>0,editing=Boolean(typedEdit&&review);
@@ -413,11 +413,18 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     const axis=parseMirrorLine(previewRaw?.line)?.kind;
     if(axis==="x"||axis==="y")mirrorAxis=axis;else if(axis)lineStep=false;
   }
+  function typedDraftRaw(){
+    const values=readRaw(),next={...typedEdit.raw};
+    // Even browser autofill or an unexpected event on a hidden field must
+    // not overwrite the other exact parameters of a targeted transaction.
+    for(const name of typedEdit.fields)if(!typedEdit.lockedFields.includes(name))next[name]=values[name];
+    return next;
+  }
   function finishTypedEdit(cancel=false){
     if(!typedEdit)return false;
-    const edit=typedEdit,group=currentGroups().find(g=>g.id===edit.id);
-    if(!cancel&&!canConfirmReview(type,previewRaw,group))return false;
-    const raw=cancel?edit.raw:previewRaw;typedEdit=null;
+    const edit=typedEdit,raw=cancel?edit.raw:typedDraftRaw(),group=currentGroups(raw).find(g=>g.id===edit.id);
+    if(!cancel&&!canConfirmReview(type,raw,group)){updatePreviewDraft(raw);return false;}
+    typedEdit=null;
     if(!cancel)reviewHistory?.record(raw);
     // Restore the exact raw strings before revealing the summary.
     writeRaw(raw);previewRaw=readRaw();syncMirrorDraft();syncPanels();
@@ -498,13 +505,14 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(!r.ok){preview=r;previewPose=pose();renderPreview();onChange();}
   });
   function replaceRoom(next){reviewHistory=null;resetParameterPick();engine=createObjectEngine(next);room=next;selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();populate();updateObject();}
-  function fieldEdited(){if(typedEdit){updatePreviewDraft(readRaw());return;}if(preview||parameterPicking)clearPreview();else{draftError="";syncPanels();syncApply();onChange();}}
+  function fieldEdited(){if(typedEdit){updatePreviewDraft(typedDraftRaw());return;}if(preview||parameterPicking)clearPreview();else{draftError="";syncPanels();syncApply();onChange();}}
   on(fields,"input",fieldEdited);on(fields,"change",fieldEdited);
+  on(fields,"keydown",event=>{if(typedEdit&&event.key==="Enter"&&event.target?.tagName==="INPUT"){event.preventDefault();finishTypedEdit(false);}});
   on($("object-clear"),"click",clearPreview);
   function setComposition(next){
     if(next===viewportComposition)return;
     viewportComposition=next;syncPanels();syncApply();
   }
   updateObject();setActive(false);
-  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,beginTypedEdit,finishTypedEdit,undoPreviewEdit:()=>historyAction(false),resetPreviewEdits:()=>historyAction(true),getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),reviewEditor:typedEdit?.id??null,previewEdits:reviewHistory?.count??0,canAdjustPreview:!typedEdit&&getReviewHandle()?.locked===false,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,beginTypedEdit,finishTypedEdit,undoPreviewEdit:()=>historyAction(false),resetPreviewEdits:()=>historyAction(true),getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),reviewEditor:typedEdit?.id??null,previewEdits:reviewHistory?.count??0,canAdjustPreview:!typedEdit&&getReviewHandle()?.locked===false,canEditReview:currentGroups().some(g=>!g.locked),objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

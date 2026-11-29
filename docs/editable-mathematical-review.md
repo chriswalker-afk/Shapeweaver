@@ -48,3 +48,16 @@ and completed edits, undo/reset, focus and one real cast per layout.
 Capture actual before/incomplete/live/committed history and lock evidence.
 Compare new screenshot archives with the exact accepted PR61 artifacts
 before merging. PR63 remains constructive transformation feedback.
+
+### First acceptance follow-up
+At 719eff8, Scaffold CI 46266873603 passed all 410 tests and the inherited
+30-handle journey job passed. Browser QA 46266873555 found a six-pixel
+landscape height regression (artifact 15312597383) and a landscape Undo
+edit tap after a drag that did not update the draft (artifact 15312019457,
+nine completed journeys). Preserve the old height budget by reducing
+spacing only, not 44px hit targets. The browser journey exposes and checks
+the actual Undo target after the drag changes layout, taps once and waits
+for the corresponding history transition. Do not treat this as accepted
+until the real touch journey passes. Targeted editor reads only its own
+fields even if a hidden value changes unexpectedly; Enter confirms Done.
+Gatehouse cues now mention editing the values without adding answer cues.

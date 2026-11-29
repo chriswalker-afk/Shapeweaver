@@ -1629,3 +1629,9 @@ html[data-preview-gesture="true"] #tutorial-guide-home{min-height:var(--handle-h
 #room-view #spell-palette[data-review="true"] .spell-preview-info{gap:.2rem .35rem}
 #room-view #review-edit-vector .spell-review-vector{font-size:.82rem}
 #room-view #review-edit-angle [data-parameter-label],#room-view #review-edit-direction [data-parameter-label]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* A real 44px vector chip is slightly taller than the old passive vector.
+   Reclaim spacing, never hit-target height, in compact translation review. */
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"][data-spell="translate"]{padding-block:.18rem;gap:.15rem}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"][data-spell="translate"] #object-panel{gap:.1rem}
+#room-view #review-edit-history button{touch-action:manipulation}

@@ -34,8 +34,10 @@ test("home derives its progress and distinct illustrations from real authored da
  const els=Object.fromEntries(ids.map(id=>[id,{setAttribute(k,v){this[k]=v;}}]));
  const state=renderHome({getElementById:id=>els[id]},s,null,null);
  assert.equal(state.route,"level2");assert.equal(els["home-progress-text"].textContent,"1 / 36 puzzles");assert.equal(els["home-stars-text"].textContent,"2 / 108 stars");assert.equal(els["home-progress-bar"].value,1);
- const html=await readFile(new URL("../index.html",import.meta.url),"utf8"),home=html.slice(html.indexOf('id="title-view"'),html.indexOf('id="campaign-view"'));
- assert.equal((home.match(/<button\b/g)??[]).length,4);
+ const html=await readFile(new URL("../index.html",import.meta.url),"utf8"),home=html.slice(html.indexOf('id="title-view"'),html.indexOf('id="wardrobe-view"'));
+ assert.equal((home.match(/<button[^>]+class="home-card\b/g)??[]).length,4);
+ assert.equal((home.match(/<button\b/g)??[]).length,5);
+ assert.match(home,/<button[^>]+id="open-wardrobe"[^>]+aria-describedby="home-stars-text"/);
  for(const asset of HOME_ART)assert.ok(home.includes('src="./assets/'+asset+'"'));
  assert.equal(new Set(HOME_ART).size,4);
 });

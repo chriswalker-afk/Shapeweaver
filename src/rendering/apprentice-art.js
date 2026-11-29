@@ -1,10 +1,27 @@
 import {worldToScreen} from "./camera.js";
 import {apprenticePose,staffTipLocal} from "./apprentice-motion.js";
+import {DEFAULT_LOADOUT,COSMETIC_ASSETS} from "../core/cosmetic-catalog.js";
 export const APPRENTICE_LAYERS=Object.freeze({
  apprenticeBody:"characters/apprentice-body.svg",
  apprenticeScarf:"characters/apprentice-scarf.svg",
  apprenticeStaff:"characters/apprentice-staff.svg"
 });
+export const WARDROBE_ART=Object.freeze({apprentice:"characters/apprentice.svg",...APPRENTICE_LAYERS,...COSMETIC_ASSETS});
+export function costumeLayers(art,loadout=DEFAULT_LOADOUT){
+ const robe=loadout.robe??DEFAULT_LOADOUT.robe,scarf=loadout.scarf??DEFAULT_LOADOUT.scarf,staff=loadout.staff??DEFAULT_LOADOUT.staff;
+ const customRobe=robe!==DEFAULT_LOADOUT.robe&&art[robe]&&art[robe+"-arm"];
+ const customScarf=scarf!==DEFAULT_LOADOUT.scarf&&art[scarf]&&art[scarf+"-neck"];
+ const customStaff=staff!==DEFAULT_LOADOUT.staff&&art[staff]&&art["apprentice-arm"];
+ const split=Boolean((customRobe||customStaff)&&art["apprentice-shaft"]);
+ return {
+  body:(customRobe&&split&&art[robe])||art.apprenticeBody,
+  scarf:customScarf?art[scarf]:art.apprenticeScarf,
+  neck:customScarf?art[scarf+"-neck"]:null,
+  arm:split?art[customRobe?robe+"-arm":"apprentice-arm"]:null,
+  staff:split?(customStaff?art[staff]:art["apprentice-shaft"]):art.apprenticeStaff,
+  custom:Boolean(split||customScarf),split
+ };
+}
 function pivot(ctx,x,y,angle){ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);}
 function drawLeg(ctx,leg){
  const {hip,knee,ankle,far}=leg;
@@ -19,10 +36,12 @@ function drawLeg(ctx,leg){
 /** Art is registered to the original sole at (60,157). No sprite resizing
  * changes the physical body. The static original is the asset-loading and
  * reduced-motion fallback, with the same foot anchor. */
-export function drawApprentice(ctx,camera,player,art,reducedMotion,{motion,cast}={}){
+export function drawApprentice(ctx,camera,player,art,reducedMotion,{motion,cast,loadout=DEFAULT_LOADOUT}={}){
  const p=worldToScreen(camera,player),h=camera.scale*1.72,w=h*120/168,k=h/168;
- const pose=apprenticePose(player,motion,reducedMotion?null:cast);
- const rig=!reducedMotion&&art.apprenticeBody&&art.apprenticeScarf&&art.apprenticeStaff&&typeof ctx.scale==="function";
+ const layers=costumeLayers(art,loadout);
+ // Reduced motion retains equipped cosmetics in a planted neutral pose.
+ const pose=reducedMotion?apprenticePose({...player,grounded:true,climbing:false},undefined,null):apprenticePose(player,motion,cast);
+ const rig=(!reducedMotion||layers.custom)&&layers.body&&layers.scarf&&layers.staff&&(!layers.split||layers.arm)&&typeof ctx.scale==="function";
  ctx.save();
  if(!rig){
   ctx.translate(p.x,p.y);
@@ -36,10 +55,11 @@ export function drawApprentice(ctx,camera,player,art,reducedMotion,{motion,cast}
  ctx.save();ctx.globalAlpha=.32;ctx.fillStyle="#201a28";ctx.beginPath();ctx.ellipse(60,158,36,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
  for(const limb of pose.legs)drawLeg(ctx,limb);
  ctx.save();ctx.translate(0,pose.bob);pivot(ctx,60,124,pose.lean);
- ctx.save();pivot(ctx,40,73,pose.scarf);ctx.drawImage(art.apprenticeScarf,0,0,120,168);ctx.restore();
- ctx.drawImage(art.apprenticeBody,0,0,120,168);
- ctx.save();pivot(ctx,76,88,pose.staff);ctx.drawImage(art.apprenticeStaff,0,0,120,168);ctx.restore();
+ ctx.save();pivot(ctx,40,73,pose.scarf);ctx.drawImage(layers.scarf,0,0,120,168);ctx.restore();
+ ctx.drawImage(layers.body,0,0,120,168);
+ if(layers.neck)ctx.drawImage(layers.neck,0,0,120,168);
+ ctx.save();pivot(ctx,76,88,pose.staff);if(layers.arm)ctx.drawImage(layers.arm,0,0,120,168);ctx.drawImage(layers.staff,0,0,120,168);ctx.restore();
  ctx.restore();ctx.restore();
  const tip=staffTipLocal(pose);
- return {mode:pose.mode,tip:{x:p.x+pose.facing*(tip.x-60)*k,y:p.y+(tip.y-157)*k}};
+ return {mode:reducedMotion?"static":pose.mode,tip:{x:p.x+pose.facing*(tip.x-60)*k,y:p.y+(tip.y-157)*k}};
 }

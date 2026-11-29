@@ -18,6 +18,7 @@ export function mountIdentity(document, state, onViewChange = () => {}, {continu
   const room = document.getElementById("room-view");
   const results = document.getElementById("results-view");
   const campaign = document.getElementById("campaign-view");
+  const wardrobe = document.getElementById("wardrobe-view");
   const art = document.getElementById("title-art");
   const name = document.getElementById("spell-name");
   const description = document.getElementById("spell-description");
@@ -48,22 +49,25 @@ export function mountIdentity(document, state, onViewChange = () => {}, {continu
   }
   function show(view,options={}) {
     const isRoom = view==="room"||LEVEL_ROUTES.includes(view);
-    if (view !== "title" && view !== "spellbook" && !(isRoom && room) && !(view === "results" && results) && !(view === "campaign" && campaign)) return false;
+    if (view !== "title" && view !== "spellbook" && !(isRoom && room) && !(view === "results" && results) && !(view === "campaign" && campaign) && !(view==="wardrobe"&&wardrobe)) return false;
     state.view = view;
     title.hidden = view !== "title";
     book.hidden = view !== "spellbook";
     if (room) room.hidden = !isRoom;
     if (results) results.hidden = view !== "results";
     if (campaign) campaign.hidden = view !== "campaign";
+    if (wardrobe) wardrobe.hidden = view !== "wardrobe";
     if (art) art.hidden = isRoom;
     onViewChange(view,options);
-    document.getElementById(view === "title" ? (document.getElementById("open-continue")?"open-continue":"open-spellbook") : isRoom ? "room-heading" : view === "results" ? "results-heading" : view === "campaign" ? "campaign-heading" : "spellbook-heading")?.focus();
+    document.getElementById(view === "title" ? (document.getElementById("open-continue")?"open-continue":"open-spellbook") : isRoom ? "room-heading" : view === "results" ? "results-heading" : view === "campaign" ? "campaign-heading" : view==="wardrobe"?"wardrobe-heading":"spellbook-heading")?.focus();
     return true;
   }
   for (const button of buttons) on(button, () => select(button.dataset.spell));
   on(document.getElementById("open-home"), event=>{if(event&&(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey))return;event?.preventDefault?.();show("title");});
   on(document.getElementById("open-continue"),()=>show(continueRoute(),{resume:true}));
   on(document.getElementById("open-campaign"), () => show("campaign"));
+  on(document.getElementById("open-wardrobe"),()=>show("wardrobe"));
+  on(document.getElementById("close-wardrobe"),()=>{show("title");document.getElementById("open-wardrobe")?.focus();});
   on(document.getElementById("close-campaign"), () => show("title"));
   on(document.getElementById("open-spellbook"), () => show("spellbook"));
   on(document.getElementById("close-spellbook"), () => show("title"));

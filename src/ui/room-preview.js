@@ -52,7 +52,7 @@ const LEVELS=Object.freeze(Object.fromEntries(CAMPAIGN_LEVELS.map(l=>[l.route,l.
 const roomSpells=room=>room.tutorial?(room.tutorial.spells??[room.tutorial.spell??"translate"]):[];
 
 /** Movement practice room, coordinate inspection, and deterministic simulation. */
-export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
+export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=>undefined}={}) {
   const canvas=document.getElementById("room-canvas"),host=document.getElementById("room-stage");
   const status=document.getElementById("room-status");
   // Rails are inside the stage but outside the measured mathematical viewport.
@@ -230,7 +230,9 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const castObject=animation&&frame.objects.find(o=>o.id===animation.transition.id);
     const castBounds=castObject?polygonBounds(castObject.vertices):null;
     const castTarget=castBounds?{x:(castBounds.minX+castBounds.maxX)/2,y:(castBounds.minY+castBounds.maxY)/2}:null;
-    const characterMode=renderWorld(ctx,metrics,camera,frame,images.art,visual.player,reducedMotion(),{axes,motion:visual.motion,cast:animation?{type:animation.type,progress:Math.min(1,animation.elapsed/animation.duration),target:castTarget,targetX:castTarget?.x}:null});
+    const loadout=getLoadout();
+    host.setAttribute?.("data-cosmetics",JSON.stringify(loadout??{}));
+    const characterMode=renderWorld(ctx,metrics,camera,frame,images.art,visual.player,reducedMotion(),{axes,motion:visual.motion,loadout,cast:animation?{type:animation.type,progress:Math.min(1,animation.elapsed/animation.duration),target:castTarget,targetX:castTarget?.x}:null});
     host.setAttribute?.("data-character-pose",characterMode);
     // Read-only simulation observations for the browser acceptance journeys.
     host.setAttribute?.("data-player-x",String(player.x));

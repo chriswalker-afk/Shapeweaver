@@ -6,19 +6,19 @@ import {plateGroups,mixedGateProgress,selectorPlates,plateHeld} from "../mechani
 import { polygonBounds } from "../geometry/world.js";
 import { worldToScreen } from "./camera.js";
 import {SPELL_COLOURS,drawStaffMagic} from "./cast-effects.js";
-import {APPRENTICE_LAYERS,drawApprentice} from "./apprentice-art.js";
+import {WARDROBE_ART,drawApprentice} from "./apprentice-art.js";
 
 export const WORLD_ASSETS=Object.freeze({
   distant:"environments/gatehouse-distant.svg",ruins:"environments/gatehouse-ruins.svg",
   stone:"terrain/stone.svg",grass:"terrain/grass.svg",timber:"terrain/timber.svg",water:"terrain/water.svg",
-  portal:"objects/portal.svg",apprentice:"characters/apprentice.svg",...APPRENTICE_LAYERS
+  portal:"objects/portal.svg",...WARDROBE_ART
 });
 
 /** Image loading is optional for the renderer; fallbacks keep geometry visible. */
-export function loadWorldArt(view,onChange) {
+export function loadWorldArt(view,onChange,assets=WORLD_ASSETS) {
   const art={};
   const pending=[];
-  for (const [key,path] of Object.entries(WORLD_ASSETS)) {
+  for (const [key,path] of Object.entries(assets)) {
     const image=new view.Image();
     pending.push(image);
     image.onload=()=>{art[key]=image;onChange();};
@@ -508,7 +508,7 @@ function checkpoint(ctx,camera,c,active){
   ctx.fillStyle=active?"#efcb85":"#88749f";ctx.beginPath();ctx.moveTo(p.x,p.y-s*.85);ctx.lineTo(p.x+s*.5,p.y-s*.7);ctx.lineTo(p.x,p.y-s*.55);ctx.closePath();ctx.fill();
 }
 /** A deterministic scene draw. Art never modifies the room or collision polygons. */
-export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,reducedMotion=false,{axes=false,motion,cast=null}={}) {
+export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,reducedMotion=false,{axes=false,motion,cast=null,loadout}={}) {
   const labels=[];labelQueues.set(ctx,labels);
   ctx.setTransform(metrics.scaleX,0,0,metrics.scaleY,0,0);
   const sky=ctx.createLinearGradient(0,0,0,metrics.height);sky.addColorStop(0,room.chapter===7?"#202846":room.chapter===6?"#263e43":room.chapter===5?"#302b45":room.chapter===4?"#31596d":room.chapter===3?"#34434e":room.chapter===2?"#34584f":"#514963");sky.addColorStop(1,room.chapter===7?"#747da8":room.chapter===6?"#8ca79b":room.chapter===5?"#9c8ba9":room.chapter===4?"#b4d0ca":room.chapter===3?"#a6a99b":room.chapter===2?"#c7d3a4":"#d3a68d");ctx.fillStyle=sky;ctx.fillRect(0,0,metrics.width,metrics.height);
@@ -542,8 +542,8 @@ export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,red
   for(const item of room.checkpoints??[])checkpoint(ctx,camera,item,player.checkpoint===item.id);
   for(const item of room.decor)decorate(ctx,camera,item);
   const exitReady=deliveryReady(room);portal(ctx,camera,room.exit,art,exitReady);
-  const character=drawApprentice(ctx,camera,player,art,reducedMotion,{motion,cast});
-  if(cast&&!reducedMotion&&cast.target)drawStaffMagic(ctx,camera,character.tip,cast.target,cast.type,cast.progress);
+  const character=drawApprentice(ctx,camera,player,art,reducedMotion,{motion,cast,loadout});
+  if(cast&&!reducedMotion&&cast.target)drawStaffMagic(ctx,camera,character.tip,cast.target,cast.type,cast.progress,loadout?.effect);
   if(room.id==="gardens-06"){const m=room.objects.find(o=>o.kind==="mushroom"),b=polygonBounds(m.vertices);worldLabel(ctx,camera,(b.minX+b.maxX)/2,b.maxY+.65,"SPRING CAP","#f9dcb4");}
   if(room.id==="riverworks-13")worldLabel(ctx,camera,42,1.5,"CENTRAL PIER","#f7d7a1");
   if(room.id==="riverworks-16")worldLabel(ctx,camera,3.5,8,"STORAGE SHELF","#f7d7a1");

@@ -96,7 +96,7 @@ try{
    await waitForMotion(page,c.compact?"inactive":"static");
    if(c.zoom)await page.evaluate(n=>document.documentElement.style.fontSize=(n*100)+"%",c.zoom);
    await page.locator("#open-continue").waitFor();
-   const home=page.locator("#title-view");assert.equal(await home.locator("button").count(),4);
+   const home=page.locator("#title-view");assert.equal(await home.locator(".home-card").count(),4);assert.ok(await home.locator("#open-wardrobe").isVisible());assert.equal(await home.locator("button").count(),5);
    for(const [i,name] of labels.entries())assert.equal(await home.getByRole("button",{name,exact:true}).getAttribute("id"),ids[i]);
    if(c.seed==="resume"){assert.match(await page.locator("#continue-detail").innerText(),new RegExp("Return to Level "+longLevel.number));assert.match(await page.locator("#continue-note").innerText(),/entrance/);}
    else if(c.seed==="complete"){assert.equal(await page.locator("#continue-detail").innerText(),"Adventure complete");assert.equal(await page.locator("#home-stars-text").innerText(),"108 / 108 stars");}

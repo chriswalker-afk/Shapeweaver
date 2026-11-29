@@ -174,6 +174,108 @@
       "role": "Articulated apprentice staff layer, same registration as original reference pose",
       "provenance": "Original Shapeweaver PR02 apprentice artwork adapted into independently articulated layers in PR49",
       "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/apprentice-arm.svg",
+      "role": "Registered default sleeve for interchangeable staffs",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/gatehouse-robes.svg",
+      "role": "Gatehouse Robes body and embroidered hem",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/gatehouse-robes-arm.svg",
+      "role": "Gatehouse Robes matching animated sleeve",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/clockwork-robes.svg",
+      "role": "Clockwork Robes body and embroidered hem",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/clockwork-robes-arm.svg",
+      "role": "Clockwork Robes matching animated sleeve",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/master-shapeweaver.svg",
+      "role": "Master Shapeweaver body and embroidered hem",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/master-shapeweaver-arm.svg",
+      "role": "Master Shapeweaver matching animated sleeve",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/crimson-scarf.svg",
+      "role": "Crimson Scarf articulated tail",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/crimson-scarf-neck.svg",
+      "role": "Crimson Scarf matching neck wrap",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/frostweave-scarf.svg",
+      "role": "Frostweave Scarf articulated tail",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/frostweave-scarf-neck.svg",
+      "role": "Frostweave Scarf matching neck wrap",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/apprentice-shaft.svg",
+      "role": "Default staff without sleeve",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/crystal-staff.svg",
+      "role": "Crystal Staff staff with registered magic origin",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/vine-staff.svg",
+      "role": "Enchanted Vine Staff staff with registered magic origin",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/moonstone-staff.svg",
+      "role": "Moonstone Staff staff with registered magic origin",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/firefly-magic.svg",
+      "role": "Firefly Magic wardrobe effect illustration",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/wardrobe/starlight-magic.svg",
+      "role": "Starlight Magic wardrobe effect illustration",
+      "provenance": "Original Shapeweaver PR55 wardrobe vector artwork, registered to PR49 apprentice rig",
+      "rights": "Project-created artwork; no third-party licence required"
     }
   ]
 }

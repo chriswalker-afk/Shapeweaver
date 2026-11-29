@@ -32,7 +32,7 @@ export function staffMagicGeometry(tip,target,progress){
  }).filter(Boolean);
  return {control,energy,head:at(head),particles};
 }
-export function drawStaffMagic(ctx,camera,tip,target,type,progress){
+export function drawStaffMagic(ctx,camera,tip,target,type,progress,effect="classic-magic"){
  const end=worldToScreen(camera,target),g=staffMagicGeometry(tip,end,progress);
  if(g.energy<=.0001)return;
  const colour=SPELL_COLOURS[type]??"#f5d69a",r=3+3*g.energy;
@@ -44,5 +44,18 @@ export function drawStaffMagic(ctx,camera,tip,target,type,progress){
  ctx.fillStyle=colour;
  for(const p of g.particles){ctx.globalAlpha=p.alpha;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}
  ctx.globalAlpha=g.energy*.85;ctx.fillStyle="#fff4d8";ctx.beginPath();ctx.arc(g.head.x,g.head.y,2+g.energy*1.5,0,Math.PI*2);ctx.fill();
+ // Supplement the original colour-coded stream; never recolour the
+ // mathematical image, axes, preview, spell type or collision geometry.
+ if(effect==="firefly-magic"||effect==="starlight-magic"){
+  const stars=effect==="starlight-magic";
+  ctx.fillStyle=stars?"#dfc6ff":"#ffe0a0";
+  for(const [i,p] of g.particles.entries()){
+   const x=p.x+Math.cos(i*2.4+progress*7)*5,y=p.y+Math.sin(i*2.4+progress*7)*6,s=2.4+p.size*.7;
+   ctx.globalAlpha=p.alpha*.84;ctx.beginPath();
+   if(stars){for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2,r=k%2?s*.32:s;const u=x+Math.cos(a)*r,v=y+Math.sin(a)*r;if(k===0)ctx.moveTo(u,v);else ctx.lineTo(u,v);}ctx.closePath();}
+   else ctx.arc(x,y,s*.65,0,Math.PI*2);
+   ctx.fill();
+  }
+ }
  ctx.restore();
 }

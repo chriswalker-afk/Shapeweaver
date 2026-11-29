@@ -45,7 +45,7 @@ try{
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(origin);await page.locator("#open-continue").waitFor();
   const home=page.locator("#title-view"),cards=home.locator(".home-card");
-  assert.equal(await home.locator("button").count(),4);
+  assert.equal(await cards.count(),4);assert.ok(await home.locator("#open-wardrobe").isVisible());assert.equal(await home.locator("button").count(),5);
   assert.deepEqual(await cards.locator("strong").allTextContents(),["Continue","Puzzle Library","Spellbook","Practice Room"]);
   assert.match(await page.locator("#continue-detail").innerText(),/Begin · Level 1/);
   const hero=page.locator(".home-kingdom-composition"),legacy=page.locator(".legacy-menu-composition");
@@ -86,7 +86,7 @@ try{
    await magic.waitFor();
    assert.equal(await art.getAttribute("data-home-motion"),"running");
    assert.equal(await svg.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
-   assert.equal(await motion.locator("#title-view button").count(),4);
+   assert.equal(await motion.locator("#title-view .home-card").count(),4);assert.ok(await motion.locator("#open-wardrobe").isVisible());
    const motionBox=await svg.boundingBox(),contentBox=await motion.locator(".title-content").boundingBox();
    assert.ok(motionBox&&contentBox&&(motionBox.x>=contentBox.x+contentBox.width-1||motionBox.y+motionBox.height<=contentBox.y+1),name+" animated art clear of menu");
    assert.ok(await motion.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

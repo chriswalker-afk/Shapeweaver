@@ -73,7 +73,15 @@ async function check(p,c,l,valid){
  assert.equal(scene.placed.length+scene.omitted.length,scene.requested);
  assert.ok(scene.placed.some(p=>p.role==="source"||p.role==="image"),c.name+" visible reference labels");
  const guideRoles={translate:["vector","vector-x","vector-y"],rotate:["angle","centre"],enlarge:["factor","centre"],reflect:["mirror"]}[l.type];
- assert.ok([...scene.placed,...scene.omitted].some(p=>guideRoles.includes(p.role)),c.name+" actual draft guide");
+ const hasImage=await q(p,"review-image").isEnabled();
+ const actualGuides=[...scene.placed,...scene.omitted].filter(p=>guideRoles.includes(p.role));
+ if(hasImage){
+  // Mirror equations are queued only if the actual mirror is in view.
+  if(l.type!=="reflect"||valid)assert.ok(actualGuides.length,c.name+" "+l.type+" actual draft guide "+JSON.stringify(scene));
+ }else{
+  assert.equal(valid,false);assert.equal(actualGuides.length,0,c.name+" rejected draft has no invented guide");
+  assert.ok(![...scene.placed,...scene.omitted].some(p=>p.role==="image"),"no fabricated image");
+ }
  for(const [i,p] of scene.placed.entries()){
   assert.ok(p.left>=scene.rect.left-.01&&p.right<=scene.rect.right+.01&&p.top>=scene.rect.top-.01&&p.bottom<=scene.rect.bottom+.01,c.name+" label inside canvas");
   assert.ok(scene.reserved.every(r=>!overlap(p,r)),c.name+" ruler clearance");

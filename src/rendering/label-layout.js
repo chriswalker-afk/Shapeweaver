@@ -29,8 +29,10 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
  const overlap=(a,b)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const occupied=reserved.slice();
- for(const a of anchors)if(inside(a.x,a.y)){
-  const r=a.radius??4;occupied.push({left:a.x-r,right:a.x+r,top:a.y-r,bottom:a.y+r});
+ for(const a of anchors){
+  const r=a.radius??4;
+  const b={left:a.x-r,right:a.x+r,top:a.y-r,bottom:a.y+r};
+  if(overlap(b,rect))occupied.push(b);
  }
  const placed=[],omitted=[];
  const ordered=labels.map((label,index)=>({label,index})).sort((a,b)=>(a.label.priority??5)-(b.label.priority??5)||a.index-b.index);
@@ -47,6 +49,9 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
     const cx=clamp(x+ox,rect.left+w/2+2,rect.right-w/2-2),cy=clamp(y+oy,rect.top+h/2+2,rect.bottom-h/2-2);
     const box={left:cx-w/2,right:cx+w/2,top:cy-h/2,bottom:cy+h/2};
     if(occupied.some(o=>overlap(box,o)))continue;
+    // Construction annotations anchor to a line or arc: do not mask it at
+    // the anchor. World signs can retain their original centered placement.
+    if(label.priority===0&&overlap(box,{left:x-3,right:x+3,top:y-3,bottom:y+3}))continue;
     const distance=Math.hypot(cx-x,cy-y);
     if(!best||distance<best.distance)best={...box,cx,cy,distance};
    }

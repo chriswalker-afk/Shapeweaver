@@ -31,7 +31,7 @@ function markReferences(ctx,camera,refs,c,prime="",queue,role="reference"){
   }
   for(const g of groups){
     const hinge=g.ids.some(id=>id==="H"+prime||id==="Hinge"+prime),radius=hinge?5:3.5;
-    dot(ctx,g.p,c,radius);reserveSceneAnchor(queue,g.p,radius+1);
+    queue.markers??=[];queue.markers.push({p:g.p,c,radius,role});reserveSceneAnchor(queue,g.p,radius+1);
     queueSceneLabel(queue,g.ids.join("/"),g.p.x,g.p.y,c,{priority:role==="target"?4:2,role});
   }
 }
@@ -190,6 +190,14 @@ export function drawObjectOverlay(ctx,camera,bounds,objects,selected,preview,{sh
       ctx.save();drawImageOutline(ctx,camera,part.geometry.vertices,c,preview.ok);ctx.restore();
       markReferences(ctx,camera,part.geometry.points.map(r=>({...r,id:"Beam "+r.id})),c,"′",queue,"attached-image");
     }
+  }
+  // Exact source markers sit above the construction, not underneath it.
+  // A prime-marked image uses a diamond as well as a dashed outline.
+  for(const marker of queue.markers??[]){
+    const {p,c,radius,role}=marker;
+    if(role==="image"||role==="attached-image"){
+      ctx.save();ctx.beginPath();ctx.moveTo(p.x,p.y-radius);ctx.lineTo(p.x+radius,p.y);ctx.lineTo(p.x,p.y+radius);ctx.lineTo(p.x-radius,p.y);ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle="#211c31";ctx.lineWidth=1.3;ctx.stroke();ctx.restore();
+    }else dot(ctx,p,c,radius);
   }
   ctx.restore();
   if(!sceneLabels)return drawSceneLabels(ctx,queue,rect,reserved);

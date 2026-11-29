@@ -65,7 +65,7 @@
             </button>
           </div>
           <div class="home-progress" role="group" aria-label="Adventure progress">
-            <span id="home-progress-text">0 / 36 puzzles</span><progress id="home-progress-bar" max="36" value="0" aria-label="Campaign puzzles completed"></progress><span class="home-stars"><span aria-hidden="true">★</span> <span id="home-stars-text">0 / 108 stars</span></span>
+            <span id="home-progress-text">0 / 36 puzzles</span><progress id="home-progress-bar" max="36" value="0" aria-label="Campaign puzzles completed"></progress><button class="home-stars wardrobe-link" id="open-wardrobe" type="button" aria-label="Open Enchanted Wardrobe" aria-describedby="home-stars-text"><span aria-hidden="true">★</span> <span id="home-stars-text">0 / 108 stars</span><span class="wardrobe-link-caption">Wardrobe ›</span></button>
           </div>
           <p class="preview-note" id="app-status" role="status">Loading Shapeweaver…</p>
           <noscript><p class="preview-note">Enable JavaScript to play Shapeweaver.</p></noscript>
@@ -97,6 +97,24 @@
             <text id="showcase-caption" x="150" y="216" fill="#f2dfbc" font-family="system-ui,sans-serif" font-size="12" text-anchor="middle">5 right · 1 up</text>
           </g>
         </svg>
+        </div>
+      </section>
+      <section id="wardrobe-view" class="wardrobe-view" aria-labelledby="wardrobe-heading" hidden>
+        <div class="wardrobe-shell">
+          <header class="wardrobe-heading"><div><p class="eyebrow">Your collection</p><h2 id="wardrobe-heading" tabindex="-1">The Enchanted Wardrobe</h2><p>Make the apprentice your own. Every reward is cosmetic.</p></div><button id="close-wardrobe" class="room-back" type="button">← Home</button></header>
+          <div class="wardrobe-progress"><div><strong id="wardrobe-stars">★ 0 / 108 stars</strong><span id="wardrobe-count">0 / 10 rewards</span></div><progress id="wardrobe-progress-bar" value="0" max="3" aria-label="Stars towards next reward"></progress><p id="wardrobe-next"></p></div>
+          <div class="wardrobe-layout">
+            <aside class="wardrobe-display" aria-labelledby="wardrobe-preview-heading">
+              <div class="wardrobe-preview-heading"><h3 id="wardrobe-preview-heading">Apprentice preview</h3><span id="wardrobe-preview-status">Equipped</span></div>
+              <div id="wardrobe-stage" class="wardrobe-stage"><canvas id="wardrobe-canvas" aria-hidden="true"></canvas><span class="wardrobe-stage-caption">Cosmetic preview · no gameplay effects</span></div>
+              <div class="wardrobe-motion" role="group" aria-label="Preview animation"><button id="wardrobe-idle" type="button" aria-pressed="false">Idle</button><button id="wardrobe-walk" type="button" aria-pressed="true">Walk</button><button id="wardrobe-cast" type="button" aria-pressed="false">Cast</button><button id="wardrobe-pause" type="button" aria-pressed="false">Pause</button></div>
+              <div class="wardrobe-selection"><p class="eyebrow" id="wardrobe-selected-category"></p><h3 id="wardrobe-selected-name"></h3><p id="wardrobe-selected-description"></p><p id="wardrobe-selected-requirement"></p><button class="gold-button" id="wardrobe-equip" type="button">Equip</button><button class="room-back" id="wardrobe-show-equipped" type="button">Show equipped</button></div>
+              <div id="wardrobe-equipped" class="wardrobe-equipped" aria-label="Equipped cosmetics"></div>
+              <p id="wardrobe-storage" class="wardrobe-storage" role="status"></p>
+              <p id="wardrobe-announcement" class="library-sr-only" role="status" aria-live="polite"></p>
+            </aside>
+            <div class="wardrobe-collection"><div class="wardrobe-tabs" id="wardrobe-tabs" role="group" aria-label="Cosmetic categories"></div><div id="wardrobe-items" class="wardrobe-items" role="group" aria-label="Cosmetics in category"></div><p class="wardrobe-tip">Stars count your best score in each official puzzle. Replaying for a better score earns the difference; stars are never spent. Try on a locked item before unlocking it.</p></div>
+          </div>
         </div>
       </section>
       <section id="campaign-view" class="campaign-view" aria-labelledby="campaign-heading" hidden>

@@ -9,6 +9,8 @@ import {mountCampaign} from "./ui/campaign.js";
 import {createResumeLevel,homeContinuation} from "./core/home-progress.js";
 import {renderHome} from "./ui/home.js";
 import {mountHomeShowcase} from "./ui/home-showcase.js";
+import {createWardrobe} from "./core/wardrobe.js";
+import {mountWardrobe} from "./ui/wardrobe.js";
 
 /** Export startup separately so it can be tested without loading a browser. */
 export function startApp(document, view) {
@@ -23,12 +25,14 @@ export function startApp(document, view) {
     : "Canvas is unavailable in this browser. The game requires Canvas 2D.";
   let identity=null;
   const bestResults=createBestResults(view),resumeLevel=createResumeLevel(view);
+  const wardrobe=createWardrobe(view,bestResults);
+  const wardrobeUI=typeof document.createElement==="function"?mountWardrobe(document,view,wardrobe):null;
   let activeRoute=null,paused=null;
   const continuation=()=>homeContinuation(bestResults,paused?.route,resumeLevel.route);
   const updateHome=()=>renderHome(document,bestResults,paused?.route,resumeLevel.route);
   const campaign=typeof document.createElement==="function"?mountCampaign(document,bestResults,next=>identity?.show(next)):null;
   const results=typeof document.createElement==="function"?mountResults(document,next=>identity?.show(next)):null;
-  const room=typeof view.Image==="function"?mountRoomPreview(document,view,{onComplete(result){
+  const room=typeof view.Image==="function"?mountRoomPreview(document,view,{getLoadout:()=>wardrobe.loadout,onComplete(result){
     const index=LEVEL_ROUTES.indexOf(state.view);
     if(index<0)return;
     const best=bestResults.record(result);
@@ -57,9 +61,10 @@ export function startApp(document, view) {
     state.playable=playable&&Boolean(room);
     if(next==="title")updateHome();
     homeShowcase?.setActive(next==="title");
+    wardrobeUI?.setActive(next==="wardrobe");
   },{continueRoute:()=>continuation().route}):null;
   if(identity){updateHome();homeShowcase?.setActive(true);}
-  return { state, viewport, identity, room, results, bestResults, campaign, homeShowcase };
+  return { state, viewport, identity, room, results, bestResults, campaign, homeShowcase,wardrobe,wardrobeUI };
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {

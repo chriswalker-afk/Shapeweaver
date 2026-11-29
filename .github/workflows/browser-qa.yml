@@ -157,6 +157,25 @@ jobs:
           path: browser-qa/wardrobe-review/
           if-no-files-found: warn
           overwrite: true
+  rewards:
+    name: Reward celebrations (six layouts)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/setup-browser
+      - run: npm run build
+      - run: node tools/reward-results-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shapeweaver-reward-results-review
+          path: browser-qa/reward-results-review/
+          if-no-files-found: warn
+          overwrite: true
   campaign:
     name: Campaign (${{ matrix.viewport }})
     runs-on: ubuntu-24.04
@@ -196,7 +215,7 @@ jobs:
     name: browser-smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [focused, campaign, adaptive, review, wardrobe]
+    needs: [focused, campaign, adaptive, review, wardrobe, rewards]
     if: always()
     steps:
       - name: Require all browser jobs to succeed
@@ -206,12 +225,14 @@ jobs:
           ADAPTIVE_RESULT: ${{ needs.adaptive.result }}
           REVIEW_RESULT: ${{ needs.review.result }}
           WARDROBE_RESULT: ${{ needs.wardrobe.result }}
+          REWARDS_RESULT: ${{ needs.rewards.result }}
         run: |
           test "$FOCUSED_RESULT" = success
           test "$CAMPAIGN_RESULT" = success
           test "$ADAPTIVE_RESULT" = success
           test "$REVIEW_RESULT" = success
           test "$WARDROBE_RESULT" = success
+          test "$REWARDS_RESULT" = success
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

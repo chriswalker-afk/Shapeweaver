@@ -227,9 +227,9 @@ export function drawTutorialTarget(ctx,camera,bounds,objects,target,sceneLabels=
   if(sceneLabels){reserveSceneAnchor(sceneLabels,p,11);annotation(sceneLabels,target.label,p,colour,"tutorial",1);}
   else label(ctx,target.label,Math.max(6,Math.min(camera.width-w-6,p.x+13)),Math.max(12,Math.min(camera.height-12,p.y-17)),colour);
  }else if(target.kind==="mirror"){
-  const segment=mirrorSegment({kind:"x",value:target.value},bounds);
+  const segment=mirrorSegment({kind:"x",value:target.value},sceneLabels?{minX:Math.max(bounds.minX,camera.left),maxX:Math.min(bounds.maxX,camera.right),minY:Math.max(bounds.minY,camera.bottom),maxY:Math.min(bounds.maxY,camera.top)}:bounds);
   if(segment){ctx.setLineDash?.([7,5]);line(ctx,screen(camera,segment[0]),screen(camera,segment[1]));ctx.setLineDash?.([]);}
-  if(segment){const p=screen(camera,segment[1]);if(sceneLabels)annotation(sceneLabels,target.label,p,colour,"tutorial",1);else label(ctx,target.label,Math.max(6,Math.min(camera.width-55,p.x+6)),Math.max(13,p.y+17),colour);}
+  if(segment){const p=screen(camera,sceneLabels?[(segment[0][0]+segment[1][0])/2,(segment[0][1]+segment[1][1])/2]:segment[1]);if(sceneLabels)annotation(sceneLabels,target.label,p,colour,"tutorial",1);else label(ctx,target.label,Math.max(6,Math.min(camera.width-55,p.x+6)),Math.max(13,p.y+17),colour);}
  }
  ctx.restore();
 }

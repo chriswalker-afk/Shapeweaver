@@ -32,7 +32,7 @@ export function gridPlan(camera,bounds) {
 export function rulerLayout(plan){
  const r=plan?.rect;if(!r||r.right-r.left<68||r.bottom-r.top<64)return null;
  const digits=Math.max(1,...plan.majorY.map(y=>String(y).length));
- const left=Math.min(Math.max(24,digits*7+8),Math.floor((r.right-r.left)/3)),bottom=24;
+ const left=Math.max(24,Math.min(digits*7+8,Math.floor((r.right-r.left)/3))),bottom=24;
  return {left,bottom,boxes:[{left:r.left,right:r.left+left,top:r.top,bottom:r.bottom},{left:r.left,right:r.right,top:r.bottom-bottom,bottom:r.bottom}]};
 }
 function strokeLine(ctx,x1,y1,x2,y2) {

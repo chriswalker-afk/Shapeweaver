@@ -36,7 +36,7 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
  const ordered=labels.map((label,index)=>({label,index})).sort((a,b)=>(a.label.priority??5)-(b.label.priority??5)||a.index-b.index);
  for(const {label,index} of ordered){
   const {x,y,text}=label,size=label.size??12,w=Math.max(14,measure(text,size)+10),h=size+7;
-  if(!inside(x,y)||w+4>rect.right-rect.left||h+4>rect.bottom-rect.top){omitted.push({index,text,reason:"outside"});continue;}
+  if(!inside(x,y)||w+4>rect.right-rect.left||h+4>rect.bottom-rect.top){omitted.push({index,text,role:label.role,x,y,reason:"outside"});continue;}
   let best=null;
   // Test nearby positions first, then wider positions. Distances are in CSS
   // pixels, not world units; they never change projection or click targets.
@@ -52,7 +52,7 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
    }
    if(best&&best.distance<=d+Math.max(w,h)/2+8)break;
   }
-  if(!best){omitted.push({index,text,reason:"crowded"});continue;}
+  if(!best){omitted.push({index,text,role:label.role,x,y,reason:"crowded"});continue;}
   occupied.push(best);placed.push({...label,index,...best});
  }
  return {placed,omitted};

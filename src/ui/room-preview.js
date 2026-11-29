@@ -257,11 +257,11 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     const castBounds=castObject?polygonBounds(castObject.vertices):null;
     const castTarget=castBounds?{x:(castBounds.minX+castBounds.maxX)/2,y:(castBounds.minY+castBounds.maxY)/2}:null;
     const loadout=getLoadout(),s=inspector?.getState();
-    const inspection=Boolean(!animation&&!player.completed&&(picking||s?.selected));
-    const sceneLabels=inspection?createSceneLabels():null;
-    host.setAttribute?.("data-math-inspection",String(inspection));
+    const mathInspection=Boolean(!animation&&!player.completed&&(picking||s?.selected));
+    const sceneLabels=mathInspection?createSceneLabels():null;
+    host.setAttribute?.("data-math-inspection",String(mathInspection));
     host.setAttribute?.("data-cosmetics",JSON.stringify(loadout??{}));
-    const characterMode=renderWorld(ctx,metrics,camera,frame,images.art,visual.player,reducedMotion(),{axes,motion:visual.motion,loadout,inspection,sceneLabels,cast:animation?{type:animation.type,progress:Math.min(1,animation.elapsed/animation.duration),target:castTarget,targetX:castTarget?.x}:null});
+    const characterMode=renderWorld(ctx,metrics,camera,frame,images.art,visual.player,reducedMotion(),{axes,motion:visual.motion,loadout,inspection:mathInspection,sceneLabels,cast:animation?{type:animation.type,progress:Math.min(1,animation.elapsed/animation.duration),target:castTarget,targetX:castTarget?.x}:null});
     host.setAttribute?.("data-character-pose",characterMode);
     // Read-only simulation observations for the browser acceptance journeys.
     host.setAttribute?.("data-player-x",String(player.x));
@@ -270,7 +270,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     host.setAttribute?.("data-player-climbing",String(player.climbing));
     host.setAttribute?.("data-character-art",!reducedMotion()&&images.art.apprenticeBody&&images.art.apprenticeScarf&&images.art.apprenticeStaff?"articulated":"static");
     host.setAttribute?.("data-casting-spell",animation?.type??"");
-    plan=drawCoordinateOverlay(ctx,camera,room.bounds,{grid:grid||Boolean(s?.parameterPicking),axes,picking,point,inspection,sceneLabels});
+    plan=drawCoordinateOverlay(ctx,camera,room.bounds,{grid:grid||Boolean(s?.parameterPicking),axes,picking,point,inspection:mathInspection,sceneLabels});
     if(animation?.type==="reflect")drawReflectionFlash(ctx,camera,room.bounds,animation.transition.line,progress);
     if(animation&&animation.type!=="reflect"&&!reducedMotion())for(const id of [animation.transition.id,...(animation.transition.attached??[]).map(o=>o.id)])drawCastAura(ctx,camera,frame.objects.find(o=>o.id===id),animation.type,progress);
     if(s&&!animation&&!player.completed){
@@ -289,6 +289,12 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
         paletteLayout.update(camera,selectedObject,avoid,s.selected??"list");
       }
     }
+    if(sceneLabels&&plan){
+      const report=drawSceneLabels(ctx,sceneLabels,plan.rect,axes?rulerLayout(plan)?.boxes??[]:[]);
+      // Observation only; no rendering or gameplay consumes this test evidence.
+      if(reviewing)host.setAttribute?.("data-scene-labels",JSON.stringify(report));
+      else host.setAttribute?.("data-scene-labels","");
+    }else host.setAttribute?.("data-scene-labels","");
     speech.layout(camera,visual.player,room,s);
     updateControls();
   });

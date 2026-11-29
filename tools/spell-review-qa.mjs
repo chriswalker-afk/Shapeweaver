@@ -6,6 +6,7 @@ import {fileURLToPath} from "node:url";
 import {createStaticServer} from "./serve.mjs";
 import {verifyDist} from "./verify-dist.mjs";
 import {PR57_BASELINE} from "./compact-baseline.mjs";
+import {PR58_BASELINE} from "./readability-baseline.mjs";
 import {enterSpellParameters,spellField,stepIs,readCamera} from "./spell-qa-helpers.mjs";
 const root=fileURLToPath(new URL("../dist/",import.meta.url)),out="browser-qa/spell-review";
 await verifyDist(root);await mkdir(out,{recursive:true});
@@ -48,6 +49,7 @@ async function check(p,c,l,valid){
       return {word:word[0],lines:rects.length,contained:rects.every(r=>r.left>=b.getBoundingClientRect().left-1&&r.right<=b.getBoundingClientRect().right+1)};
     });
    }),
+   mathInspection:q("room-stage").dataset.mathInspection,scene:JSON.parse(q("room-stage").dataset.sceneLabels||"null"),
    state:q("spell-preview-state").dataset.state,summary:q("spell-summary").textContent,
    feedback:q("spell-review-feedback").textContent,duplicateIds:["object-apply","object-clear","object-form"].some(id=>document.querySelectorAll("#"+id).length!==1)};
  });
@@ -66,6 +68,18 @@ async function check(p,c,l,valid){
  for(const b of m.buttons)assert.ok(b.width>=44&&b.height>=44&&b.y>=m.card.y-1&&b.bottom<=m.card.bottom+1,c.name+" reachable "+b.id+" "+JSON.stringify(m));
  assert.ok(m.cameraWords.every(w=>w.lines===1&&w.contained),c.name+" camera navigation words remain intact "+JSON.stringify(m.cameraWords));
  if(c.zoom)assert.ok(new Set(m.buttons.filter(b=>b.id.startsWith("review-")).map(b=>Math.round(b.y))).size>=2,c.name+" reflow enlarged camera labels");
+ assert.equal(m.mathInspection,"true");assert.ok(m.scene,c.name+" actual rendered label evidence");
+ const scene=m.scene,overlap=(a,b)=>a.left<b.right-.01&&a.right>b.left+.01&&a.top<b.bottom-.01&&a.bottom>b.top+.01;
+ assert.equal(scene.placed.length+scene.omitted.length,scene.requested);
+ assert.ok(scene.placed.some(p=>p.role==="source"||p.role==="image"),c.name+" visible reference labels");
+ const guideRoles={translate:["vector","vector-x","vector-y"],rotate:["angle","centre"],enlarge:["factor","centre"],reflect:["mirror"]}[l.type];
+ assert.ok([...scene.placed,...scene.omitted].some(p=>guideRoles.includes(p.role)),c.name+" actual draft guide");
+ for(const [i,p] of scene.placed.entries()){
+  assert.ok(p.left>=scene.rect.left-.01&&p.right<=scene.rect.right+.01&&p.top>=scene.rect.top-.01&&p.bottom<=scene.rect.bottom+.01,c.name+" label inside canvas");
+  assert.ok(scene.reserved.every(r=>!overlap(p,r)),c.name+" ruler clearance");
+  assert.ok(scene.placed.slice(0,i).every(r=>!overlap(p,r)),c.name+" no label overlap");
+  assert.ok(scene.anchors.every(a=>!overlap(p,{left:a.x-a.radius,right:a.x+a.radius,top:a.y-a.radius,bottom:a.y+a.radius})),c.name+" no exact marker covered");
+ }
  assert.equal(m.state,valid?"clear":"invalid");assert.ok(m.feedback.length>0);
  assert.equal(await q(p,"object-apply").isEnabled(),valid);
  assert.ok(await q(p,"spell-minimize").isHidden());assert.ok(await q(p,"spell-drag").isHidden());
@@ -94,7 +108,9 @@ try{
     const before=await draft(p),feedback=await q(p,"spell-review-feedback").innerText();
     await act(p,c,"review-both");await settle(p);const both=await readCamera(p);await shot(p,c,l,"both");
     const baseline=PR57_BASELINE[c.name];
+    const pr58=PR58_BASELINE[c.name];
     if(l.type==="translate"&&c.name!=="desktop")assert.ok(m.pageHeight<baseline.page,c.name+" translation page height "+m.pageHeight+" must improve on PR57 "+baseline.page);
+    if(l.type==="translate")assert.ok(m.pageHeight<=pr58.page+4,c.name+" PR58 compact layout preserved "+m.pageHeight+" vs "+pr58.page);
     if(l.type==="translate"&&m.composition!=="roomy"&&await q(p,"tutorial-expand").isVisible()){
       const exp=q(p,"tutorial-expand"),story=q(p,"tutorial-guide-text"),action=q(p,"tutorial-guide-action");
       assert.equal(await exp.getAttribute("aria-expanded"),"false");assert.ok(await action.isVisible());assert.ok(await story.isHidden());
@@ -123,13 +139,14 @@ try{
     else await act(p,c,"object-preview");
     await stepIs(p,"review");const returned=await check(p,c,l,true);
     if(returned.composition==="short")assert.ok(returned.simultaneous,c.name+" review re-entry automatically reveals canvas and primary actions");
-    await act(p,c,"object-apply");assert.equal(await q(p,"tutorial-moves").innerText(),"Moves: 1");assert.ok(await q(p,"spell-review-dock").isHidden());assert.equal(await q(p,"spell-palette").evaluate(e=>e.parentElement.id),"room-playfield");
-    report.push({layout:c.name,spell:l.type,valid:true,invalid:true,sourceScale:source.scale,imageScale:image.scale,bothScale:both.scale,canvasHeight:m.field.height,canvasWidth:m.field.width,shelfHeight:m.card.height,pageHeight:m.pageHeight,invalidPageHeight:invalid.pageHeight,composition:m.composition,unionHeight:m.unionHeight,simultaneous:returned.simultaneous,pr57TranslationPage:l.type==="translate"?baseline.page:null,reviewOverlap:0,moves:1});
+    await act(p,c,"object-apply");assert.equal(await q(p,"tutorial-moves").innerText(),"Moves: 1");assert.ok(await q(p,"spell-review-dock").isHidden());
+    await p.waitForFunction(()=>document.getElementById("room-stage").dataset.mathInspection==="false");assert.equal(await q(p,"spell-palette").evaluate(e=>e.parentElement.id),"room-playfield");
+    report.push({layout:c.name,spell:l.type,valid:true,invalid:true,sourceScale:source.scale,imageScale:image.scale,bothScale:both.scale,canvasHeight:m.field.height,canvasWidth:m.field.width,shelfHeight:m.card.height,pageHeight:m.pageHeight,invalidPageHeight:invalid.pageHeight,composition:m.composition,unionHeight:m.unionHeight,simultaneous:returned.simultaneous,pr57TranslationPage:l.type==="translate"?baseline.page:null,pr58TranslationPage:l.type==="translate"?pr58.page:null,reviewOverlap:0,validLabels:{placed:m.scene.placed.length,omitted:m.scene.omitted,anchors:m.scene.anchors.length},invalidLabels:{placed:invalid.scene.placed.length,omitted:invalid.scene.omitted,anchors:invalid.scene.anchors.length},labelOverlap:0,moves:1});
    }
    assert.deepEqual(errors,[]);
   }catch(e){await p.screenshot({path:out+"/"+c.name+"-failure.png",fullPage:true}).catch(()=>{});throw e;}
   finally{await p.close();}
  }
  assert.equal(report.length,24);
- console.log("SPELL REVIEW ACCEPTANCE: 24 spell/layout combinations, 24 valid and 24 invalid previews, equal-scale comparison, free revisions and one cast each.");
+ console.log("SPELL REVIEW ACCEPTANCE: 24 spell/layout combinations, 24 valid and 24 invalid previews, equal-scale comparison, shared label collision checks, free revisions and one cast each.");
 }finally{await writeFile(out+"/report.json",JSON.stringify(report,null,2));await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

@@ -19,6 +19,7 @@ import {gatehousePresentation} from "../levels/gatehouse-presentation.js";
 import {gardenDialogue,gardenTravel} from "../levels/garden-dialogue.js";
 import {isGardenLesson} from "../levels/scaffold-policy.js";
 import {createTutorialDialogue} from "./tutorial-dialogue.js";
+import {compositionFor,activityFor,revealRegion} from "./compact-composition.js";
 import { createCamera, panCamera, zoomCamera, frameBoundsCamera, MAX_ZOOM, ZOOM_STEP } from "../rendering/camera.js";
 import {createAdaptiveCameraController,mapPoint} from "../rendering/adaptive-camera.js";
 import { loadWorldArt, renderWorld } from "../rendering/world-art.js";
@@ -87,6 +88,29 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   const framing=createAdaptiveCameraController();
   let pointerCamera=null,pointerId=null,pointerRect=null,overviewOpen=false;
   let reviewView="both",wasReview=false;
+  const quickTools=$("room-quick-tools"),quickHome=$("room-stage-tools"),hud=root?.querySelector?.(".game-hud");
+  let composition="",activity="",layoutEpoch=0;
+  function updateComposition(){
+    const next=compositionFor(document,view),s=inspector?.getState();
+    const phase=activityFor({casting:Boolean(animation),reviewing:objectMode&&s?.step==="review",editing:objectMode,picking:picking||Boolean(s?.parameterPicking)});
+    if(next!==composition){
+      composition=next;root?.setAttribute?.("data-composition",next);
+      const parent=next==="short"?hud:quickHome;
+      if(quickTools&&parent&&quickTools.parentElement!==parent){const focused=document.activeElement;const restore=quickTools.contains?.(focused);if(parent===quickHome)parent.prepend(quickTools);else parent.insertBefore(quickTools,hud.querySelector(".hud-actions"));if(restore)focused?.focus?.({preventScroll:true});}
+      speech.setCompactViewport?.(next!=="roomy");
+    }
+    if(phase!==activity){
+      const old=activity;activity=phase;root?.setAttribute?.("data-activity",phase);
+      const epoch=++layoutEpoch;
+      // Only an interaction transition may reposition the page. Never
+      // scroll on a simulation tick, camera pan or live parameter update.
+      if(active&&composition!=="roomy"&&(phase==="review"||old==="review"||old==="casting"))view.requestAnimationFrame?.(()=>{
+        if(!active||epoch!==layoutEpoch||activity!==phase)return;
+        if(phase==="review")revealRegion(view,playfield,$("spell-action-footer"));
+        else revealRegion(view,playfield);
+      });
+    }
+  }
   const reviewButtons=Object.fromEntries(["both","source","image","full"].map(v=>[v,$("review-"+v)]));
   function cue(name){if(!document.hidden)audio.play(name);}
   function updatePresentation(){
@@ -159,6 +183,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     apply:applySpell,focusWorld:(reveal=false)=>{if(reveal)canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});canvas.focus?.({preventScroll:true});}
   });
   function updateControls(){
+    updateComposition();
     if(secondaryTools)secondaryTools.hidden=!toolsOpen;
     if(toolsButton){toolsButton.setAttribute("aria-expanded",String(toolsOpen));setText(toolsButton,"Settings");}
     if(climbControls)climbControls.hidden=!(physics.ladders?.length);
@@ -434,7 +459,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   }
   const canvasTap=mountCanvasTap(canvas,document,view,activateCanvas,()=>Boolean(active&&camera&&!animation&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn));
   function setActive(value){
-    canvasTap.reset();pointerCamera=null;pointerId=null;pointerRect=null;snapCharacter();active=Boolean(value);input.clear();
+    canvasTap.reset();pointerCamera=null;pointerId=null;pointerRect=null;snapCharacter();active=Boolean(value);layoutEpoch++;input.clear();
     if(active){dirty=true;updatePresentation();viewport?.resize();loop.start();}else{loop.stop();if(!result)audio.silence();animation=null;hovered=null;paletteLayout.reset();objectMode=false;inspector?.setActive(false);}
     if(!active){hintStage=0;if(resetDialog?.open)resetDialog.close();}
     updateGuide();
@@ -456,6 +481,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   }
   function setText(el,text){const label=el?.querySelector?.("[data-hud-label]")??el;if(label&&label.textContent!==text)label.textContent=text;}
   function updateGuide(){
+    updateComposition();
     if(!canHint())hintStage=0;
     const config=situation?.config;
     if(tutorialTools)tutorialTools.hidden=!config;
@@ -477,7 +503,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
       if(speaker){speaker.hidden=!lesson;setText(speaker,lesson?"Apprentice"+(lesson.number?" · "+lesson.number+"/"+lesson.total:""):"");}
       const body=$("tutorial-guide-text")??guide;
       const message=lesson?.text??(context?context.step+" · "+context.text:"");
-      const handled=speech.setMessage(lesson,gardenLesson??gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden,inspection?.step==="review");
+      const handled=speech.setMessage(lesson,gardenLesson??gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden,inspection?.step==="review",composition!=="roomy");
       if(!handled&&body.textContent!==message){setText(body,message);guide.scrollTop=0;}
     }
     if(guidanceButton){guidanceButton.hidden=!config;guidanceButton.setAttribute("aria-pressed",String(guidanceEnabled));setText(guidanceButton,guidanceEnabled?"Guide: on":"Guide: off");}

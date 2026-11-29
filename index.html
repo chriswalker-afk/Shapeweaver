@@ -103,6 +103,7 @@
         <div class="wardrobe-shell">
           <header class="wardrobe-heading"><div><p class="eyebrow">Your collection</p><h2 id="wardrobe-heading" tabindex="-1">The Enchanted Wardrobe</h2><p>Make the apprentice your own. Every reward is cosmetic.</p></div><button id="close-wardrobe" class="room-back" type="button">← Home</button></header>
           <div class="wardrobe-progress"><div><strong id="wardrobe-stars">★ 0 / 108 stars</strong><span id="wardrobe-count"></span></div><progress id="wardrobe-progress-bar" value="0" max="3" aria-label="Stars towards next reward"></progress><p id="wardrobe-next"></p></div>
+          <nav class="wardrobe-pane-nav" aria-label="Wardrobe view"><button id="wardrobe-browse" type="button" aria-pressed="true" aria-controls="wardrobe-collection">Browse</button><button id="wardrobe-try-on" type="button" aria-pressed="false" aria-controls="wardrobe-display">Try on</button></nav>
           <div class="wardrobe-layout">
             <aside id="wardrobe-display" class="wardrobe-display" aria-labelledby="wardrobe-preview-heading">
               <div class="wardrobe-preview-heading"><h3 id="wardrobe-preview-heading" tabindex="-1">Apprentice preview</h3><span id="wardrobe-preview-status">Equipped</span></div>
@@ -114,7 +115,7 @@
               <p id="wardrobe-storage" class="wardrobe-storage" role="status"></p>
               <p id="wardrobe-announcement" class="library-sr-only" role="status" aria-live="polite"></p>
             </aside>
-            <div class="wardrobe-collection"><div class="wardrobe-tabs" id="wardrobe-tabs" role="group" aria-label="Cosmetic categories"></div><div id="wardrobe-filters" class="wardrobe-filters" role="group" aria-label="Filter cosmetics"></div><p id="wardrobe-filter-summary" class="wardrobe-filter-summary" role="status"></p><div id="wardrobe-items" class="wardrobe-items" role="group" aria-label="Cosmetics in category"></div><p class="wardrobe-tip">Stars count your best score in each official puzzle. Replaying for a better score earns the difference; stars are never spent. Try on a locked item before unlocking it.</p></div>
+            <div id="wardrobe-collection" class="wardrobe-collection"><div class="wardrobe-tabs" id="wardrobe-tabs" role="group" aria-label="Cosmetic categories"></div><div id="wardrobe-filters" class="wardrobe-filters" role="group" aria-label="Filter cosmetics"></div><p id="wardrobe-filter-summary" class="wardrobe-filter-summary" role="status"></p><div id="wardrobe-items" class="wardrobe-items" role="group" aria-label="Cosmetics in category"></div><p class="wardrobe-tip">Stars count your best score in each official puzzle. Replaying for a better score earns the difference; stars are never spent. Try on a locked item before unlocking it.</p></div>
           </div>
         </div>
       </section>
@@ -192,10 +193,11 @@
             <p id="results-best" class="results-best"></p><p id="results-campaign-progress" class="campaign-celebration" hidden></p>
           </section>
           <section class="results-solution" aria-labelledby="results-solution-heading">
-            <h3 id="results-solution-heading">Your mathematical solution</h3>
+            <details id="results-solution-details" open><summary><h3 id="results-solution-heading">Your mathematical solution <span id="results-history-count"></span></h3></summary>
             <p class="results-note">All committed transformations in order. Undone casts still count towards the rating.</p>
             <ol id="results-history" class="results-history" tabindex="0" aria-label="Committed transformation history"></ol>
             <p id="results-empty" class="results-note" hidden>No transformations were needed for this completed route.</p>
+            </details>
           </section>
           <section id="results-rewards" class="results-rewards" aria-labelledby="results-rewards-heading" hidden>
             <div class="reward-progress-header">
@@ -266,19 +268,22 @@
           </div>
         </header>
         <div class="room-stage" id="room-stage">
-          <div class="stage-tools" role="group" aria-label="Quick puzzle tools">
+          <div class="stage-tools" id="room-stage-tools" role="group" aria-label="Quick puzzle tools">
+            <div id="room-quick-tools" class="room-quick-tools">
             <div class="coordinate-controls primary-tools">
               <button type="button" id="grid-toggle" class="hud-button hud-view-tool" aria-label="Grid" aria-pressed="true" title="Toggle coordinate grid"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span data-hud-label>Grid: on</span></button>
               <button type="button" id="quick-camera" class="hud-button hud-view-tool" aria-label="Toggle full room or adaptive camera" aria-pressed="true" title="Show full room; press again for adaptive framing"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M12 8v8M8 12h8"/></svg><span data-hud-label>Full room</span></button>
             </div>
             
             <button type="button" id="object-toggle" class="hud-button object-primary" aria-label="Find object" aria-expanded="false" aria-controls="spell-palette" title="Find an object by name or use the glowing objects in the world"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 11-11 3 3L7 23ZM16 2v4M14 4h4M5 3v4M3 5h4M21 14v4M19 16h4"/></svg><span data-hud-label>Find object</span></button>
+            </div>
             <button type="button" id="tutorial-show" class="hud-button tutorial-show" aria-pressed="true" aria-controls="tutorial-guide" hidden>Hide tutorial</button>
             <div id="tutorial-guide-home">
               <div id="tutorial-guide" hidden>
                 <img id="tutorial-guide-portrait" src="./assets/characters/apprentice.svg" alt="" width="48" height="64" hidden>
                 <strong id="tutorial-guide-speaker" hidden></strong>
                 <button type="button" id="tutorial-dismiss" aria-label="Hide tutorial" title="Hide tutorial" hidden>×</button>
+                <button type="button" id="tutorial-expand" aria-expanded="false" aria-controls="tutorial-dialogue-content" hidden>Explanation</button>
                 <div class="tutorial-dialogue" id="tutorial-dialogue-content" role="status" aria-live="polite" aria-atomic="true">
                   <span id="tutorial-guide-text"></span>
                   <strong id="tutorial-guide-action" hidden></strong>

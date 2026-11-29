@@ -41,7 +41,7 @@ async function assertActionVisible(page){
    return {id,width:b.width,height:b.height,top:b.top,bottom:b.bottom,visible:!button.hidden&&b.top>=c.top-1&&b.bottom<=c.bottom+1&&b.left>=c.left-1&&b.right<=c.right+1&&button.contains(hit)};
   });
   const field=document.getElementById("room-playfield").getBoundingClientRect();
-  return {buttons,bodyHeight:document.getElementById("spell-card-content").clientHeight,rootFont:parseFloat(getComputedStyle(document.documentElement).fontSize),card:{x:c.x,y:c.y,width:c.width,height:c.height},outside:card.parentElement.id==="spell-review-dock"&&c.top>=field.bottom-1};
+  return {buttons,bodyHeight:document.getElementById("spell-card-content").clientHeight,rootFont:parseFloat(getComputedStyle(document.documentElement).fontSize),card:{x:c.x,y:c.y,width:c.width,height:c.height},outside:card.parentElement.id==="spell-review-dock"&&(c.top>=field.bottom-1||c.left>=field.right-1)};
  });
  assert.ok(info.outside,"review controls are outside the canvas "+JSON.stringify(info));
  for(const b of info.buttons)assert.ok(b.visible&&b.height>=44&&b.width>=44,b.id+" is visible without scrolling the review body "+JSON.stringify(info));
@@ -184,7 +184,7 @@ try{
    let cheese;
    if(c.name==="desktop"){
     await canvas(page).focus();await page.keyboard.down("ArrowRight");try{await page.locator("#results-view").waitFor({state:"visible",timeout:15000});}finally{await page.keyboard.up("ArrowRight");}
-    assert.equal(await page.locator("#results-stars").getAttribute("aria-label"),"3 out of 3 stars");assert.match(await page.locator("#results-history").innerText(),/90° anticlockwise/);
+    assert.equal(await page.locator("#results-stars").getAttribute("aria-label"),"3 out of 3 stars");if(!await page.locator("#results-solution-details").evaluate(e=>e.open))await page.locator("#results-solution-details summary").click();assert.match(await page.locator("#results-history").innerText(),/90° anticlockwise/);
     await page.screenshot({path:out+"/desktop-graphical-results.png",fullPage:true});await page.locator("#results-next").click();await canvas(page).waitFor();cheese=LEVELS[2];assert.equal(await page.locator("#room-heading").innerText(),cheese.title);assert.equal(await moves(page).innerText(),"Moves: 0");
    }else cheese=await openLevel(page,3);
    await worldClick(page,c,cheese,{x:23.5,y:4});await page.locator("#palette-enlarge").click();await stepIs(page,"centre");assert.ok(await page.locator("#spell-scale-buttons").isHidden());assert.match(await guide.innerText(),/25, 3/);

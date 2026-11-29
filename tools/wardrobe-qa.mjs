@@ -42,6 +42,11 @@ try{
    assert.equal(await q(p,"title-view").locator(".home-card").count(),4);
    assert.equal(await q(p,"home-stars-text").innerText(),c.stars+" / 108 stars");
    await open(p,c);await layout(p,c);
+   if(c.width<=650){
+    assert.equal(await rootView(p).getAttribute("data-pane"),"browse");assert.ok(await q(p,"wardrobe-display").isHidden());
+    await shot(p,c,"browse");const frame=await rootView(p).getAttribute("data-preview-frame");await p.waitForTimeout(120);assert.equal(await rootView(p).getAttribute("data-preview-frame"),frame,"hidden preview does not animate");
+    await click(p,c,"wardrobe-try-on");assert.ok(await q(p,"wardrobe-collection").isHidden());assert.ok(await q(p,"wardrobe-display").isVisible());
+   }
    assert.equal(await q(p,"wardrobe-count").innerText(),REWARDS.filter(r=>r.stars<=c.stars).length+" / "+REWARDS.length+" rewards");
    if(!c.reduced){
     const t=Number(await rootView(p).getAttribute("data-preview-frame")),pixels=await q(p,"wardrobe-canvas").evaluate(e=>e.toDataURL());
@@ -50,6 +55,7 @@ try{
     await click(p,c,"wardrobe-pause");
    }else assert.equal(await q(p,"wardrobe-pause").isDisabled(),true);
    await shot(p,c,"initial");
+   if(c.width<=650)await click(p,c,"wardrobe-browse");
    const expected={...DEFAULT_LOADOUT};
    for(const cat of CATEGORIES){
     await tab(p,cat.id).click();
@@ -63,7 +69,7 @@ try{
     await filter("all").click();assert.equal(await q(p,"wardrobe-items").locator(".wardrobe-item").count(),counts.total);
     for(const reward of rewards){
      await (c.touch?item(p,reward.id).tap():item(p,reward.id).click());
-     if(c.width<=650)assert.equal(await p.evaluate(()=>document.activeElement.id),"wardrobe-preview-heading");
+     if(c.width<=650){assert.equal(await p.evaluate(()=>document.activeElement.id),"wardrobe-preview-heading");assert.equal(await rootView(p).getAttribute("data-pane"),"try-on");assert.ok(await q(p,"wardrobe-collection").isHidden());}
      assert.equal(JSON.parse(await rootView(p).getAttribute("data-preview-loadout"))[cat.id],reward.id);
      assert.equal(await item(p,reward.id).getAttribute("data-unlocked"),String(reward.stars<=c.stars));
      assert.equal(await q(p,"wardrobe-equip").isEnabled(),reward.stars<=c.stars);
@@ -83,8 +89,11 @@ try{
      }
      await layout(p,c);await shot(p,c,reward.id);
      await click(p,c,"wardrobe-return");assert.equal(await p.evaluate(()=>document.activeElement.dataset.item),reward.id);
+     if(c.width<=650){assert.equal(await rootView(p).getAttribute("data-pane"),"browse");assert.ok(await q(p,"wardrobe-display").isHidden());assert.ok(await item(p,reward.id).isVisible());}
     }
+    if(c.width<=650)await click(p,c,"wardrobe-try-on");
     await click(p,c,"wardrobe-show-equipped");
+    if(c.width<=650)await click(p,c,"wardrobe-browse");
    }
    assert.deepEqual(await loadout(p),expected);
    await click(p,c,"close-wardrobe");assert.ok(await rootView(p).isHidden());
@@ -95,7 +104,7 @@ try{
    assert.ok(await q(p,"tutorial-moves").isHidden()||/Moves: 0/.test(await q(p,"tutorial-moves").innerText()));
    await shot(p,c,"equipped-gameplay");
    assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-   report.push({layout:c.name,stars:c.stars,unlocked:REWARDS.filter(r=>r.stars<=c.stars).length,loadout:expected,persisted:true,allPreviews:true,reduced:Boolean(c.reduced)});
+   report.push({layout:c.name,stars:c.stars,unlocked:REWARDS.filter(r=>r.stars<=c.stars).length,loadout:expected,persisted:true,allPreviews:true,reduced:Boolean(c.reduced),separatePanes:c.width<=650});
   }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
  }
  // Capture every cosmetic in the actual gameplay renderer, with the same

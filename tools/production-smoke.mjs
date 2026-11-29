@@ -51,7 +51,7 @@ try{
    try{await page.locator("#results-view").waitFor({state:"visible",timeout:15000});}
    finally{await page.keyboard.up("ArrowRight");}
    assert.equal(await page.locator("#results-stars").getAttribute("aria-label"),"3 out of 3 stars");
-   assert.match(await page.locator("#results-history").innerText(),/90° anticlockwise/);
+   if(!await page.locator("#results-solution-details").evaluate(e=>e.open))await page.locator("#results-solution-details summary").click();assert.match(await page.locator("#results-history").innerText(),/90° anticlockwise/);
    assert.match(await page.locator("#results-campaign-progress").innerText(),/1 \/ 36 puzzles.*3 \/ 108 stars/);
    await page.screenshot({path:"browser-qa/production-"+(basePath==="/"?"root":"subpath")+"-results.png",fullPage:true});
    await page.locator("#results-title").click();

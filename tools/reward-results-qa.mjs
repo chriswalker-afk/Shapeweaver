@@ -63,18 +63,22 @@ async function finish(p,c,{extra=false}={}){
   await phase(p,"cross");await q(p,"results-view").waitFor({state:"visible",timeout:15000});
  }finally{await p.keyboard.up("ArrowRight");await p.keyboard.up("Space");}
  assert.equal(await q(p,"results-stars").getAttribute("aria-label"),(extra?2:3)+" out of 3 stars");
+ const disclosure=q(p,"results-solution-details"),summary=disclosure.locator("summary"),compact=await q(p,"results-view").getAttribute("data-composition")!=="roomy";
+ assert.equal(await disclosure.evaluate(e=>e.open),!compact);
+ if(compact){assert.ok(await q(p,"results-history").isHidden());await summary.click();assert.ok(await q(p,"results-history").isVisible());}
  assert.match(await q(p,"results-history").innerText(),/Timber beam.*Translation/is);
  assert.equal(await q(p,"results-history").locator("li").count(),extra?2:1);
+ if(compact){await layout(p,c);await shot(p,c,"expanded-history");await summary.click();assert.ok(await q(p,"results-history").isHidden());}
 }
 async function layout(p,c){
  const m=await p.evaluate(()=>{
-  const root=document.getElementById("results-view"),reward=document.getElementById("results-rewards"),history=document.getElementById("results-history"),nav=root.querySelector(".results-actions"),rr=e=>e.getBoundingClientRect();
+  const root=document.getElementById("results-view"),reward=document.getElementById("results-rewards"),history=document.getElementById("results-history"),nav=root.querySelector(".results-actions"),solution=root.querySelector(".results-solution"),rr=e=>e.getBoundingClientRect();
   return {width:innerWidth,docWidth:document.documentElement.scrollWidth,rootWidth:root.clientWidth,rootScroll:root.scrollWidth,historyWidth:history.clientWidth,historyScroll:history.scrollWidth,
-   historyBottom:rr(history).bottom,rewardTop:rr(reward).top,rewardBottom:rr(reward).bottom,navTop:rr(nav).top,
+   historyVisible:history.getClientRects().length>0,historyBottom:rr(history).bottom,rewardTop:rr(reward).top,rewardBottom:rr(reward).bottom,navTop:rr(nav).top,navBottom:rr(nav).bottom,solutionTop:rr(solution).top,solutionBottom:rr(solution).bottom,compact:root.dataset.composition!=="roomy",pageHeight:document.documentElement.scrollHeight,
    buttons:[...root.querySelectorAll("button")].filter(e=>e.getClientRects().length).map(e=>({name:e.textContent,w:rr(e).width,h:rr(e).height}))};
  });
  assert.ok(m.docWidth<=m.width+1&&m.rootScroll<=m.rootWidth+1&&m.historyScroll<=m.historyWidth+1,c.name+" no horizontal clipping "+JSON.stringify(m));
- assert.ok(m.rewardTop>=m.historyBottom-1&&m.navTop>=m.rewardBottom-1,c.name+" reward does not obscure history or actions");
+ // A closed native details hides its list (zero rect), so compare the visible\n // solution section instead. Relative rects are valid even after scrolling.\n assert.ok(m.rewardTop>=m.solutionBottom-1&&(!m.historyVisible||m.rewardTop>=m.historyBottom-1)&&(m.compact?m.navBottom<=m.solutionTop+1:m.navTop>=m.rewardBottom-1),c.name+" reward does not obscure history or actions "+JSON.stringify(m));
  for(const b of m.buttons)assert.ok(b.w>=44&&b.h>=44,c.name+" usable "+JSON.stringify(b));
  return m;
 }
@@ -107,7 +111,7 @@ try{
    await p.waitForFunction(()=>[...document.querySelectorAll(".reward-picture img")].every(i=>i.complete&&i.naturalWidth>0));
    const anim=await card(p).evaluate(e=>getComputedStyle(e).animationName);
    assert.equal(anim,c.reduced||c.localReduced?"none":"reward-arrive");
-   await layout(p,c);await shot(p,c,"new-unlock");
+   const measured=await layout(p,c);await shot(p,c,"new-unlock");
    const record=await saved(p),history=await q(p,"results-history").innerText();
    assert.equal(JSON.parse(record.best).levels[LEVELS[0].id].stars,3);
    assert.equal(record.wardrobe,initial.wardrobe,"completion does not equip automatically");
@@ -141,7 +145,7 @@ try{
    await click(p,c,"close-wardrobe");await click(p,c,"open-room");
    await p.waitForFunction(expected=>JSON.stringify(JSON.parse(document.getElementById("room-stage").dataset.cosmetics))===JSON.stringify(expected),expected);
    assert.deepEqual(errors,[]);
-   report.push({layout:c.name,before:c.before,after,gain,item:item.id,choice:c.choice,realCompletion:true,persisted:true,historyPreserved:true,reducedMotion:anim==="none",repeatAndLower:c.name==="desktop"});
+   report.push({layout:c.name,before:c.before,after,gain,item:item.id,choice:c.choice,realCompletion:true,persisted:true,historyPreserved:true,compact:measured.compact,pageHeight:measured.pageHeight,reducedMotion:anim==="none",repeatAndLower:c.name==="desktop"});
   }catch(e){await shot(p,c,"failure").catch(()=>{});throw e;}finally{await p.close();}
  }
  assert.equal(report.length,7);

@@ -1414,3 +1414,108 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 .wardrobe-cast-types[hidden]{display:none!important}
 .wardrobe-item-art:not(:has(img)){container-type:normal}
 .wardrobe-item-art span{position:relative}
+
+/* PR58 — Activity-aware composition. No canvas or gameplay state is
+   duplicated. All changes are to the same measured rails and review card. */
+#room-view .room-quick-tools{display:contents}
+#room-view[data-composition="short"] .game-hud{
+ grid-template-columns:auto minmax(0,1fr) auto auto auto;
+ grid-template-areas:"back title quick actions settings" "tools tools tools tools tools";
+ gap:.2rem .35rem;padding:.2rem .4rem
+}
+#room-view[data-composition="short"] .game-hud .room-quick-tools{grid-area:quick;display:flex;align-items:center;gap:.2rem;min-width:0}
+#room-view[data-composition="short"] .room-quick-tools .primary-tools{display:flex;gap:.2rem;width:auto}
+#room-view[data-composition="short"] .room-quick-tools button{min-width:44px;min-height:44px;padding:.3rem .4rem;background:#393046;border:1px solid #87748b}
+#room-view[data-composition="short"] .room-quick-tools #object-toggle{background:#e6c18c;color:#302438}
+#room-view[data-composition="short"] .room-quick-tools #grid-toggle[aria-pressed=true]{background:#42536a}
+#room-view[data-composition="short"] :is(.room-quick-tools,.hud-back,.hud-actions,.hud-settings) [data-hud-label]{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+#room-view[data-composition="short"] .hud-actions{gap:.2rem;flex-wrap:nowrap}
+#room-view[data-composition="short"] .hud-button{min-width:44px;min-height:44px}
+#room-view[data-composition="short"] .hud-moves{padding:.25rem .45rem}
+#room-view[data-composition="short"] .room-heading h2{font-size:1.05rem;overflow-wrap:anywhere}
+#room-view[data-composition="short"] .room-heading p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#room-view[data-composition="short"] .stage-tools:not(:has(#tutorial-show:not([hidden]),#tutorial-guide:not([hidden]))){padding:0;border:0;min-height:0;gap:0}
+#room-view:not([data-composition="roomy"]) .stage-tools .hud-button{min-width:44px;min-height:44px}
+#room-view:not([data-composition="roomy"]) .gamepad-dock{padding:.18rem .45rem}
+#room-view:not([data-composition="roomy"]) .gamepad-dock .jump-control{width:48px;height:48px;min-width:48px;min-height:48px}
+#room-view:not([data-composition="roomy"]) .gamepad-dock .gamepad-button{width:44px;height:44px}
+#room-view:not([data-composition="roomy"]) .gamepad-keyboard{display:none}
+#room-view:not([data-composition="roomy"]) .room-footer{padding:.18rem .45rem}
+#room-view #tutorial-expand{pointer-events:auto;min-height:44px;min-width:44px;border:1px solid #ba986d;border-radius:.4rem;background:#ead6b0;color:#674730;font:700 .75rem/1.2 system-ui,sans-serif;padding:.28rem .42rem;overflow-wrap:anywhere}
+#room-view #tutorial-expand:focus-visible{outline:3px solid #77559d;outline-offset:2px}
+#room-view #tutorial-guide[data-placement="dock"][data-compact-dialogue="true"]{
+ min-height:0;padding:.3rem .4rem;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.25rem .4rem;border-radius:.5rem;font-size:1rem;
+}
+#room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-guide-portrait,
+#room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-guide-speaker{display:none}
+#room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-dialogue-content{grid-column:1;grid-row:1;gap:.18em}
+#room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-expand{grid-column:2;grid-row:1}
+#room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-dismiss{grid-column:3;grid-row:1;width:44px;height:44px}
+#room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-guide-action{border:0;padding:0;font-size:.94em}
+#room-view .tutorial-scene-dock:has([data-compact-dialogue="true"]){padding:.25rem .4rem .42rem}
+#room-view #tutorial-guide[data-compact-dialogue="true"] [hidden]{display:none!important}
+/* The short-wide layout puts the review in a separate right-hand track.
+   The camera measures only the playfield, not the shelf. Never put either
+   panel on top of the other, including when Details expands. */
+#room-view[data-composition="short"] .room-scene:has(#spell-review-dock:not([hidden])){
+ grid-template-columns:minmax(0,1.35fr) minmax(285px,1fr);
+ grid-template-rows:auto minmax(190px,1fr);
+ align-items:stretch
+}
+#room-view[data-composition="short"] .room-scene:has(#spell-review-dock:not([hidden])) .tutorial-scene-dock{grid-column:1/-1}
+#room-view[data-composition="short"] .room-scene:has(#spell-review-dock:not([hidden])) .room-playfield{grid-column:1;grid-row:2}
+#room-view[data-composition="short"] .spell-review-dock{grid-column:2;grid-row:2;border-left:1px solid #8a7894;align-content:start}
+#room-view[data-composition="short"] #spell-palette[data-review="true"]{grid-template-columns:minmax(0,1fr);gap:.22rem;padding:.3rem .45rem;border-width:0}
+#room-view[data-composition="short"] #spell-palette[data-review="true"] .spell-palette-heading strong{font-size:.9rem}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] .object-preview-note{font-size:.75rem}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #object-panel{gap:.2rem}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #spell-extra{padding:0}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #spell-extra summary{min-height:44px}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] .spell-review-views{gap:.18rem}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] .spell-review-views button{flex:1 1 5.3em;padding:.24rem .35rem;overflow-wrap:normal;word-break:normal}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #spell-action-footer button{min-height:44px;min-width:44px}
+@media(max-width:650px){
+ #room-view #tutorial-guide[data-compact-dialogue="true"]{grid-template-columns:minmax(0,1fr) auto auto}
+ #room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-dialogue-content{grid-column:1/-1;grid-row:1}
+ #room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-expand{grid-column:2;grid-row:2}
+ #room-view #tutorial-guide[data-compact-dialogue="true"] #tutorial-dismiss{grid-column:3;grid-row:2}
+}
+
+/* Compact results: mathematical history remains a real native disclosure.
+   Navigation is physically moved above it only on compact layouts. */
+#results-solution-details{min-width:0}
+#results-solution-details summary{min-height:44px;cursor:pointer;align-content:center;color:#f2dfb8;overflow-wrap:anywhere}
+#results-solution-details summary h3{display:inline;font-size:1.08rem}
+#results-history-count{font-weight:400;font-size:.8em;color:#d9c4d5}
+#results-solution-details summary:focus-visible{outline:2px solid #ffdda2;outline-offset:2px}
+#results-view:not([data-composition="roomy"]) .results-sheet{gap:.48rem .8rem;padding:clamp(.55rem,1.4vw,1rem);align-items:start}
+#results-view:not([data-composition="roomy"]) .results-header{padding-bottom:.25rem}
+#results-view:not([data-composition="roomy"]) .results-summary{grid-column:1/-1;min-width:0}
+#results-view:not([data-composition="roomy"]) .results-solution{grid-column:1/-1;border-left:0;border-top:1px solid #766078;padding:.12rem 0 0}
+#results-view:not([data-composition="roomy"]) .results-actions{justify-content:flex-start;padding:.3rem 0;gap:.3rem}
+#results-view:not([data-composition="roomy"]) .results-actions button{flex:1 1 auto;min-height:44px}
+#results-view:not([data-composition="roomy"]) .results-stars{font-size:clamp(2rem,5vw,2.75rem);margin:0}
+#results-view:not([data-composition="roomy"]) .results-rewards{padding:.45rem .55rem}
+#results-view:not([data-composition="roomy"]) .reward-reveal{gap:.45rem;padding:.4rem .5rem}
+#results-view:not([data-composition="roomy"]) .reward-picture{height:clamp(80px,12dvh,108px)}
+#results-view:not([data-composition="roomy"]) .results-history{max-height:none;overflow:visible}
+#results-view[data-composition="short"] .results-summary{display:grid;grid-template-columns:minmax(125px,.6fr) minmax(0,1.4fr);gap:.25rem .6rem;align-items:center}
+#results-view[data-composition="short"] .results-summary :is(#results-stars,#results-message){grid-column:1;margin:0}
+#results-view[data-composition="short"] .results-summary #results-stats{grid-column:2;grid-row:1/3;margin:0}
+#results-view[data-composition="short"] .results-summary :is(#results-thresholds,#results-best,#results-campaign-progress,#results-garden-milestone){grid-column:1/-1;margin:.1rem 0}
+.wardrobe-pane-nav{display:none}
+@media(max-width:650px){
+ .wardrobe-pane-nav{display:flex;gap:.35rem;margin:.45rem 0 .65rem}
+ .wardrobe-pane-nav button{flex:1 1 0;min-width:44px;min-height:44px;background:#342b44;border:1px solid #897392;border-radius:.45rem;color:#eadcca;font:700 .88rem/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+ .wardrobe-pane-nav button[aria-pressed=true]{background:#534262;color:#ffedc6;border-color:#e2c38e}
+ #wardrobe-view[data-pane="browse"] #wardrobe-display,
+ #wardrobe-view[data-pane="try-on"] #wardrobe-collection{display:none}
+ #wardrobe-view .wardrobe-progress{padding:.45rem .6rem;margin-bottom:.45rem}
+ #wardrobe-view .wardrobe-heading{margin-bottom:.4rem}
+ #wardrobe-view .wardrobe-display{grid-row:1;gap:.4rem}
+ #wardrobe-view .wardrobe-stage{height:clamp(142px,23dvh,185px)}
+ #wardrobe-view .wardrobe-layout{gap:.4rem}
+ #wardrobe-view .wardrobe-selection{gap:.28rem}
+}

@@ -29,7 +29,7 @@ test("inspector supports pointer/list selection, typed preview, stale-preview re
   const inputs=els["object-fields"].querySelectorAll();inputs.find(i=>i.name==="dx").value="14";inputs.find(i=>i.name==="dy").value="−3.65";
   els["object-form"].fire("submit");assert.equal(ui.getState().preview.ok,true);
   assert.equal(els["object-result"].dataset.state,"clear");
-  els["object-fields"].fire("input");assert.equal(ui.getState().preview,null);
+  inputs.find(i=>i.name==="dx").value="13";els["object-fields"].fire("input");assert.equal(ui.getState().preview,null);
   els["object-select"].value="gate";els["object-select"].fire("change");
   assert.equal(ui.getState().selected,"gate");assert.match(els["object-references"].textContent,/H \(31.2, 6\)/);
   els["object-close"].fire("click");assert.equal(ui.getState().active,false);assert.equal(ui.getState().selected,null);assert.equal(els["object-panel"].hidden,true);
@@ -118,6 +118,9 @@ test("typed and graphical edits share exact draft history, cancel incomplete val
  assert.equal(ui.beginTypedEdit("vector"),true);put("dy","0.00");assert.equal(ui.getState().preview.ok,true);
  els["object-apply"].fire("click");assert.equal(applied,0);
  assert.equal(ui.finishTypedEdit(false),true);assert.equal(ui.getState().previewEdits,1);
+ // A native change notification from the just-hidden focused field cannot
+ // send the player back to the entry step after a successful Done/Enter.
+ els["object-fields"].fire("change");assert.equal(ui.getState().step,"review");assert.equal(ui.getState().previewEdits,1);
  assert.equal(ui.beginPreviewEdit(),true);ui.movePreviewHandle({x:15,y:4});ui.movePreviewHandle({x:15,y:5});
  assert.equal(ui.getState().previewEdits,1);assert.equal(ui.finishPreviewEdit(false),true);assert.equal(ui.getState().previewEdits,2);
  assert.equal(ui.undoPreviewEdit(),true);assert.deepEqual(values(),{dx:"12.00",dy:"0.00"});assert.equal(ui.getState().preview.ok,true);

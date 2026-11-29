@@ -22,7 +22,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const select=$("object-select"),spell=$("object-spell"),form=$("object-form"),fields=$("object-fields");
   const result=$("object-result"),refs=$("object-references"),permissions=$("object-permissions");
   const apply=$("object-apply"),note=$("object-preview-note"),previewState=$("spell-preview-state"),summary=$("spell-summary"),previewButton=$("object-preview");
-  let active=false,selected=null,preview=null,type=null,listOpen=false,previewRaw=null,previewPose=null,previewEdit=null,typedEdit=null,reviewHistory=null;
+  let active=false,selected=null,preview=null,type=null,listOpen=false,previewRaw=null,previewPose=null,previewEdit=null,typedEdit=null,reviewHistory=null,settlingTypedEdit=false;
   const editParams=$("review-parameters"),editorHeading=$("review-editor-heading"),editorTitle=$("review-editor-title"),orientationWrap=$("review-orientation-wrap"),orientation=$("review-orientation"),doneEdit=$("review-done"),cancelEdit=$("review-cancel"),historyTools=$("review-edit-history"),undoEdit=$("review-undo-edit"),resetEdit=$("review-reset-edit");
   const chips=Object.fromEntries(["vector","angle","direction","centre","factor","line"].map(key=>[key,$("review-edit-"+key)]));
   const reviewSnap=$("review-handle-snap"),reviewTools=$("review-handle-tools"),reviewFocus=$("review-focus-handle");
@@ -424,11 +424,16 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(!typedEdit)return false;
     const edit=typedEdit,raw=cancel?edit.raw:typedDraftRaw(),group=currentGroups(raw).find(g=>g.id===edit.id);
     if(!cancel&&!canConfirmReview(type,raw,group)){updatePreviewDraft(raw);return false;}
-    typedEdit=null;
-    if(!cancel)reviewHistory?.record(raw);
-    // Restore the exact raw strings before revealing the summary.
-    writeRaw(raw);previewRaw=readRaw();syncMirrorDraft();syncPanels();
-    updatePreviewDraft(previewRaw);focusReviewControl(edit.id);return true;
+    // Hiding a focused input can synchronously dispatch change/blur.
+    // Finish the transaction and focus transfer atomically, without
+    // interpreting that event as an unrelated edit of the hidden form.
+    settlingTypedEdit=true;
+    try{
+      typedEdit=null;
+      if(!cancel)reviewHistory?.record(raw);
+      writeRaw(raw);previewRaw=readRaw();syncMirrorDraft();syncPanels();
+      updatePreviewDraft(previewRaw);focusReviewControl(edit.id);return true;
+    }finally{settlingTypedEdit=false;}
   }
   function historyAction(reset=false){
     if(typedEdit||previewEdit||step!=="review"||!reviewHistory?.count)return false;
@@ -505,9 +510,19 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(!r.ok){preview=r;previewPose=pose();renderPreview();onChange();}
   });
   function replaceRoom(next){reviewHistory=null;resetParameterPick();engine=createObjectEngine(next);room=next;selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();populate();updateObject();}
-  function fieldEdited(){if(typedEdit){updatePreviewDraft(typedDraftRaw());return;}if(preview||parameterPicking)clearPreview();else{draftError="";syncPanels();syncApply();onChange();}}
+  function fieldEdited(){
+    if(settlingTypedEdit)return;
+    if(typedEdit){
+      const raw=typedDraftRaw();
+      if(!sameRaw(raw,previewRaw))updatePreviewDraft(raw);else writeRaw(raw);
+      return;
+    }
+    // A late native change event after Done/Cancel is not a new draft.
+    if(step==="review"&&previewRaw&&sameRaw(readRaw(),previewRaw))return;
+    if(preview||parameterPicking)clearPreview();else{draftError="";syncPanels();syncApply();onChange();}
+  }
   on(fields,"input",fieldEdited);on(fields,"change",fieldEdited);
-  on(fields,"keydown",event=>{if(typedEdit&&event.key==="Enter"&&event.target?.tagName==="INPUT"){event.preventDefault();finishTypedEdit(false);}});
+  on(fields,"keydown",event=>{if(typedEdit&&event.key==="Enter"&&event.target?.tagName==="INPUT"){event.preventDefault();event.stopPropagation?.();finishTypedEdit(false);}});
   on($("object-clear"),"click",clearPreview);
   function setComposition(next){
     if(next===viewportComposition)return;

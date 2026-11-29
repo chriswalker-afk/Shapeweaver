@@ -61,3 +61,5 @@ for the corresponding history transition. Do not treat this as accepted
 until the real touch journey passes. Targeted editor reads only its own
 fields even if a hidden value changes unexpectedly; Enter confirms Done.
 Gatehouse cues now mention editing the values without adding answer cues.
+
+At 3a9c171, the inherited spell-review job passed the compact layout budget, and the new Enter journey revealed a late change event on the field as the editor closed (artifact 15312835793). Complete the typed draft transaction and focus transfer atomically; ignore unchanged late notifications, but retain invalidation for a genuine external raw-field edit. The unit regression now distinguishes those two cases. Require a fresh exact-head browser run.

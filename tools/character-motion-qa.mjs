@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {createStaticServer} from "./serve.mjs";
 import {verifyDist} from "./verify-dist.mjs";
 import {LEVELS} from "../src/levels/campaign.js";
-import {createCamera,worldToScreen} from "../src/rendering/camera.js";
+import {visibleWorldPoint,fullRoom} from "./spell-qa-helpers.mjs";
 import {exposeWorldPoint,enterSpellParameters} from "./spell-qa-helpers.mjs";
 const root=fileURLToPath(new URL("../dist/",import.meta.url)),out="browser-qa/character-motion-review";
 await verifyDist(root);await mkdir(out,{recursive:true});
@@ -27,8 +27,7 @@ async function openLevel(page,number){
  await tile.click();await page.locator("#library-play").click();await canvas(page).waitFor();
 }
 async function worldClick(page,level,point){
- const b=await canvas(page).boundingBox(),p=worldToScreen(createCamera(level.room.bounds,b.width,b.height),point);
- const x=b.x+p.x,y=b.y+p.y;await exposeWorldPoint(page,x,y);await page.mouse.click(x,y);
+ const {x,y}=await visibleWorldPoint(page,point);await exposeWorldPoint(page,x,y);await page.mouse.click(x,y);
 }
 async function reset(page){
  const settings=page.locator("#room-tools-toggle");
@@ -49,7 +48,7 @@ try{
   try{
    await page.goto(url);await page.locator("#open-continue").click();await canvas(page).waitFor();
    await page.waitForFunction(()=>document.getElementById("room-stage").dataset.characterArt==="articulated");
-   await page.locator("#quick-camera").click();await pose(page,"idle");await capture(page,c.name+"-idle");
+   await fullRoom(page);await page.locator("#quick-camera").click();await pose(page,"idle");await capture(page,c.name+"-idle");
    const grid=page.locator("#grid-toggle");await grid.click();
    assert.equal(await page.evaluate(()=>document.activeElement.id),"room-canvas");
    const before=await grid.getAttribute("aria-pressed");

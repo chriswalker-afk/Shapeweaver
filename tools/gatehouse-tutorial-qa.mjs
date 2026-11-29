@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {createStaticServer} from "./serve.mjs";
 import {verifyDist} from "./verify-dist.mjs";
 import {LEVELS} from "../src/levels/campaign.js";
-import {createCamera,worldToScreen} from "../src/rendering/camera.js";
+import {visibleWorldPoint} from "./spell-qa-helpers.mjs";
 import {exposeWorldPoint,stepIs} from "./spell-qa-helpers.mjs";
 const root=fileURLToPath(new URL("../dist/",import.meta.url)),out="browser-qa/gatehouse-tutorial-review";
 await verifyDist(root);await mkdir(out,{recursive:true});
@@ -22,9 +22,8 @@ const state=(p,criteria)=>p.waitForFunction(({minX,maxX,minY,grounded})=>{
 },criteria,{timeout:10000});
 async function world(p,c,level,x,y){
  await canvas(p).scrollIntoViewIfNeeded();
- const b=await canvas(p).boundingBox();assert.ok(b);
- const point=worldToScreen(createCamera(level.room.bounds,b.width,b.height),{x,y});
- const px=b.x+point.x,py=b.y+point.y;await exposeWorldPoint(p,px,py,c.touch);
+ const {x:px,y:py}=await visibleWorldPoint(p,{x,y});
+ await exposeWorldPoint(p,px,py,c.touch);
  if(c.touch)await p.touchscreen.tap(px,py);else await p.mouse.click(px,py);
 }
 async function screenshot(p,c,n,step){
@@ -67,6 +66,7 @@ try{
     if(l.type==="enlarge"){await phase(p,"factor");await p.locator("#spell-factor-three").click();}
     await stepIs(p,"review");await phase(p,"apply");assert.equal(await p.locator("#object-apply").getAttribute("data-tutorial-highlight"),"true");assert.equal(await p.locator("#tutorial-moves").innerText(),"Moves: 0");await screenshot(p,c,n,"review");
     await p.locator("#object-apply").click();assert.equal(await p.locator("#tutorial-moves").innerText(),"Moves: 1");
+    if(await p.locator("#room-stage").getAttribute("data-camera-intent")==="overview")await p.locator("#quick-camera").click();
     await canvas(p).focus();
     // Use actual keyboard movement in both layouts; portrait spell picks
     // use touchscreen taps. Wait on physical milestones, not runner timing.

@@ -169,8 +169,9 @@ try{
    assert.ok((await page.locator("#room-playfield").boundingBox()).height>=138,name+" unobstructed playfield");
    assert.ok(await page.locator("#room-secondary-tools").isHidden(),name+" tools initially collapsed");
    if(index===0){
-    await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");
+    assert.equal(await page.locator("#room-stage").getAttribute("data-camera-intent"),"adaptive");
     await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"false");
+    await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");
     await page.locator("#room-tools-toggle").click();assert.equal(await page.locator("#sound-toggle").getAttribute("aria-pressed"),"false");
     await page.locator("#sound-toggle").click();assert.equal(await page.locator("#sound-toggle").getAttribute("aria-pressed"),"true");
     await page.locator("#sound-toggle").click();assert.equal(await page.locator("#sound-toggle").getAttribute("aria-pressed"),"false");

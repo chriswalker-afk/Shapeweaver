@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import {createStaticServer} from "./serve.mjs";
 import {verifyDist} from "./verify-dist.mjs";
 import {LEVELS} from "../src/levels/campaign.js";
-import {createCamera,worldToScreen} from "../src/rendering/camera.js";
+import {readCamera,visibleWorldPoint} from "./spell-qa-helpers.mjs";
 import {projectedBounds} from "../src/ui/spell-palette.js";
 import {SPELLS} from "../src/ui/identity.js";
 const root=fileURLToPath(new URL("../dist/",import.meta.url));await verifyDist(root);
@@ -19,9 +19,7 @@ const cases=[{name:"desktop",width:1366,height:768},{name:"small-desktop",width:
 const canvas=page=>page.locator("#room-canvas"),palette=page=>page.locator("#spell-palette"),stage=page=>page.locator("#room-stage");
 async function at(page,level,world){
  await canvas(page).scrollIntoViewIfNeeded();
- const b=await canvas(page).boundingBox();assert.ok(b);
- const p=worldToScreen(createCamera(level.room.bounds,b.width,b.height),world);
- return {x:b.x+p.x,y:b.y+p.y};
+ return visibleWorldPoint(page,world);
 }
 async function clickWorld(page,c,level,world,hoverId=null){
  const p=await at(page,level,world);await exposeWorldPoint(page,p.x,p.y,Boolean(c.touch));
@@ -52,7 +50,7 @@ async function assertPalette(page,c,level,id,allowed){
  assert.equal(docked,false,"never a below-scene dock");
  assert.ok(pb.x>=cb.x-1&&pb.x+pb.width<=cb.x+cb.width+1&&pb.y>=cb.y-1&&pb.y+pb.height<=cb.y+cb.height+1,c.name+" card fits the playfield");
  if((await palette(page).getAttribute("data-side"))!=="edge"){
-  const camera=createCamera(level.room.bounds,cb.width,cb.height);
+  const camera=await readCamera(page);
   const b=projectedBounds(camera,object.vertices);
   const p=level.room.spawn,e=level.room.exit;
   for(const [label,vertices] of [["apprentice",[[p.x-.33,p.y],[p.x+.33,p.y+1.55]]],["portal",[[e.x-e.width/2,e.y],[e.x+e.width/2,e.y+e.height]]]]){

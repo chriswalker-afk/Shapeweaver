@@ -45,3 +45,28 @@ export async function exposeWorldPoint(page,x,y,touch=false){
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.ok(await hit(),"grid target must be exposed before selecting it");
 }
+
+/** Observe the rendered projection, never reconstruct a guessed camera. */
+export async function readCamera(page){
+ const value=await page.locator("#room-stage").getAttribute("data-camera");
+ assert.ok(value,"rendered camera observation");return JSON.parse(value);
+}
+export async function fullRoom(page){
+ if(await page.locator("#room-stage").getAttribute("data-camera-intent")!=="overview")await page.locator("#quick-camera").click();
+ assert.equal(await page.locator("#room-stage").getAttribute("data-camera-intent"),"overview");
+}
+/** Deliberately use Full room when the requested point is outside the view.
+ * No injected camera state or direct calls into the game. */
+export async function visibleWorldPoint(page,world,allowOverview=true){
+ const canvas=page.locator("#room-canvas");
+ await canvas.scrollIntoViewIfNeeded();
+ let b=await canvas.boundingBox(),camera=await readCamera(page);
+ assert.ok(b);
+ let p={x:camera.width/2+(world.x-camera.cx)*camera.scale,y:camera.height/2-(world.y-camera.cy)*camera.scale};
+ if(allowOverview&&(p.x<1||p.x>camera.width-1||p.y<1||p.y>camera.height-1)){
+  await fullRoom(page);await canvas.scrollIntoViewIfNeeded();b=await canvas.boundingBox();camera=await readCamera(page);
+  p={x:camera.width/2+(world.x-camera.cx)*camera.scale,y:camera.height/2-(world.y-camera.cy)*camera.scale};
+ }
+ assert.ok(p.x>=-.001&&p.x<=camera.width+.001&&p.y>=-.001&&p.y<=camera.height+.001,"world point must be visible: "+JSON.stringify({world,camera,p}));
+ return {x:b.x+p.x*b.width/camera.width,y:b.y+p.y*b.height/camera.height};
+}

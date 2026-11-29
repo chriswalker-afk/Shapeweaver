@@ -82,3 +82,22 @@ test("glow renderer preserves canvas state and only names the supplied hovered o
  drawEnchantedObjects(ctx,camera,ACROSS_THE_BROOK.bounds,[object],null,object.id);assert.deepEqual(labels,[object.label]);assert.equal(depth,0);
  const count=strokes.length;drawEnchantedObjects(ctx,camera,ACROSS_THE_BROOK.bounds,[],null,null);assert.equal(strokes.length,count);
 });
+
+test("preview handle draft transactions revalidate without changing source or step, and cancel exact raw",()=>{
+ const ids=["object-panel","object-toggle","object-select","object-spell","object-form","object-fields","object-result","object-references","object-permissions","object-clear","object-apply"];
+ const els=Object.fromEntries(ids.map(id=>[id,element()]));const doc={getElementById:id=>els[id],createElement:tag=>element(tag)};
+ let ui,applied=0;
+ ui=mountObjectInspector(doc,ACROSS_THE_BROOK,()=>({x:2.5,y:3}),()=>{},v=>ui.setActive(v),{canApply:()=>true,preview:(type,id,raw)=>previewTranslation(ACROSS_THE_BROOK,{x:2.5,y:3},id,raw),apply:()=>{applied++;return {ok:true};}});
+ ui.setActive(true);ui.selectObject("brook-beam");ui.selectType("translate");
+ ui.showPreview({dx:"12.0",dy:"1.00"});
+ const before=JSON.stringify(ui.getState().objects);
+ const values=()=>Object.fromEntries(els["object-fields"].querySelectorAll().map(e=>[e.name,e.value]));
+ assert.equal(ui.beginPreviewEdit(),true);assert.equal(els["object-apply"].disabled,true);
+ assert.equal(ui.movePreviewHandle({x:15,y:3}),true);assert.equal(ui.getState().step,"review");assert.equal(ui.getState().preview.ok,true);
+ els["object-apply"].fire("click");assert.equal(applied,0);assert.equal(JSON.stringify(ui.getState().objects),before);
+ assert.equal(ui.finishPreviewEdit(true),true);assert.deepEqual(values(),{dx:"12.0",dy:"1.00"});
+ assert.equal(ui.beginPreviewEdit(),true);assert.equal(ui.movePreviewHandle({x:15,y:3}),true);
+ assert.equal(ui.finishPreviewEdit(false),true);assert.deepEqual(values(),{dx:"12",dy:"0"});
+ assert.equal(ui.getState().preview.ok,true);assert.equal(JSON.stringify(ui.getState().objects),before);assert.equal(applied,0);
+ ui.destroy();
+});

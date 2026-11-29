@@ -24,7 +24,7 @@ export function mountMovementInput(document,view,enabled,onChange=()=>{}){
   });
   on(view,"keyup",event=>{if(KEY[event.code])release("key:"+event.code);});
   on(document,"focusin",event=>{
-    if(!event.target?.closest?.("input, select, textarea, [contenteditable], [data-spell-drag]"))return;
+    if(!event.target?.closest?.("input, select, textarea, [contenteditable], [data-spell-drag], [data-tutorial-scroll]"))return;
     // A held movement key must not keep walking when the user begins typing.
     for(const source of [...held.keys()])if(source.startsWith("key:")||source.startsWith("button:"))release(source);
     if(!pressed("jump"))jump=false;

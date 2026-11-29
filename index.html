@@ -235,20 +235,20 @@
             <div id="tutorial-guide-home">
               <div id="tutorial-guide" hidden>
                 <img id="tutorial-guide-portrait" src="./assets/characters/apprentice.svg" alt="" width="48" height="64" hidden>
+                <strong id="tutorial-guide-speaker" hidden></strong>
+                <button type="button" id="tutorial-dismiss" aria-label="Hide tutorial" title="Hide tutorial" hidden>×</button>
                 <div class="tutorial-dialogue" id="tutorial-dialogue-content" role="status" aria-live="polite" aria-atomic="true">
-                  <strong id="tutorial-guide-speaker" hidden></strong>
                   <span id="tutorial-guide-text"></span>
                   <strong id="tutorial-guide-action" hidden></strong>
                   <span id="tutorial-guide-detail" hidden></span>
                 </div>
-                <button type="button" id="tutorial-dismiss" aria-label="Hide tutorial" title="Hide tutorial" hidden>×</button>
               </div>
             </div>
           </div>
           <div id="room-scene" class="room-scene">
           <div id="tutorial-scene-dock" class="tutorial-scene-dock" hidden></div>
           <div class="room-playfield" id="room-playfield">
-            <svg id="tutorial-speech-tail" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" hidden><path id="tutorial-speech-path"/></svg>
+            <svg id="tutorial-speech-tail" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" hidden><path id="tutorial-speech-path"/><g id="tutorial-speech-marker" hidden><path d="M -11 -7 Q -11 -12 -6 -12 H 6 Q 11 -12 11 -7 V -1 Q 11 4 6 4 H 2 L 0 9 L -3 4 H -6 Q -11 4 -11 -1 Z" fill="#f6e2b5" stroke="#a77b47" stroke-width="1.4"/><g fill="#735139"><circle cx="-5" cy="-4" r="1.4"/><circle cx="0" cy="-4" r="1.4"/><circle cx="5" cy="-4" r="1.4"/></g></g></svg>
             <canvas id="room-canvas" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space A D W S Z" aria-label="Gatehouse puzzle. Arrow keys or WASD to move; Space or Z to jump. Click or tap an enchanted object to choose a spell."></canvas>
           <section id="spell-palette" class="spell-palette" aria-label="Object spell card" data-docked="false" data-step="choose" data-minimized="false" hidden>
             <div class="spell-palette-heading">

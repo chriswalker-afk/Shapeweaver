@@ -43,16 +43,19 @@ try{
    await p.goto(url);await p.locator("#open-continue").click();await canvas(p).waitFor();
    for(let i=0;i<lessons.length;i++){
     const n=i+1,l=lessons[i],level=LEVELS[i];
-    await phase(p,"select");assert.match(await guide(p).innerText(),/Apprentice.*1\//s);
+    await phase(p,"select");assert.match(await guide(p).innerText(),/Apprentice.*1\//is);
+    assert.ok(await guide(p).evaluate(e=>e.closest("#room-scene")!==null));
+    assert.ok(await p.locator("#tutorial-guide-action").isVisible());
+    assert.equal(await guide(p).getAttribute("data-target-kind"),"object");
     await screenshot(p,c,n,"select");
-    await world(p,c,level,...l.object);await phase(p,"spell");await p.locator("#palette-"+l.type).click();
+    await world(p,c,level,...l.object);await phase(p,"spell");assert.equal(await p.locator("#palette-"+l.type).getAttribute("data-tutorial-highlight"),"true");await p.locator("#palette-"+l.type).click();
     await screenshot(p,c,n,"parameters");
     if(l.type==="reflect"){await phase(p,"mirror");await p.locator("#spell-mirror-x").click();await phase(p,"line");}
     else{await phase(p,l.type==="translate"?"vector":"centre");await p.locator("#spell-pick").click();}
     await world(p,c,level,...l.pick);
     if(l.type==="rotate"){await phase(p,"angle");await p.locator("#spell-angle-90").click();await phase(p,"direction");await p.locator("#spell-direction-anticlockwise").click();}
     if(l.type==="enlarge"){await phase(p,"factor");await p.locator("#spell-factor-three").click();}
-    await stepIs(p,"review");await phase(p,"apply");assert.equal(await p.locator("#tutorial-moves").innerText(),"Moves: 0");await screenshot(p,c,n,"review");
+    await stepIs(p,"review");await phase(p,"apply");assert.equal(await p.locator("#object-apply").getAttribute("data-tutorial-highlight"),"true");assert.equal(await p.locator("#tutorial-moves").innerText(),"Moves: 0");await screenshot(p,c,n,"review");
     await p.locator("#object-apply").click();assert.equal(await p.locator("#tutorial-moves").innerText(),"Moves: 1");
     await canvas(p).focus();
     // Use actual keyboard movement in both layouts; portrait spell picks

@@ -10,7 +10,7 @@ function localRect(el,parent){
 }
 export function createTutorialDialogue(document,view,field){
  const $=id=>document.getElementById(id),guide=$("tutorial-guide"),home=$("tutorial-guide-home"),dock=$("tutorial-scene-dock"),
-  tail=$("tutorial-speech-tail"),path=$("tutorial-speech-path"),action=$("tutorial-guide-action"),detail=$("tutorial-guide-detail"),dismiss=$("tutorial-dismiss"),content=$("tutorial-dialogue-content"),show=$("tutorial-show"),card=$("spell-palette");
+  tail=$("tutorial-speech-tail"),path=$("tutorial-speech-path"),marker=$("tutorial-speech-marker"),action=$("tutorial-guide-action"),detail=$("tutorial-guide-detail"),dismiss=$("tutorial-dismiss"),content=$("tutorial-dialogue-content"),show=$("tutorial-show"),card=$("spell-palette");
  const available=Boolean(guide&&home&&dock&&field&&tail&&path&&action&&detail&&dismiss&&show&&guide.parentElement);
  let message=null,previous=null,forcedDock=false,mode="",viewportKey="",highlight=null;
  function clearHighlight(){if(highlight)highlight.removeAttribute?.("data-tutorial-highlight");highlight=null;}
@@ -42,10 +42,12 @@ export function createTutorialDialogue(document,view,field){
   show.hidden=!lesson;
   show.setAttribute("aria-pressed",String(enabled));writeText(show,enabled?"Hide tutorial":"Show tutorial");
   dismiss.hidden=!lesson;message=enabled?presentation:null;
-  if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;detail.hidden=true;return Boolean(lesson);}
+  if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;detail.hidden=true;guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}
   const old=guide.dataset.lessonKey,newKey=[presentation.phase,presentation.story,presentation.action,presentation.detail].join("|");
   guide.setAttribute("data-lesson-key",newKey);
   guide.setAttribute("data-spell",presentation.type);
+  guide.setAttribute("data-target-kind",presentation.target?.kind??"");
+  guide.setAttribute("data-target-point",presentation.target?.kind==="point"?presentation.target.point.join(","):presentation.target?.kind==="mirror"?String(presentation.target.value):"");
   writeText($("tutorial-guide-text"),presentation.story);
   writeText(action,presentation.action);action.hidden=!presentation.action;
   writeText(detail,presentation.detail);detail.hidden=!presentation.detail;
@@ -59,10 +61,20 @@ export function createTutorialDialogue(document,view,field){
   const wanted=preference();
   if(wanted!==mode)relocate(wanted);
   const anchor=worldToScreen(camera,{x:player.x,y:player.y+1.48});
+  const anchorVisible=anchor.x>=0&&anchor.x<=camera.width&&anchor.y>=0&&anchor.y<=camera.height;
+  guide.setAttribute("data-anchor-visible",String(anchorVisible));
+  tail.setAttribute("viewBox","0 0 "+camera.width+" "+camera.height);
   if(mode==="dock"){
-   tail.hidden=true;
+   // Pair the compact portrait panel with a speech marker over the actual actor.
+   path.hidden=true;path.setAttribute("display","none");
+   if(marker){
+    const visible=anchorVisible&&anchor.y>=24;
+    marker.hidden=!visible;marker.setAttribute("display",visible?"inline":"none");tail.hidden=!visible;
+    marker.setAttribute("transform","translate("+anchor.x+" "+(anchor.y-18)+")");
+   }else tail.hidden=true;
    return;
   }
+  path.hidden=false;path.removeAttribute("display");if(marker){marker.hidden=true;marker.setAttribute("display","none");}
   const size={width:guide.offsetWidth,height:guide.offsetHeight};
   if(!size.width||!size.height)return;
   const p=playerBox(player),exit=room.exit;

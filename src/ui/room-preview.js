@@ -365,6 +365,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   }
   function setText(el,text){const label=el?.querySelector?.("[data-hud-label]")??el;if(label&&label.textContent!==text)label.textContent=text;}
   function updateGuide(){
+    if(!canHint())hintStage=0;
     const config=situation?.config;
     if(tutorialTools)tutorialTools.hidden=!config;
     const context=contextualGuide(room,player,inspector?.getState(),{casting:Boolean(animation),picking,canUndo:canUndo(),moves:history.entries.length,situation});
@@ -384,7 +385,6 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     }
     if(guidanceButton){guidanceButton.hidden=!config;guidanceButton.setAttribute("aria-pressed",String(guidanceEnabled));setText(guidanceButton,guidanceEnabled?"Guide: on":"Guide: off");}
     if(moves)setText(moves,"Moves: "+history.entries.length);
-    if(!canHint())hintStage=0;
     if(hintButton){hintButton.setAttribute("aria-expanded",String(hintStage>0));setText(hintButton,hintStage?"Hide hints":"Hints");hintButton.setAttribute("aria-label",hintStage?"Hide hints":"Hints");hintButton.disabled=!canHint();}
     const hint=hintStage?tutorialHint(room,player,hintStage,situation):null;
     if(hintPanel)hintPanel.hidden=!hint;

@@ -59,6 +59,28 @@ async function geometry(page,c){
  assert.ok(info.canvasHeight>=138,c.name+" playable area");assert.ok(info.cardInScene,c.name+" editor remains in scene "+JSON.stringify(info));
  for(const b of info.buttons)assert.ok(b.height>=44&&b.width>=44,c.name+" spell button size "+JSON.stringify(b));
 }
+async function assertSpeech(page,c){
+ const info=await page.evaluate(()=>{
+  const q=id=>document.getElementById(id),r=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height};};
+  const guide=q("tutorial-guide"),field=q("room-playfield"),card=q("spell-palette"),dismiss=q("tutorial-dismiss");
+  return {guide:r(guide),field:r(field),card:card.hidden?null:r(card),dismiss:r(dismiss),mode:guide.dataset.placement,
+   anchor:guide.dataset.anchorVisible,font:parseFloat(getComputedStyle(guide).fontSize),pointer:getComputedStyle(guide).pointerEvents,
+   tail:q("tutorial-speech-tail").hidden,worldWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
+ });
+ assert.ok(info.font>=16,c.name+" readable dialogue "+JSON.stringify(info));
+ assert.ok(info.dismiss.width>=44&&info.dismiss.height>=44,c.name+" accessible dismiss");
+ assert.ok(info.documentWidth<=info.worldWidth+1,c.name+" no horizontal overflow");
+ assert.ok(info.guide.left>=-1&&info.guide.right<=info.worldWidth+1,c.name+" dialogue stays in view");
+ assert.ok(info.field.height>=138,c.name+" playfield remains usable");
+ if(info.mode==="float"){
+  assert.equal(info.pointer,"none",c.name+" speech passes through world input");
+  assert.ok(info.guide.top>=info.field.top-1&&info.guide.bottom<=info.field.bottom+1);
+  if(info.card){const a=info.guide,b=info.card;assert.ok(a.right<=b.left+1||a.left>=b.right-1||a.bottom<=b.top+1||a.top>=b.bottom-1,c.name+" non-overlapping speech/editor");}
+  if(info.anchor==="true")assert.equal(info.tail,false,c.name+" visible speaker tail");
+ }else{
+  assert.equal(info.mode,"dock");assert.ok(info.guide.bottom<=info.field.top+1,c.name+" compact dialogue is outside maths");
+ }
+}
 async function openLevel(page,number){
  await page.locator("#close-room").click();await page.locator("#campaign-view").waitFor();
  const level=LEVELS[number-1],tile=page.locator('.library-level[data-level="'+number+'"]');
@@ -74,12 +96,19 @@ try{
    if(c.zoom)await page.evaluate(n=>document.documentElement.style.fontSize=(100*n)+"%",c.zoom);
    await canvas(page).waitFor();
    const guide=page.locator("#tutorial-guide");
-   assert.match(await guide.innerText(),/Click or tap a glowing object/);
-   assert.equal(await guide.evaluate(el=>el.closest(".stage-tools")!==null),true);
+   assert.match(await guide.innerText(),/Click or tap the glowing timber beam/);
+   assert.equal(await guide.evaluate(el=>el.closest("#room-scene")!==null),true);
    assert.equal(await guide.getAttribute("data-step"),"Explore");
    assert.equal(await guide.getAttribute("data-dialogue"),"apprentice");
-   assert.match(await guide.innerText(),/Apprentice.*1\/5/s);
+   assert.match(await guide.innerText(),/Apprentice.*1\/5/is);
    assert.ok(await page.locator("#tutorial-guide-portrait").isVisible());
+   await assertSpeech(page,c);
+   assert.equal(await guide.getAttribute("data-target-kind"),"object");
+   await page.locator("#tutorial-dismiss").click();
+   assert.ok(await guide.isHidden());assert.equal(await page.locator("#tutorial-show").innerText(),"Show tutorial");
+   await page.locator("#tutorial-show").click();assert.ok(await guide.isVisible());
+   assert.equal(await moves(page).innerText(),"Moves: 0");await assertSpeech(page,c);
+   await page.screenshot({path:out+"/"+c.name+"-speech.png",fullPage:true});
    if(c.name==="desktop"){
     await page.locator("#tutorial-hint").click();assert.match(await page.locator("#tutorial-hint-title").innerText(),/Hint 1 of 5/);
     for(let i=0;i<3;i++)await page.locator("#tutorial-hint-next").click();
@@ -90,12 +119,18 @@ try{
    const brook=LEVELS[0],initial=await canvas(page).boundingBox(),card=page.locator("#spell-palette");
    await worldClick(page,c,brook,{x:7,y:3.25});
    assert.equal(await guide.getAttribute("data-step"),"Choose transformation");
+   assert.equal(await page.locator("#palette-translate").getAttribute("data-tutorial-highlight"),"true");await assertSpeech(page,c);
    await page.screenshot({path:out+"/"+c.name+"-icons.png",fullPage:true});
    await page.locator("#palette-translate").click();await stepIs(page,"vector");assert.equal(await guide.getAttribute("data-step"),"Enter parameters");
    assert.match(await guide.innerText(),/15, 3.*Horizontal 12, Vertical 0/s);
+   assert.equal(await guide.getAttribute("data-target-kind"),"point");
+   assert.equal(await guide.getAttribute("data-target-point"),"15,3");
+   assert.equal(await page.locator("#spell-pick").getAttribute("data-tutorial-highlight"),"true");await assertSpeech(page,c);
    assert.match(await pick(page).innerText(),/Choose A′ destination/);await geometry(page,c);
    assert.ok(await page.locator("#spell-scale-buttons").isHidden());assert.ok(await page.locator("#spell-rotation-buttons").isHidden());
-   const afterOpen=await canvas(page).boundingBox();assert.ok(Math.abs(initial.width-afterOpen.width)<=1&&Math.abs(initial.height-afterOpen.height)<=1,c.name+" editor must not resize puzzle");
+   const afterOpen=await canvas(page).boundingBox();
+   assert.ok(Math.abs(initial.width-afterOpen.width)<=1&&afterOpen.height>=138,c.name+" editor keeps a playable canvas");
+   if(Math.abs(initial.height-afterOpen.height)>1)assert.equal(await guide.getAttribute("data-placement"),"dock");
    await page.locator("#spell-minimize").click();
    const beforeDrag=await card.boundingBox(),fieldBox=await canvas(page).boundingBox();
    const dx=beforeDrag.x<fieldBox.x+(fieldBox.width-beforeDrag.width)/2?Math.min(75,fieldBox.width-beforeDrag.width):-Math.min(75,fieldBox.width-beforeDrag.width);
@@ -114,7 +149,7 @@ try{
     await worldClick(page,c,brook,{x:5.5,y:4.5},"inspect");await checkValues(page,{dx:2.5,dy:1.5});await page.locator("#quick-camera").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"false");await backSpell(page);
    }
    await arm(page);await worldClick(page,c,brook,{x:15,y:3});await checkValues(page,{dx:12,dy:0});await stepIs(page,"review");assert.ok(await apply(page).isEnabled());assert.equal(await moves(page).innerText(),"Moves: 0");
-   assert.equal(await guide.getAttribute("data-step"),"Apply or revise");assert.equal(await page.locator("#spell-preview-state").innerText(),"Preview ready");assert.match(await page.locator("#spell-summary").innerText(),/12 horizontal, 0 vertical/);
+   assert.equal(await guide.getAttribute("data-step"),"Apply or revise");assert.equal(await page.locator("#object-apply").getAttribute("data-tutorial-highlight"),"true");await assertSpeech(page,c);assert.equal(await page.locator("#spell-preview-state").innerText(),"Preview ready");assert.match(await page.locator("#spell-summary").innerText(),/12 horizontal, 0 vertical/);
    assert.notEqual(await apply(page).evaluate(e=>getComputedStyle(e).backgroundColor),await page.locator("#object-clear").evaluate(e=>getComputedStyle(e).backgroundColor));
    await assertActionVisible(page);
    const graphical=await page.locator("#object-result").innerText();await backSpell(page);await page.locator("#object-preview").click();assert.equal(await page.locator("#object-result").innerText(),graphical);
@@ -154,7 +189,7 @@ try{
    const reflection=await page.locator("#object-result").innerText();await backSpell(page);await page.locator("#object-preview").click();assert.equal(await page.locator("#object-result").innerText(),reflection);
    await assertActionVisible(page);await page.screenshot({path:out+"/"+c.name+"-reflection.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 1");
    if(c.name==="desktop"||c.name==="portrait"){
-    const linked=await openLevel(page,31);assert.equal(await guide.getAttribute("data-dialogue"),"context");assert.ok(await page.locator("#tutorial-guide-portrait").isHidden());await worldClick(page,c,linked,{x:10,y:17.35});await page.locator("#palette-translate").click();await enterSpellParameters(page,"translate",{dx:"9",dy:"0"});assert.ok(await apply(page).isEnabled());await apply(page).click();
+    const linked=await openLevel(page,31);assert.equal(await guide.getAttribute("data-dialogue"),"context");assert.ok(await page.locator("#tutorial-guide-portrait").isHidden());assert.ok(await page.locator("#tutorial-show").isHidden());assert.equal(await guide.getAttribute("data-placement"),"rail");assert.equal(await page.locator("[data-tutorial-highlight=true]").count(),0);await worldClick(page,c,linked,{x:10,y:17.35});await page.locator("#palette-translate").click();await enterSpellParameters(page,"translate",{dx:"9",dy:"0"});assert.ok(await apply(page).isEnabled());await apply(page).click();
     await worldClick(page,c,linked,{x:8,y:4.5});await page.locator("#palette-reflect").click();for(const id of ["y","positive","negative"])assert.ok(await page.locator("#spell-mirror-"+id).isDisabled());
     const shortcut=page.locator("#spell-linked-mirror");assert.match(await shortcut.innerText(),/x = 19/);await field(page,"line").fill("x = 18");await page.locator("#object-preview").click();assert.ok(await apply(page).isDisabled());await backSpell(page);
     await shortcut.click();assert.equal(await field(page,"line").inputValue(),"x = 19");assert.ok(await apply(page).isEnabled());await page.screenshot({path:out+"/"+c.name+"-linked-mirror.png",fullPage:true});await apply(page).click();assert.equal(await moves(page).innerText(),"Moves: 2");

@@ -114,3 +114,4 @@ The original four-icon palette now owns one progressive spell card and canonical
 
 ### Apprentice animation and gameplay focus (PR49)
 The original character art is split into registered body/scarf/staff layers and articulated legs. Distance-driven gait, rise/fall/landing/climb poses, render interpolation and staff-origin spell particles are visual only; deterministic physics and route proofs are unchanged. Pointer HUD activation restores gameplay focus without taking it from keyboard navigation, typing, dialogs or drag grips. See [character animation](docs/apprentice-animation.md).
+The normal-motion browser acceptance is `node tools/character-motion-qa.mjs` after the public build; CI retains movement, jump, casting and reduced-motion screenshots in `shapeweaver-character-motion-review`.

@@ -189,6 +189,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const castTarget=castBounds?{x:(castBounds.minX+castBounds.maxX)/2,y:(castBounds.minY+castBounds.maxY)/2}:null;
     const characterMode=renderWorld(ctx,metrics,camera,frame,images.art,visual.player,reducedMotion(),{axes,motion:visual.motion,cast:animation?{type:animation.type,progress:Math.min(1,animation.elapsed/animation.duration),target:castTarget,targetX:castTarget?.x}:null});
     host.setAttribute?.("data-character-pose",characterMode);
+    host.setAttribute?.("data-character-art",!reducedMotion()&&images.art.apprenticeBody&&images.art.apprenticeScarf&&images.art.apprenticeStaff?"articulated":"static");
     host.setAttribute?.("data-casting-spell",animation?.type??"");
     const s=inspector?.getState();
     plan=drawCoordinateOverlay(ctx,camera,room.bounds,{grid:grid||Boolean(s?.parameterPicking),axes,picking,point});

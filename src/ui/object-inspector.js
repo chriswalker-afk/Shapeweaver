@@ -178,7 +178,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function pathScope(){return {translate:"translation-path",rotate:"rotation-path",enlarge:"enlargement-path",reflect:"reflection-destination"}[type];}
   function syncApply(){
-    if(apply){apply.hidden=!canApply()||step!=="review";apply.disabled=step!=="review"||parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent=type?"Apply "+getSpell(type).label.toLowerCase():"Apply";}
+    if(apply){apply.hidden=!canApply()||step!=="review";apply.disabled=step!=="review"||parameterPicking||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent="Apply";apply.setAttribute("aria-label",type?"Apply "+getSpell(type).label.toLowerCase():"Apply");}
     if(note)note.textContent=canApply()?"Preview is free. Apply uses one move.":"Practice preview only.";
     const state=parameterPicking?"picking":preview?.ok?"clear":preview?"invalid":"draft";
     if(previewState){previewState.dataset.state=state;previewState.textContent=parameterPicking?"Choose on the grid":preview?.ok?"Preview ready":preview?"Revise parameters":"Choose parameters";}

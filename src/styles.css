@@ -990,3 +990,11 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
  #room-view .spell-palette[data-step="review"] .spell-preview-info{gap:.1rem}
  #room-view .spell-palette[data-step="review"] #spell-summary{font-size:.78rem}
 }
+
+/* Enlarged text must not force two pinned action rows or consume the
+   entire scrollable card body. Reserve a font-relative minimum game area
+   independent of the editor state; normal compact layouts remain compact. */
+#room-view .room-stage{grid-template-rows:auto minmax(max(138px,9rem),1fr) auto}
+#room-view .room-playfield{min-height:max(138px,9rem)}
+#room-view .spell-palette #spell-action-footer{flex-wrap:nowrap;gap:.25rem}
+#room-view .spell-palette #spell-action-footer button{flex:1 1 0;min-width:44px;overflow-wrap:anywhere}

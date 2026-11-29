@@ -83,7 +83,7 @@ test("second tutorial validates angle, direction and exact centre; applies, anim
   assert.equal(c.inspector.getState().preview.code,"path-solid");assert.equal(els["object-apply"].disabled,true);
   click("object-apply");assert.equal(c.getRecords().length,0);
   fields.direction.value="anticlockwise";previewFields(c,els);assert.equal(els["object-apply"].disabled,false);
-  assert.equal(els["object-apply"].textContent,"Apply rotation");
+  assert.equal(els["object-apply"].textContent,"Apply");assert.equal(els["object-apply"].attributes["aria-label"],"Apply rotation");
   fields.angle.value="270";click("object-apply");assert.equal(c.getRecords().length,0);assert.equal(els["object-apply"].disabled,true);
   fields.angle.value="90";previewFields(c,els);click("object-apply");
   assert.equal(c.getRecords().length,1);assert.deepEqual(c.getRecords()[0],{objectId:"stubborn-gate",type:"rotate",angle:90,direction:"anticlockwise",centre:[14,8]});
@@ -119,7 +119,7 @@ test("third tutorial requires explicit positive factor and centre, previews, app
   fields.cy.value="3";fields.factor.value="4";previewFields(c,els);
   assert.equal(c.inspector.getState().preview.code,"scale-limit");assert.equal(els["object-apply"].disabled,true);
   fields.factor.value="3";previewFields(c,els);assert.equal(els["object-apply"].disabled,false);
-  assert.equal(els["object-apply"].textContent,"Apply enlargement");
+  assert.equal(els["object-apply"].textContent,"Apply");assert.equal(els["object-apply"].attributes["aria-label"],"Apply enlargement");
   fields.factor.value="2";click("object-apply");assert.equal(c.getRecords().length,0);assert.equal(c.inspector.getState().preview.request.factor,2);
   fields.factor.value="3";els["object-fields"].fire("input");assert.equal(els["object-apply"].disabled,true);
   previewFields(c,els);click("object-apply");
@@ -155,7 +155,7 @@ test("fourth tutorial validates mirror equation, commits a magical transfer and 
   field.value="x=6";previewFields(c,els);assert.equal(c.inspector.getState().preview.code,"solid-overlap");
   assert.equal(els["object-apply"].disabled,true);
   field.value="x = 15";previewFields(c,els);assert.equal(els["object-apply"].disabled,false);
-  assert.equal(els["object-apply"].textContent,"Apply reflection");
+  assert.equal(els["object-apply"].textContent,"Apply");assert.equal(els["object-apply"].attributes["aria-label"],"Apply reflection");
   field.value="x=14.5";click("object-apply");assert.equal(c.getRecords().length,0);
   assert.equal(c.inspector.getState().preview.request.line.value,14.5);
   field.value="x=15";els["object-fields"].fire("input");assert.equal(els["object-apply"].disabled,true);

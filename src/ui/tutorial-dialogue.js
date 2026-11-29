@@ -18,6 +18,9 @@ export function createTutorialDialogue(document,view,field){
  function placeHint(inSpeech){
   if(hintPanel&&hintHome&&content){const parent=inSpeech?content:hintHome;if(hintPanel.parentElement!==parent)parent.append(hintPanel);}
   if(guide)guide.setAttribute("data-hint",String(Boolean(inSpeech)));
+  // Let the hint's own live region announce the requested clue; do not
+  // repeatedly announce the surrounding interactive controls.
+  if(content)content.setAttribute("aria-live",inSpeech?"off":"polite");
  }
  let message=null,previous=null,forcedDock=false,mode="",viewportKey="",highlight=null;
  function clearHighlight(){if(highlight)highlight.removeAttribute?.("data-tutorial-highlight");highlight=null;}

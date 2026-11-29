@@ -2,6 +2,7 @@ import {polygonBounds} from "../geometry/world.js";
 import {ladderSegment} from "../mechanisms/transformable-ladders.js";
 import {onMushroomCap} from "../mechanisms/mushroom.js";
 import {gardenPolicy} from "./scaffold-policy.js";
+import {MOTION} from "../physics/platformer.js";
 
 const bounds=(room,id)=>polygonBounds(room.objects.find(o=>o.id===id).vertices);
 const byId=(room,id)=>room.objects.find(o=>o.id===id);
@@ -10,6 +11,12 @@ const RIGHT="Right (→ / D or the right button)";
 const JUMP="Jump (Space / Z or the jump button)";
 const UP="Up (↑ / W or the up button)";
 const travel=(key,story,action,detail="")=>({phase:"garden-travel-"+key,story,action,detail});
+// Distinguish an ordinary first jump from a second launch without an
+// elapsed-time flag. This uses the player's actual ballistic state; small
+// integration errors are allowed by the margin.
+const energyFrom=(p,floor)=>p.vy*p.vy+2*MOTION.gravity*(p.y-floor);
+const ordinaryEnergy=MOTION.jumpSpeed*MOTION.jumpSpeed;
+
 
 // Each predicate is an observation of current geometry, not a lock on
 // gameplay. These recognise the taught route and alternative cast order.
@@ -53,6 +60,7 @@ export function gardenTravel(room,p){
   const b=bounds(room,"garden-barrel"),m=bounds(room,"garden-mushroom");
   if(x>=34&&y>=10.95&&g)return travel("portal","What a jump!","Walk right to the portal.");
   if(onMushroomCap(room,p)&&g)return travel("mushroom-spring","I'm standing on the spring cap!","Hold "+RIGHT+" and tap "+JUMP+" again to spring onto the terrace.");
+  if(!g&&x>=m.minX-.4&&energyFrom(p,m.maxY)>ordinaryEnergy+25)return travel("mushroom-flight","I'm springing up!","Keep holding Right towards the terrace.");
   if(!g&&x>=m.minX+.15&&x<=m.maxX+.35&&y>m.maxY&&p.vy<=0)return travel("mushroom-land","Let me land on the cap.","Release Right and Jump. Wait until my feet touch the mushroom.");
   if(!g&&x>=m.minX-1&&x<m.maxX+.35&&y>m.maxY)return travel("mushroom-air","Aim for the mushroom cap.","Release Right when above the cap; land before jumping again.");
   if(!g&&x>=m.minX-5)return travel("mushroom-air","Aim for the mushroom cap.","Keep moving right until above the cap, then release Right.");
@@ -67,7 +75,9 @@ export function gardenTravel(room,p){
   if(x>=24&&y>=11.95&&g&&!p.climbing)return travel("portal","We've reached the terrace!","Walk right to the portal.");
   if(p.climbing&&l&&y>=l.top-.06)return travel("ladder-exit","I'm at the top!","Hold "+RIGHT+" and tap "+JUMP+" to leave the ladder.");
   if(p.climbing)return travel("ladder-climb","I've caught the ladder.","Keep holding "+UP+" to climb to the top.");
-  if(l&&x>=l.x-.7&&x<=l.x+.7&&y>=c.maxY-.05){
+  if(!g&&l&&x>=l.x-.5&&y>=l.top-.06)return travel("ladder-flight","We're almost there!","Keep holding Right onto the terrace.");
+  if(!g&&l&&Math.abs(x-l.x)<=.75&&y>=c.maxY+.8)return travel("ladder-catching","I'm within reach of the ladder.","Hold "+UP+" to catch it.");
+  if(g&&l&&x>=l.x-.7&&x<=l.x+.7&&y>=c.maxY-.05){
    return travel("ladder-catch","I can reach the ladder from here.","Release Right, tap "+JUMP+" straight up and hold "+UP+" to catch it.");
   }
   if(g&&y>=c.maxY-.05&&x>=c.minX-.35&&x<=c.maxX+.35)return travel("crate-top","I'm on the crate.","Walk right beneath the ladder, then stop.");
@@ -79,6 +89,7 @@ export function gardenTravel(room,p){
   const b=bounds(room,"mirror-platform");
   if(x>=20&&y>=6.95&&g)return travel("ramp","We're on the middle walkway.","Walk up the ramp and continue to the portal.");
   if(g&&x>=b.minX-.35&&x<=b.maxX+.35&&y>=b.maxY-.05)return travel("platform-second-jump","I'm on the intermediate platform.","Hold "+RIGHT+" and tap "+JUMP+" again towards the middle walkway.");
+  if(!g&&x>=b.minX-.3&&energyFrom(p,3)>ordinaryEnergy+35)return travel("platform-flight","On to the middle walkway!","Keep holding Right until you land.");
   if(!g&&x>=b.minX+.15&&x<=b.maxX-.25&&y>b.maxY)return travel("platform-land","Time to land on the platform.","Release Right and Jump, then wait for me to land.");
   if(g&&x>=b.minX-2.4&&x<14.3&&y>=2.95)return travel("platform-jump","Here's the first ledge.","Hold "+RIGHT+" and tap "+JUMP+" towards the platform.");
   if(x>=14&&y<2.95)return travel("platform-return","I've dropped into the recess.","Use Return to safety and try the jumps again.");
@@ -108,7 +119,7 @@ function objective(room,progress,selected){
  const otherDone=focus===firstId?second:first;
  if(n===5){
   if(focus===firstId)return {story:otherDone?"The gate is open. We still have a brook to cross!":"Two problems this time: a brook and a closed gate.",action:"Try translating the timber beam. Can you work out the vector?",detail:METHOD.translate,target:{kind:"object",id:firstId},spell:focus===selected?"palette-translate":null};
-  return {story:"The beam is ready. The gate still blocks the path.",action:"Which spell would swing the gate open?",detail:METHOD.rotate,target:{kind:"object",id:secondId}};
+  return {story:first?"The beam is ready. The gate still blocks the path.":"Let's look at the gate first. We'll still need to cross the brook.",action:"Which spell would swing the gate open?",detail:METHOD.rotate,target:{kind:"object",id:secondId}};
  }
  if(n===6){
   if(focus===firstId)return {story:(otherDone?"The spring is prepared! ":"")+"The amber plate controls the gate. My weight alone won't hold it down.",action:"How could the barrel reach the plate through the wall?",detail:"The gate opens while a weight covers the plate.",target:{kind:"object",id:firstId}};
@@ -140,6 +151,7 @@ export function gardenDialogue(room,p,inspection,context,hint=null){
   return make(t.phase,t.story,t.action,inspection?.active?"Close the spell card first. "+t.detail:t.detail);
  }
  const selected=inspection?.active?inspection.selected:null,type=inspection?.type??"";
+ const selectedReady=(selected===progress.firstId&&progress.first)||(selected===progress.secondId&&progress.second);
  const goal=objective(room,progress,selected);
  const cue=policy.objects?goal.target??null:null;
  if(inspection?.active&&inspection.selected&&inspection.type){
@@ -153,6 +165,7 @@ export function gardenDialogue(room,p,inspection,context,hint=null){
   return make("garden-parameters",room.number<=6?"Think about the image you need.":"Choose your own approach.",action,detail,null,null,type);
  }
  if(inspection?.active&&selected){
+  if(selectedReady)return make("garden-spell","This piece looks useful already.","Inspect the remaining obstacle, or experiment with this piece.");
   const control=policy.spell&&goal.spell?goal.spell:null;
   return make("garden-spell",goal.story,policy.objects?goal.action:"Which spell could help your plan?",policy.method?goal.detail??"":"",cue,control,type);
  }

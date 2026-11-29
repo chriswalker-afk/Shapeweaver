@@ -399,6 +399,11 @@ test("garden levels support separate spells, mechanism rollback and continued ch
  assert.equal(cast(f,"garden-beam","translate",{dx:12,dy:0}).ok,true);
  assert.equal(c.getAttemptSummary().moves,2);assert.equal(c.getTutorialState().step,"Traverse");
  app.identity.show("level6");
+ assert.match(els["tutorial-guide"].textContent,/amber plate controls the gate/);
+ assert.equal(c.setHintStage(1),true);assert.match(els["tutorial-hint-text"].textContent,/weight holds the plate/);
+ assert.equal(c.getAttemptSummary().moves,0);assert.equal(c.setHintStage(5),true);
+ assert.match(els["tutorial-hint-text"].textContent,/x = 9/);
+ assert.equal(c.setHintStage(0),true);
  assert.equal(cast(f,"garden-barrel","reflect",{line:"x=9"}).ok,true);assert.equal(c.room.plates[0].pressed,true);
  assert.equal(c.undoCast(),true);assert.equal(c.room.plates[0].pressed,false);assert.equal(c.room.objects.find(o=>o.id==="plate-gate").open,false);
  c.resetPlayer();
@@ -420,6 +425,8 @@ test("garden levels support separate spells, mechanism rollback and continued ch
 test("ladder orientation controls climbing availability and reset/undo rebuilds the segment",()=>{
  const f=fixture(true,true),{controller:c,els,app}=f;
  app.identity.show("level7");assert.equal(els["climb-controls"].hidden,true);
+ assert.match(els["tutorial-guide"].textContent,/both objects/);
+ assert.equal(els["tutorial-guide"].getAttribute("data-scaffold"),"Strategic prompts");
  assert.equal(cast(f,"garden-ladder","rotate",{angle:90,direction:"anticlockwise",cx:24,cy:12}).ok,true);
  assert.equal(els["climb-controls"].hidden,false);
  assert.equal(c.undoCast(),true);assert.equal(els["climb-controls"].hidden,true);

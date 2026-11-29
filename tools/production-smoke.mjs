@@ -1,3 +1,4 @@
+import {enterSpellParameters} from "./spell-qa-helpers.mjs";
 // Test the actual built public app, under both supported hosting paths.
 import {chromium} from "playwright";
 import {fileURLToPath} from "node:url";
@@ -39,11 +40,7 @@ try{
    await page.locator("#object-toggle").click();
    await page.locator("#object-select").selectOption("stubborn-gate");
    await page.locator("#object-spell").selectOption("rotate");
-   for(const [key,value] of Object.entries({angle:"90",direction:"anticlockwise",cx:"14",cy:"8"})){
-    const field=page.locator('#object-fields [name="'+key+'"]');
-    if(await field.evaluate(e=>e.tagName==="SELECT"))await field.selectOption(value);else await field.fill(value);
-   }
-   await page.locator('#object-form button[type="submit"]').click();
+   await enterSpellParameters(page,"rotate",{angle:"90",direction:"anticlockwise",cx:"14",cy:"8"});
    assert.ok(await page.locator("#object-apply").isEnabled());
    await page.locator("#object-apply").click();
    await page.locator("#close-room").click();await page.locator("#close-campaign").click();

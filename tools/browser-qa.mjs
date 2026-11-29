@@ -1,3 +1,4 @@
+import {enterSpellParameters,showSpellDetails,closeSpellDetails} from "./spell-qa-helpers.mjs";
 // Optional browser-only QA dependency installed by .github/workflows/browser-qa.yml.
 import {chromium} from "playwright";
 import {createStaticServer} from "./serve.mjs";
@@ -186,14 +187,10 @@ try{
    assert.ok(await page.locator("#object-locate").isEnabled());
    if(index===0){await page.locator("#object-locate").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");await page.locator("#quick-camera").click();}
    assert.ok(await page.locator("#palette-"+type).isEnabled());await page.locator("#palette-"+type).click();
-   for(const [key,value] of Object.entries(fields)){
-    const field=page.locator('#object-fields [name="'+key+'"]');
-    if(await field.evaluate(e=>e.tagName==="SELECT"))await field.selectOption(value);else await field.fill(value);
-   }
-   await page.locator('#object-form button[type="submit"]').click();
+   await enterSpellParameters(page,type,fields);
    assert.equal(await page.locator("#object-apply").isEnabled(),true,name+" legal preview "+id);
    assert.ok(await page.locator("#object-image").isEnabled());
-   if(index===0){await page.locator("#object-image").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");await page.locator("#quick-camera").click();}
+   if(index===0){await showSpellDetails(page);await page.locator("#object-image").click();assert.equal(await page.locator("#quick-camera").getAttribute("aria-pressed"),"true");await page.locator("#quick-camera").click();await closeSpellDetails(page);}
    const inspected=await page.locator("#room-playfield").boundingBox();
    await capture(page,name+"-level"+(index+1)+"-preview.png",index+1);
    await page.locator("#object-apply").click();
@@ -220,13 +217,10 @@ try{
    for(const [move,[id,type,fields]] of spells.entries()){
     await page.locator("#object-toggle").click();
     await page.locator("#object-select").selectOption(id);assert.ok(await page.locator("#palette-"+type).isEnabled());await page.locator("#palette-"+type).click();
-    for(const [key,value] of Object.entries(fields)){
-     const field=page.locator('#object-fields [name="'+key+'"]');
-     if(await field.evaluate(e=>e.tagName==="SELECT"))await field.selectOption(value);else await field.fill(value);
-    }
-    await page.locator('#object-form button[type="submit"]').click();
+    await enterSpellParameters(page,type,fields);
     assert.equal(await page.locator("#object-apply").isEnabled(),true,name+" legal preview "+id);
-    if(id==="garden-barrel")assert.match(await page.locator("#object-result").innerText(),/gate will open/);
+    if(["archive-ladder","chain-comb","wandering-socket","mirror-socket","selector-weight","star-mirror","star-deck","orbit-socket","lost-crystal","machine-fork","socket-beam","wandering-beam","mirror-beam","orbit-walkway","brass-key"].includes(id))await showSpellDetails(page);
+     if(id==="garden-barrel")assert.match(await page.locator("#object-result").innerText(),/gate will open/);
     if(id==="sluice-barrel")assert.match(await page.locator("#object-result").innerText(),/Plate 1 will be held.*1\/2 linked plates will be held/);
     if(id==="sluice-crate")assert.match(await page.locator("#object-result").innerText(),/Plate 2 will be held.*2\/2 linked plates will be held.*gate will open/);
     if(id==="garden-ladder"||id==="service-ladder")assert.match(await page.locator("#object-result").innerText(),/upright and climbable/);

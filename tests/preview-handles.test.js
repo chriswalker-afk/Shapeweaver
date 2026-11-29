@@ -41,7 +41,7 @@ test("fixed hinges, external centres, linked and diagonal mirrors cannot be drag
  assert.equal(linked.value,12);assert.equal(linked.locked,true);assert.equal(nudgeHandle(linked,"ArrowRight",1,bounds),null);
  assert.equal(previewHandle(o,request("reflect",{line:"y = -x"})).locked,true);
  const rail=previewHandle({...o,kind:"mirror-rail"},request("translate",{dx:4,dy:0}));
- assert.deepEqual(handlePatch(rail,{x:8,y:8},bounds,1),{dx:5.75,dy:0});
+ assert.deepEqual(handlePatch(rail,{x:8,y:8},bounds,1),{dx:5.75});
 });
 test("camera projection and ruler-safe hit target preserve the exact anchor",()=>{
  const camera=createCamera(bounds,400,200);

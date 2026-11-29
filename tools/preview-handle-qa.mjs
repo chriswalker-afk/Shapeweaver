@@ -39,7 +39,7 @@ async function startDrag(p,c,delta){
  assert.ok(await handle.isVisible());assert.equal(await handle.getAttribute("data-locked"),"false");
  const b=await handle.boundingBox(),camera=await readCamera(p);assert.ok(b&&b.width>=44&&b.height>=44);
  const a={x:b.x+b.width/2,y:b.y+b.height/2},end={x:a.x+delta[0]*camera.scale,y:a.y-delta[1]*camera.scale};
- const hit=await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest("#spell-preview-handle")!==null,a);assert.ok(hit,"handle hit target visible");
+ const hit=await p.evaluate(({x,y})=>Boolean(document.elementFromPoint(x,y)?.closest("#spell-preview-handle")),a);assert.ok(hit,"handle hit target visible");
  let cdp=null;
  if(c.touch){cdp=await p.context().newCDPSession(p);await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{...a,id:1}]});}
  else{await p.mouse.move(a.x,a.y);await p.mouse.down();}

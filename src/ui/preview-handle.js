@@ -33,7 +33,7 @@ export function mountPreviewHandle(button,canvas,playfield,document,view,actions
   if(!projection)return;
   const {anchor,position,world}=projection;
   button.style.left=position.x+"px";button.style.top=position.y+"px";
-  button.dataset.axis=handle.axis;button.dataset.locked=String(handle.locked);
+  button.dataset.axis=handle.axis;button.dataset.locked=String(handle.locked);button.dataset.handleType=handle.type;
   button.dataset.worldX=String(world.x);button.dataset.worldY=String(world.y);
   button.dataset.anchorX=String(anchor.x);button.dataset.anchorY=String(anchor.y);
   const glyph=button.querySelector?.("span");

@@ -59,7 +59,7 @@ export function handlePatch(handle,world,bounds,snap=null){
  if(!p)return null;
  if(handle.type==="reflect")return {line:handle.axis+" = "+clean(p[handle.axis])};
  const point={x:handle.axis==="y"?handle.point.x:p.x,y:handle.axis==="x"?handle.point.y:p.y};
- if(handle.type==="translate")return {dx:clean(point.x-handle.reference.x),dy:clean(point.y-handle.reference.y)};
+ if(handle.type==="translate")return handle.axis==="x"?{dx:clean(point.x-handle.reference.x)}:{dx:clean(point.x-handle.reference.x),dy:clean(point.y-handle.reference.y)};
  return {cx:clean(point.x),cy:clean(point.y)};
 }
 export function nudgeHandle(handle,key,step,bounds){

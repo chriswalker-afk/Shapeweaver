@@ -209,7 +209,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     camera=framing.update({bounds:room.bounds,width:metrics.width,height:metrics.height,player,
       object:selected,preview:inspection?.preview,editing:objectMode,picking:picking||Boolean(inspection?.parameterPicking),
       casting:Boolean(animation),reduced:reducedMotion(),forceHold:Boolean(pointerCamera),
-      card:card&&!card.hidden?{width:card.offsetWidth,height:card.offsetHeight}:null});
+      card:card&&!card.hidden&&inspection?.step!=="review"?{width:card.offsetWidth,height:card.offsetHeight}:null});
     if(previousCamera&&["width","height","cx","cy","scale"].some(k=>Math.abs(previousCamera[k]-camera[k])>1e-7))inspector?.trackParameter(camera,null);
     const progress=animation?castProgress(animation.elapsed/animation.duration):0;
     const frame=animation?resolveMechanisms(TUTORIALS[animation.type].frame(room,animation.transition,progress)):room;
@@ -235,7 +235,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       if(s.selected)drawObjectOverlay(ctx,camera,room.bounds,s.objects.filter(o=>o.id===s.selected),s.selected,s.parameterPicking?null:s.preview,{shapeSockets:room.shapeSockets??[],deliveries:(room.deliveries??[]).map(t=>({...t,filled:deliveryFilled(room,t)})),gridPlan:plan,axes});
       const selectedObject=s.objects.find(o=>o.id===s.selected);
       if(s.parameterPicking&&selectedObject)drawSpellPickGuide(ctx,camera,room.bounds,selectedObject,s.type,s.parameterTarget);
-      if(s.active){
+      if(s.active&&s.step!=="review"){
         const p=playerBox(player),e=room.exit;
         // The exit is drawn about its centre x with its base at y.
         const avoid=[projectedBounds(camera,[[p.minX,p.minY],[p.maxX,p.maxY]]),
@@ -452,7 +452,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       if(speaker){speaker.hidden=!lesson;setText(speaker,lesson?"Apprentice"+(lesson.number?" · "+lesson.number+"/"+lesson.total:""):"");}
       const body=$("tutorial-guide-text")??guide;
       const message=lesson?.text??(context?context.step+" · "+context.text:"");
-      const handled=speech.setMessage(lesson,gardenLesson??gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden);
+      const handled=speech.setMessage(lesson,gardenLesson??gatehousePresentation(room,player,inspection,lesson,situation),!guide.hidden,inspection?.step==="review");
       if(!handled&&body.textContent!==message){setText(body,message);guide.scrollTop=0;}
     }
     if(guidanceButton){guidanceButton.hidden=!config;guidanceButton.setAttribute("aria-pressed",String(guidanceEnabled));setText(guidanceButton,guidanceEnabled?"Guide: on":"Guide: off");}

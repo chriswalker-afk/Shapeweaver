@@ -22,7 +22,7 @@ export function createTutorialDialogue(document,view,field){
   // repeatedly announce the surrounding interactive controls.
   if(content)content.setAttribute("aria-live",inSpeech?"off":"polite");
  }
- let message=null,previous=null,forcedDock=false,mode="",viewportKey="",highlight=null;
+ let message=null,previous=null,forcedDock=false,reviewDock=false,mode="",viewportKey="",highlight=null;
  function clearHighlight(){if(highlight)highlight.removeAttribute?.("data-tutorial-highlight");highlight=null;}
  function setHighlight(id){
   const next=id?$(id):null;if(next===highlight)return;
@@ -43,10 +43,11 @@ export function createTutorialDialogue(document,view,field){
   const font=Number.parseFloat(view.getComputedStyle?.(document.documentElement)?.fontSize??"16")||16;
   const w=view.innerWidth??field.clientWidth,h=view.innerHeight??field.clientHeight,key=[w,h,font].join("|");
   if(key!==viewportKey){viewportKey=key;forcedDock=false;previous=null;}
-  return forcedDock||prefersSceneDock(w,h,font)?"dock":"float";
+  return reviewDock||forcedDock||prefersSceneDock(w,h,font)?"dock":"float";
  }
- function setMessage(lesson,presentation,visible){
+ function setMessage(lesson,presentation,visible,review=false){
   if(!available)return false;
+  reviewDock=review;
   const enabled=Boolean(lesson&&visible&&presentation);
   // The visible parchment already has a dismiss button. Only offer the
   // toolbar button when restoration is needed; do not consume a second row.
@@ -101,7 +102,7 @@ export function createTutorialDialogue(document,view,field){
    for(const plate of room.plates??[])avoid.push(pad(projectedBounds(camera,[[plate.x,plate.y],[plate.x+plate.width,plate.y+.3]]),8));
   }
   if(inspection?.preview?.geometry)avoid.push(pad(projectedBounds(camera,inspection.preview.geometry.vertices),8));
-  if(card&&!card.hidden)avoid.push(pad(localRect(card,field),8));
+  if(card&&!card.hidden&&card.dataset.review!=="true")avoid.push(pad(localRect(card,field),8));
   const target=message.target;
   if(target?.kind==="point"){
    const q=worldToScreen(camera,{x:target.point[0],y:target.point[1]});

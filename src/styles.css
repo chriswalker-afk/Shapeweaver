@@ -1587,3 +1587,10 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view #review-handle-tools label{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
 #room-view #review-handle-tools select,#room-view #review-focus-handle{min-height:44px;min-width:44px;max-width:100%}
 #room-view #review-handle-tools p{flex-basis:100%;margin:0;font-size:.85em}
+
+/* Preserve the measured document flow only during a captured preview edit. */
+html[data-preview-gesture="true"]{overflow-anchor:none}
+html[data-preview-gesture="true"] #room-view,
+html[data-preview-gesture="true"] #spell-review-dock,
+html[data-preview-gesture="true"] #tutorial-scene-dock,
+html[data-preview-gesture="true"] #tutorial-guide-home{min-height:var(--handle-held-flow-height,0px)}

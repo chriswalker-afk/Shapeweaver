@@ -147,7 +147,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     if(["respawn","reset-required","exit"].includes(next.event))snapCharacter();
     lastSafe=rememberSafePosition(physics,player,lastSafe);
     // Do not run expensive swept-path validation every physics tick.
-    if(++previewTick>=12){previewTick=0;if(objectMode&&inspector?.refreshPreview()){dirty=true;updateGuide();}}
+    if(++previewTick>=12){previewTick=0;if(objectMode&&inspector?.refreshPreview()){dirty=true;if(!previewHandles?.dragging)updateGuide();}}
     if(next.event==="exit"||next.event==="respawn"||next.event==="reset-required"){
       hovered=null;paletteLayout.reset();
       if(objectMode){objectMode=false;inspector?.setActive(false);}

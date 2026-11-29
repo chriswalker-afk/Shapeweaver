@@ -48,7 +48,7 @@ async function startDrag(p,c,delta){
  if(c.touch){await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{...end,id:1}]});}
  else await p.mouse.move(end.x,end.y,{steps:5});
  await settle(p);
- assert.equal(await q(p,"room-playfield").getAttribute("data-handle-dragging"),"true","gesture remains captured through feedback changes");
+ assert.equal(await q(p,"room-playfield").getAttribute("data-handle-dragging"),"true",c.name+" gesture remains captured through feedback changes: "+await handle.getAttribute("data-drag-outcome")+" "+await handle.getAttribute("data-drag-end"));
  const after=await readCamera(p);for(const key of ["cx","cy","scale","width","height"])assert.ok(Math.abs(after[key]-camera[key])<1e-7,"projection held: "+key);
  return async(cancel=false)=>{
   if(cdp){try{await cdp.send("Input.dispatchTouchEvent",{type:cancel?"touchCancel":"touchEnd",touchPoints:[]});}finally{await cdp.detach();}}
@@ -71,6 +71,7 @@ try{
   const errors=[];p.on("pageerror",e=>errors.push(String(e)));
   try{
    for(const l of cases){
+    console.log("HANDLE JOURNEY: "+c.name+" "+l.id);
     await open(p,c,l);assert.deepEqual(await raw(p),l.raw);
     const original=await q(p,"object-references").textContent();assert.equal(await moves(p),"Moves: 0");
     if(l.invalidToValid)assert.equal(await q(p,"spell-preview-state").getAttribute("data-state"),"invalid",l.id+" initial invalid");

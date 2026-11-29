@@ -40,3 +40,6 @@ until Apply, fixed hinge and linked mirror locks, diagonal mirror behaviour.
 Capture actual before/dragging/corrected/cancelled and lock screenshots.
 Do not merge before both workflows pass and the actual graphical evidence
 is inspected. Preview edit history and direct parameter chips remain PR62.
+
+### Acceptance follow-up
+The first full handle run at b4604b7 completed 20 journeys; the 320px compact translation gesture cancelled as live feedback changed (artifact 15312260178). The controller now preserves the measured review/dock/document flow, disables automatic scroll anchoring only for the held gesture and records the cancellation reason and measured rects for regression diagnosis. The existing cancellation contract remains: a genuine scroll, resize or stale projection cancels, restoring the exact draft. Gatehouse revision cues mention the draggable handle where available; the original worked explanation is unchanged. The reward regression checks the exact 44px hit-target minimum after the arrival animation finishes, rather than sampling its transient transform.

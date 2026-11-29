@@ -234,7 +234,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function syncApply(){
     if(apply){apply.hidden=!canApply()||step!=="review";apply.disabled=step!=="review"||parameterPicking||Boolean(previewEdit)||!canApply()||!preview?.ok||preview.scope!==pathScope();apply.textContent="Apply";apply.setAttribute("aria-label",type?"Apply "+getSpell(type).label.toLowerCase():"Apply");}
     const handle=getReviewHandle();
-    if(note)note.textContent=handle&&!handle.locked?(canApply()?"Drag to edit · Apply uses one move.":"Drag to edit · Preview only."):(canApply()?"Preview is free. Apply uses one move.":"Practice preview only.");
+    if(note)note.textContent=previewEdit?"Release to review · Escape cancels.":handle&&!handle.locked?(canApply()?"Drag to edit · Apply uses one move.":"Drag to edit · Preview only."):(canApply()?"Preview is free. Apply uses one move.":"Practice preview only.");
     if(reviewTools)reviewTools.hidden=!handle||handle.locked;
     if(reviewSnap)reviewSnap.value=String(parameterSnap);
     if(reviseButton)reviseButton.disabled=Boolean(previewEdit);
@@ -413,5 +413,5 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     viewportComposition=next;syncPanels();syncApply();
   }
   updateObject();setActive(false);
-  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setComposition,setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getReviewHandle,beginPreviewEdit,movePreviewHandle,finishPreviewEdit,nudgePreviewHandle,getState:()=>({active,selected,type,step,minimized,entryMode,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,previewEditing:Boolean(previewEdit),canAdjustPreview:getReviewHandle()?.locked===false,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

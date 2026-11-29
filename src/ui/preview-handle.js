@@ -8,16 +8,31 @@ const equalRect=(a,b)=>a&&b&&["left","top","width","height"].every(k=>Math.abs(a
  * gesture owns a frozen projection and an inspector draft transaction. */
 export function mountPreviewHandle(button,canvas,playfield,document,view,actions){
  let drag=null,rendered=null;
+ // Preserve the surrounding document flow as well as the canvas while a
+ // live feedback message changes length under a held pointer.
+ const flow=["room-view","spell-review-dock","tutorial-scene-dock","tutorial-guide-home"].map(id=>document.getElementById(id)).filter(Boolean);
+ function holdFlow(){
+  const sizes=flow.map(el=>[el,el.getBoundingClientRect().height]);
+  document.documentElement?.setAttribute?.("data-preview-gesture","true");
+  for(const [el,height] of sizes)if(height>0)el.style?.setProperty("--handle-held-flow-height",height+"px");
+ }
+ function releaseFlow(){
+  document.documentElement?.removeAttribute?.("data-preview-gesture");
+  for(const el of flow)el.style?.removeProperty("--handle-held-flow-height");
+ }
  const listeners=[],on=(el,type,fn,capture=false)=>{if(el?.addEventListener){el.addEventListener(type,fn,capture);listeners.push([el,type,fn,capture]);}};
- function finish(cancel=false){
+ function finish(cancel=false,reason=cancel?"cancelled":"released"){
   if(!drag)return false;
   const old=drag;drag=null;
+  const after=canvas.getBoundingClientRect();
+  if(button){button.dataset.dragOutcome=reason;button.dataset.dragEnd=JSON.stringify({before:{left:old.rect.left,top:old.rect.top,width:old.rect.width,height:old.rect.height},after:{left:after.left,top:after.top,width:after.width,height:after.height},scrollY:view.scrollY});}
+  releaseFlow();
   playfield?.removeAttribute?.("data-handle-dragging");playfield?.style?.removeProperty("--handle-held-height");
   button?.removeAttribute?.("data-dragging");
   try{if(button?.hasPointerCapture?.(old.id))button.releasePointerCapture(old.id);}catch{}
   actions.finish(cancel);return true;
  }
- const cancel=()=>finish(true);
+ const cancel=(reason="cancelled")=>finish(true,typeof reason==="string"?reason:reason?.type??"cancelled");
  function stillValid(){
   return drag&&actions.canEdit()&&equalProjection(drag.camera,actions.camera())&&equalRect(drag.rect,canvas.getBoundingClientRect());
  }
@@ -26,7 +41,7 @@ export function mountPreviewHandle(button,canvas,playfield,document,view,actions
   const projection=actions.canEdit()?projectPreviewHandle(handle,camera,bounds,rect,rulers):null;
   rendered=projection?{handle,...projection}:null;
   if(drag&&(!projection||!stillValid())){
-   const current=drag;view.requestAnimationFrame?.(()=>{if(drag===current)cancel();});
+   const current=drag;const reason=!projection?"anchor-not-visible":"projection-or-layout-changed";view.requestAnimationFrame?.(()=>{if(drag===current&&(!stillValid()||!rendered))cancel(reason);});
    return;
   }
   button.hidden=!projection;
@@ -51,8 +66,10 @@ export function mountPreviewHandle(button,canvas,playfield,document,view,actions
   const camera=actions.camera(),rect=canvas.getBoundingClientRect();if(!camera||!rect.width||!rect.height)return;
   e.preventDefault();e.stopPropagation?.();
   drag={id:e.pointerId,camera,rect,anchor:{...rendered.anchor},start:{x:e.clientX,y:e.clientY},moved:false};
-  if(!actions.begin()){drag=null;return;}
-  playfield?.style?.setProperty("--handle-held-height",rect.height+"px");playfield?.setAttribute?.("data-handle-dragging","true");
+  holdFlow();
+  playfield?.style?.setProperty("--handle-held-height",playfield.getBoundingClientRect().height+"px");playfield?.setAttribute?.("data-handle-dragging","true");
+  if(!actions.begin()){drag=null;releaseFlow();playfield?.removeAttribute?.("data-handle-dragging");playfield?.style?.removeProperty("--handle-held-height");return;}
+  button.dataset.dragOutcome="active";button.dataset.dragEnd="";
   button.dataset.dragging="true";button.focus?.({preventScroll:true});
   try{button.setPointerCapture?.(e.pointerId);}catch{cancel();return;}
   actions.redraw();
@@ -60,7 +77,7 @@ export function mountPreviewHandle(button,canvas,playfield,document,view,actions
  function move(e){
   if(!drag||e.pointerId!==drag.id)return;
   e.preventDefault?.();e.stopPropagation?.();
-  if(!stillValid()){cancel();return;}
+  if(!stillValid()){cancel("projection-or-layout-changed");return;}
   const delta={x:(e.clientX-drag.start.x)*drag.camera.width/drag.rect.width,y:(e.clientY-drag.start.y)*drag.camera.height/drag.rect.height};
   if(!drag.moved&&Math.hypot(delta.x,delta.y)<3)return;
   drag.moved=true;
@@ -69,16 +86,16 @@ export function mountPreviewHandle(button,canvas,playfield,document,view,actions
  }
  on(button,"pointermove",move);
  on(button,"pointerup",e=>{if(drag&&e.pointerId===drag.id){move(e);if(drag)finish(false);}});
- on(button,"pointercancel",e=>{if(drag&&e.pointerId===drag.id)cancel();});
- on(button,"lostpointercapture",e=>{if(drag&&e.pointerId===drag.id)cancel();});
+ on(button,"pointercancel",e=>{if(drag&&e.pointerId===drag.id)cancel("pointercancel");});
+ on(button,"lostpointercapture",e=>{if(drag&&e.pointerId===drag.id)cancel("lostpointercapture");});
  on(button,"click",e=>{e.preventDefault?.();e.stopPropagation?.();});
  on(button,"keydown",e=>{
   if(!keys.has(e.key))return;
   e.preventDefault();e.stopPropagation?.();
   if(!drag&&actions.canEdit()&&!rendered?.handle.locked)actions.nudge(e.key);
  });
- on(document,"pointerdown",e=>{if(drag&&e.pointerId!==drag.id)cancel();},true);
- on(document,"scroll",()=>{if(drag&&!stillValid())cancel();},true);
+ on(document,"pointerdown",e=>{if(drag&&e.pointerId!==drag.id)cancel("second-pointer");},true);
+ on(document,"scroll",()=>{if(drag&&!stillValid())cancel("scroll");},true);
  on(view,"resize",cancel);on(view,"blur",cancel);
  on(document,"visibilitychange",()=>{if(document.hidden)cancel();});
  return {render,cancel,get dragging(){return Boolean(drag);},focus(){if(!button||button.hidden)return false;button.scrollIntoView?.({block:"nearest",inline:"nearest"});button.focus?.({preventScroll:true});return true;},destroy(){cancel();for(const [el,t,fn,c] of listeners)el.removeEventListener?.(t,fn,c);}};

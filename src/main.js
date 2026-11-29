@@ -4,7 +4,8 @@ import { mountIdentity } from "./ui/identity.js";
 import { mountRoomPreview } from "./ui/room-preview.js";
 import { mountResults } from "./ui/results.js";
 import { createBestResults } from "./core/best-results.js";
-import {LEVEL_ROUTES,campaignProgress} from "./levels/campaign.js";
+import {LEVEL_ROUTES} from "./levels/campaign.js";
+import {recordCampaignCompletion} from "./core/reward-results.js";
 import {mountCampaign} from "./ui/campaign.js";
 import {createResumeLevel,homeContinuation} from "./core/home-progress.js";
 import {renderHome} from "./ui/home.js";
@@ -31,14 +32,15 @@ export function startApp(document, view) {
   const continuation=()=>homeContinuation(bestResults,paused?.route,resumeLevel.route);
   const updateHome=()=>renderHome(document,bestResults,paused?.route,resumeLevel.route);
   const campaign=typeof document.createElement==="function"?mountCampaign(document,bestResults,next=>identity?.show(next)):null;
-  const results=typeof document.createElement==="function"?mountResults(document,next=>identity?.show(next)):null;
+  const results=typeof document.createElement==="function"?mountResults(document,next=>identity?.show(next),{wardrobe}):null;
   const room=typeof view.Image==="function"?mountRoomPreview(document,view,{getLoadout:()=>wardrobe.loadout,onComplete(result){
     const index=LEVEL_ROUTES.indexOf(state.view);
     if(index<0)return;
-    const best=bestResults.record(result);
+    const completion=recordCampaignCompletion(bestResults,result);
+    if(!completion)return;
     paused=null;resumeLevel.clear();
     if(!results||!identity)return;
-    results.show(result,best,LEVEL_ROUTES[index],LEVEL_ROUTES[index+1]??null,campaignProgress(bestResults));
+    results.show(result,completion.best,LEVEL_ROUTES[index],LEVEL_ROUTES[index+1]??null,completion.progress,completion.rewards);
     identity.show("results");
   }}):null;
   const homeShowcase=mountHomeShowcase(document,view);

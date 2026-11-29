@@ -196,6 +196,20 @@
             <ol id="results-history" class="results-history" tabindex="0" aria-label="Committed transformation history"></ol>
             <p id="results-empty" class="results-note" hidden>No transformations were needed for this completed route.</p>
           </section>
+          <section id="results-rewards" class="results-rewards" aria-labelledby="results-rewards-heading" hidden>
+            <div class="reward-progress-header">
+              <h3 id="results-rewards-heading">Your enchanted collection</h3>
+              <span id="results-reward-count"></span>
+            </div>
+            <p id="results-star-gain" class="reward-star-gain"></p>
+            <div id="results-new-rewards" class="reward-reveals"></div>
+            <div class="reward-next">
+              <div class="reward-next-heading"><strong id="results-reward-next"></strong><span id="results-reward-total"></span></div>
+              <progress id="results-reward-progress" value="0" max="3" aria-label="Campaign stars towards the next cosmetic"></progress>
+              <p id="results-reward-remaining"></p>
+            </div>
+            <p id="results-reward-announcement" class="library-sr-only" role="status" aria-live="polite"></p>
+          </section>
           <nav class="results-actions" aria-label="After completing the level">
             <button type="button" id="results-title" class="secondary-title-button">Puzzle library</button>
             <button type="button" id="results-replay" class="secondary-title-button">Replay level</button>

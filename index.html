@@ -231,7 +231,10 @@
             </div>
             
             <button type="button" id="object-toggle" class="hud-button object-primary" aria-label="Find object" aria-expanded="false" aria-controls="spell-palette" title="Find an object by name or use the glowing objects in the world"><svg class="hud-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 11-11 3 3L7 23ZM16 2v4M14 4h4M5 3v4M3 5h4M21 14v4M19 16h4"/></svg><span data-hud-label>Find object</span></button>
-            <span id="tutorial-guide" role="status" aria-live="polite" hidden></span>
+            <div id="tutorial-guide" role="status" aria-live="polite" hidden>
+              <img id="tutorial-guide-portrait" src="./assets/characters/apprentice.svg" alt="" width="36" height="44" hidden>
+              <div class="tutorial-dialogue"><strong id="tutorial-guide-speaker" hidden></strong><span id="tutorial-guide-text"></span></div>
+            </div>
           </div>
           <div class="room-playfield" id="room-playfield">
             <canvas id="room-canvas" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space A D W S Z" aria-label="Gatehouse puzzle. Arrow keys or WASD to move; Space or Z to jump. Click or tap an enchanted object to choose a spell."></canvas>

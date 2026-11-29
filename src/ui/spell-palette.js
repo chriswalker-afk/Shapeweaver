@@ -28,14 +28,16 @@ export function edgeSpellCard(view,card,avoid=[]){
  return [{x:6,y:6},{x:view.width-card.width-6,y:6},{x:6,y:view.height-card.height-6},{x:view.width-card.width-6,y:view.height-card.height-6}].map(p=>clampSpellCard(view,card,p)).sort((a,b)=>avoid.reduce((n,r)=>n+overlap(a,card,r)-overlap(b,card,r),0))[0];
 }
 /** One overlay, never a layout track. Manual position persists across steps. */
-export function createPaletteLayout(palette,playfield,{grip=null,resetButton=null}={}){
- let selection=null,position=null,manual=false,drag=null,last=null,signature="",side="auto";
+export function createPaletteLayout(palette,playfield,{grip=null,resetButton=null,onPositionChange=()=>{}}={}){
+ let selection=null,position=null,manual=false,drag=null,last=null,signature="",side="auto",written="";
  const listeners=[],on=(el,event,fn)=>{if(el?.addEventListener){el.addEventListener(event,fn);listeners.push([el,event,fn]);}};
  const size=()=>({width:palette.offsetWidth,height:palette.offsetHeight});
  function write(p,nextSide){
   position=clampSpellCard(last.camera,size(),p);side=nextSide;
   if(palette.style){palette.style.left=Math.round(position.x)+"px";palette.style.top=Math.round(position.y)+"px";}
   palette.setAttribute("data-docked","false");palette.setAttribute("data-side",side);palette.setAttribute("data-manual-position",String(manual));
+  const key=[Math.round(position.x),Math.round(position.y),palette.offsetWidth,palette.offsetHeight].join("|");
+  if(key!==written){written=key;onPositionChange();}
  }
  function update(camera,object,avoid=[],key=object?.id??"list"){
   if(!palette||!playfield||!camera||palette.hidden)return;

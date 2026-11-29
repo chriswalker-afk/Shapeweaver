@@ -304,5 +304,5 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   on(fields,"input",fieldEdited);on(fields,"change",fieldEdited);
   on($("object-clear"),"click",clearPreview);
   updateObject();setActive(false);
-  return {setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getState:()=>({active,selected,type,step,minimized,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
+  return {setActive,replaceRoom,pick,hit,selectObject,selectType,showPreview,refreshPreview,clearPreview,setParameterPicking,trackParameter,pickParameter,goBack,advanceStep,getState:()=>({active,selected,type,step,minimized,preview,listOpen,parameterPicking,parameterSnap,parameterTarget,mirrorAxis,objects:engine.objects()}),destroy(){for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);}};
 }

@@ -318,12 +318,19 @@
             </section>
             <div id="object-fields" class="object-fields"></div>
             <div class="spell-action-bar" id="spell-action-bar">
-              <div class="spell-preview-info"><strong id="spell-preview-state">Choose parameters</strong><span id="spell-summary" hidden></span><span class="object-preview-note" id="object-preview-note">Preview only</span></div>
+              <div class="spell-preview-info"><strong id="spell-preview-state">Choose parameters</strong><span id="spell-summary" hidden></span><span id="spell-review-vector" class="spell-review-vector" aria-hidden="true" hidden><span>Column vector</span><span class="column-vector"><span id="spell-vector-x"></span><span id="spell-vector-y"></span></span></span><span class="object-preview-note" id="object-preview-note">Preview only</span></div>
               
             </div>
           </form>
           <output id="object-result" role="status" aria-live="polite" hidden></output>
-          <details id="spell-extra" class="spell-extra" hidden><summary>Object details &amp; view tools</summary><span id="object-permissions"></span><p id="object-references" class="object-references"></p><button id="object-image" type="button" disabled>Locate image</button><button id="spell-reposition" type="button">Reset card position</button></details>
+          <p id="spell-review-feedback" tabindex="-1" role="status" aria-live="polite" hidden></p>
+          <div id="spell-review-views" class="spell-review-views" role="group" aria-label="Preview camera" hidden>
+            <button type="button" id="review-both" aria-pressed="true">Both</button>
+            <button type="button" id="review-source" aria-pressed="false">Source</button>
+            <button type="button" id="review-image" aria-pressed="false">Image</button>
+            <button type="button" id="review-full" aria-pressed="false">Full room</button>
+          </div>
+          <details id="spell-extra" class="spell-extra" hidden><summary id="spell-extra-label">Object details &amp; view tools</summary><span id="object-permissions"></span><p id="object-references" class="object-references"></p><button id="object-image" type="button" disabled>Locate image</button><button id="spell-reposition" type="button">Reset card position</button></details>
         </section>
         
             </div>
@@ -331,6 +338,7 @@
               <button type="button" id="object-apply" class="preview-action" hidden disabled>Apply translation</button></div>
           </section>
           </div>
+          <div id="spell-review-dock" class="spell-review-dock" hidden></div>
           </div>
           <div class="movement-controls gamepad-dock" id="movement-controls" role="group" aria-label="Character movement">
             <div class="gamepad-direction" role="group" aria-label="Direction controls">

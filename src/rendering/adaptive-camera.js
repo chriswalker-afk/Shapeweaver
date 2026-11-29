@@ -69,6 +69,26 @@ export function frameInteraction(camera,bounds,object,preview=null,card=null){
  }
  return best??full;
 }
+/** A paired Source/Image view uses the same CSS pixels per world unit
+ * for both shapes, even when their areas differ. Both uses the union,
+ * including the entered centre. An invalid preview can still have geometry. */
+export function frameSpellReview(camera,bounds,object,preview,view="both",related=[]){
+ if(!object)return camera;
+ if(view==="full")return createCamera(bounds,camera.width,camera.height);
+ const src=box([...vertices(object),...related.flatMap(vertices)]);
+ const imagePoints=[...vertices(preview?.geometry),...(preview?.attachedImages??[]).flatMap(a=>vertices(a.geometry))];
+ const image=imagePoints.length?box(imagePoints):null;
+ if(view==="both"){
+  const all=[...vertices(object),...related.flatMap(vertices),...imagePoints];
+  if(Array.isArray(preview?.request?.centre))all.push(preview.request.centre);
+  const union=box(all),fit=frameBoundsCamera(camera,bounds,union);
+  return createCamera(bounds,camera.width,camera.height,"inspect",centre(union),Math.min(fit.zoom,Math.max(1,36/camera.fitScale)));
+ }
+ const sourceFit=frameBoundsCamera(camera,bounds,src);
+ const imageFit=image?frameBoundsCamera(camera,bounds,image):sourceFit;
+ const zoom=Math.min(sourceFit.zoom,imageFit.zoom,Math.max(1,36/camera.fitScale));
+ return createCamera(bounds,camera.width,camera.height,"inspect",centre(view==="image"&&image?image:src),zoom);
+}
 export function mapPoint(bounds,rect,point){
  if(!rect||rect.width<=0||rect.height<=0||![point.x,point.y].every(Number.isFinite))return null;
  return {x:bounds.minX+clamp(point.x/rect.width,0,1)*(bounds.maxX-bounds.minX),
@@ -89,7 +109,7 @@ export function createAdaptiveCameraController(){
  function prepareCast(camera,bounds,object,preview){
   if(intent==="adaptive"&&camera&&object&&preview?.ok)current=frameInteraction(camera,bounds,object,preview);
  }
- function update({bounds,width,height,player,object=null,preview=null,editing=false,picking=false,casting=false,reduced=false,forceHold=false,card=null}){
+ function update({bounds,width,height,player,object=null,preview=null,editing=false,picking=false,casting=false,reduced=false,forceHold=false,card=null,reviewView=null,related=[]}){
   const previous=current;
   const fit=createCamera(bounds,width,height);
   if(intent==="overview"){current=fit;phase="overview";hold=false;step=0;return current;}
@@ -109,9 +129,10 @@ export function createAdaptiveCameraController(){
    else current=seed;
    // Preview refreshes may create new objects every tick. Use a stable
    // geometry key, not identity; do not reframe while editing a field.
-   const key=object?JSON.stringify([object.id,object.vertices,preview?.ok?preview.geometry?.vertices:null,preview?.ok?preview.request:null,preview?.ok?preview.attachedImages?.map(a=>a.geometry.vertices):null]):"";
+   const visiblePreview=reviewView?preview:preview?.ok?preview:null;
+   const key=object?JSON.stringify([object.id,object.vertices,reviewView,related.map(o=>o.vertices),visiblePreview?.geometry?.vertices??null,visiblePreview?.request??null,visiblePreview?.attachedImages?.map(a=>a.geometry.vertices)??null]):"";
    if(!frozen&&editing&&key&&(key!==interactionKey||resized)){
-    current=frameInteraction(current,bounds,object,preview?.ok?preview:null,card);
+    current=reviewView?frameSpellReview(current,bounds,object,visiblePreview,reviewView,related):frameInteraction(current,bounds,object,visiblePreview,card);
     interactionKey=key;
    }
    // Do not mark a new preview as framed if a pointer still holds the camera.

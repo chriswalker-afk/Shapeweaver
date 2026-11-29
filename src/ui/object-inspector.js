@@ -30,7 +30,28 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const mirrorGroup=$("spell-mirror-buttons"),scaleGroup=$("spell-scale-buttons"),scaleRange=$("spell-scale-range"),linkedButton=$("spell-linked-mirror");
   const cardContent=$("spell-card-content"),paletteOptions=$("spell-palette-options"),paletteNote=$("spell-palette-note"),backButton=$("spell-back"),minimizeButton=$("spell-minimize"),currentIcon=$("spell-current-icon");
   const listPanel=$("spell-object-list"),stepHeading=$("spell-step-heading"),stepTitle=$("spell-step-title"),stepCount=$("spell-step-count"),stepValues=$("spell-step-values"),pickControls=$("spell-pick-controls"),angleGroup=$("spell-angle-group"),directionGroup=$("spell-direction-group"),actionBar=$("spell-action-bar"),actionFooter=$("spell-action-footer"),extra=$("spell-extra"),reviseButton=$("object-clear");
+  const reviewDock=$("spell-review-dock"),paletteHome=palette?.parentElement,resultHome=result.parentElement;
+  const reviewFeedback=$("spell-review-feedback"),reviewViews=$("spell-review-views"),extraLabel=$("spell-extra-label");
+  const vector=$("spell-review-vector"),vectorX=$("spell-vector-x"),vectorY=$("spell-vector-y");
   let step="choose",lineStep=false,minimized=false,draftError="",fieldWrappers=new Map();
+  // Reparent the single existing card. Keep form fields, handlers, IDs and
+  // the authoritative preview together; no mirrored state or cast buttons.
+  function syncReviewLayout(review){
+    if(palette)palette.dataset.review=String(review);
+    if(reviewDock&&paletteHome&&palette){
+      const parent=review?reviewDock:paletteHome;
+      if(palette.parentElement!==parent)parent.append(palette);
+      reviewDock.hidden=!review;
+    }
+    if(resultHome&&extra){
+      const parent=review?extra:resultHome;
+      if(result.parentElement!==parent)parent.append(result);
+      result.setAttribute("aria-live",review?"off":"polite");
+    }
+    if(reviewFeedback)reviewFeedback.hidden=!review;
+    if(reviewViews)reviewViews.hidden=!review;
+    if(extraLabel)extraLabel.textContent=review?"Details":"Object details & view tools";
+  }
   let parameterPicking=false,parameterSnap=1,parameterTarget=null,pickMessage="",mirrorAxis="x";
   const graphicalType=()=>active&&["translate","rotate","reflect","enlarge"].includes(type);
   const currentRail=()=>mirrorRailFor(room,engine.get(selected));
@@ -79,14 +100,16 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     syncStep();
   }
   function syncStep(){
-    const editing=Boolean(active&&type),review=step==="review",raw=readRaw(),steps=spellSteps(type,lineStep);
+    const editing=Boolean(active&&type),review=editing&&step==="review",raw=readRaw(),steps=spellSteps(type,lineStep);
+    if(review)minimized=false;
+    syncReviewLayout(review);
     if(palette){palette.dataset.step=step;palette.dataset.spell=type??"";palette.dataset.minimized=String(minimized);palette.dataset.picking=String(parameterPicking);}
     if(cardContent)cardContent.hidden=minimized;
-    if(minimizeButton){minimizeButton.textContent=minimized?"+":"−";minimizeButton.setAttribute("aria-expanded",String(!minimized));minimizeButton.setAttribute("aria-label",minimized?"Expand spell card":"Minimise spell card");}
+    if(minimizeButton){minimizeButton.hidden=review;minimizeButton.textContent=minimized?"+":"−";minimizeButton.setAttribute("aria-expanded",String(!minimized));minimizeButton.setAttribute("aria-label",minimized?"Expand spell card":"Minimise spell card");}
     if(backButton)backButton.hidden=!editing;
     if(currentIcon){currentIcon.hidden=!editing;if(editing)currentIcon.setAttribute("src","./assets/ui/"+type+".svg");}
     if(listPanel)listPanel.hidden=editing||!listOpen;
-    if(stepHeading)stepHeading.hidden=!editing;
+    if(stepHeading)stepHeading.hidden=!editing||review;
     if(stepTitle)stepTitle.textContent=STEP_LABELS[step]??"";
     if(stepCount)stepCount.textContent=review?"Review":editing?"Step "+(steps.indexOf(step)+1)+" of "+(type==="reflect"&&step==="mirror"?2:steps.length):"";
     const previous=step==="angle"||step==="direction"||step==="factor"?"Centre "+format([raw.cx,raw.cy])+(step==="direction"?" · "+raw.angle+"°"+(raw.angle==="180"?" (either direction)":""):""):step==="line"?(mirrorAxis==="x"?"Vertical mirror":"Horizontal mirror"):"";
@@ -95,7 +118,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     for(const [name,wrapper] of fieldWrappers)wrapper.hidden=!names.includes(name);
     fields.hidden=!editing||!names.length;
     if(actionBar)actionBar.hidden=!editing||!review;
-    if(actionFooter)actionFooter.hidden=minimized||!editing||parameterPicking||(!review&&!names.length);
+    if(actionFooter)actionFooter.hidden=(!review&&minimized)||!editing||parameterPicking||(!review&&!names.length);
     if(previewButton){previewButton.hidden=review||parameterPicking||!names.length;previewButton.textContent=nextSpellStep(type,step,lineStep)==="review"?"Preview":"Next";}
     if(reviseButton)reviseButton.hidden=!review;
     if(extra){extra.hidden=!selected||(!review&&Boolean(type))||(!review&&!listOpen);if(!review)extra.open=false;}
@@ -113,7 +136,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(!validSpellStep(type,step,raw)){draftError=stepError(step);syncPanels();syncApply();onChange();return false;}
     if(type==="reflect"&&step==="mirror")lineStep=false;
     const next=nextSpellStep(type,step,lineStep);
-    if(next==="review"){showPreview(raw);if(focus)stepTitle?.focus?.({preventScroll:true});}
+    if(next==="review"){showPreview(raw);if(focus)reviewFeedback?.focus?.({preventScroll:true});}
     else changeStep(next,{focus});
     return true;
   }
@@ -123,7 +146,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(previous==="choose"){selectType(null);paletteButtons.find(([s,b])=>!b?.disabled)?.[1]?.focus?.({preventScroll:true});return;}
     changeStep(previous,{focus:true});
   }
-  function toggleMinimized(){minimized=!minimized;syncPanels();syncApply();onChange();}
+  function toggleMinimized(){if(step==="review")return;minimized=!minimized;syncPanels();syncApply();onChange();}
 
   function resetParameterPick(){parameterPicking=false;parameterTarget=null;pickMessage="";}
   function setParameterPicking(value,axis=null){
@@ -182,7 +205,11 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(note)note.textContent=canApply()?"Preview is free. Apply uses one move.":"Practice preview only.";
     const state=parameterPicking?"picking":preview?.ok?"clear":preview?"invalid":"draft";
     if(previewState){previewState.dataset.state=state;previewState.textContent=parameterPicking?"Choose on the grid":preview?.ok?"Preview ready":preview?"Revise parameters":"Choose parameters";}
-    if(summary){const description=parameterPicking?"":describeSpellRequest(preview?.request,previewRaw);summary.hidden=!description;summary.textContent=description;}
+    const request=preview?.request??(step==="review"?parsePreviewRequest(type,previewRaw):null);
+    if(summary){const description=parameterPicking?"":describeSpellRequest(request,previewRaw);summary.hidden=!description;summary.textContent=description;}
+    const isVector=Boolean(step==="review"&&request?.type==="translate");
+    if(vector)vector.hidden=!isVector;
+    if(vectorX&&vectorY){const n=v=>String(Object.is(v,-0)?0:v).replace(/^-/,"−");vectorX.textContent=isVector?n(request.dx):"";vectorY.textContent=isVector?n(request.dy):"";}
     if(previewButton)previewButton.disabled=parameterPicking||step==="review";
     panel.dataset.preview=state;
   }
@@ -234,7 +261,14 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function calculate(raw){return canApply()?actions.preview(type,selected,raw):engine.preview(getPlayer(),selected,type,raw);}
   function renderPreview(){
     result.textContent=transformationFeedback(preview,type)+(preview.ok&&preview.mechanismEffects?.length?" · "+preview.mechanismEffects.join(" "):"")+(preview.geometry?" · Image: "+refsText(preview.geometry.points):"")+(preview.attachedImages?.length?" · Attached image: "+preview.attachedImages.map(a=>refsText(a.geometry.points)).join(" | "):"");
-    result.dataset.state=preview.ok?"clear":"invalid";syncApply();
+    result.dataset.state=preview.ok?"clear":"invalid";
+    if(reviewFeedback){
+      // Keep the exact reason visible. Vertex lists and longer mechanism
+      // details live in the expandable original output.
+      reviewFeedback.textContent=preview.ok?preview.message:transformationFeedback(preview,type);
+      reviewFeedback.dataset.state=result.dataset.state;
+    }
+    syncApply();
   }
   function showPreview(raw){
     if(!active||!selected||!type)return null;
@@ -249,7 +283,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     if(JSON.stringify(next)===JSON.stringify(preview))return false;
     preview=next;renderPreview();return true;
   }
-  function clearPreview(){changeStep(step==="review"?previousSpellStep(type,step,lineStep):step);}
+  function clearPreview(){changeStep(step==="review"?previousSpellStep(type,step,lineStep):step,{focus:true});}
   function setActive(value,{list=true}={}){
     resetParameterPick();active=Boolean(value);listOpen=active&&list;
     if(!active||list){selected=null;type=null;step="choose";lineStep=false;minimized=false;invalidatePreview();updateObject();}
@@ -284,7 +318,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   function chooseMirror(value,event){
     if(!active||type!=="reflect"||step!=="mirror"||(currentRail()&&value!=="x"))return;
     if(value==="x"||value==="y"){lineStep=true;mirrorAxis=value;if(lineKind()!==value)writeRaw({line:""});changeStep("line");setParameterPicking(true,value);return;}
-    lineStep=false;writeRaw({line:value});showPreview(readRaw());if(event?.detail===0)stepTitle?.focus?.({preventScroll:true});
+    lineStep=false;writeRaw({line:value});showPreview(readRaw());if(event?.detail===0)reviewFeedback?.focus?.({preventScroll:true});
   }
   for(const [value,button] of mirrorButtons)on(button,"click",event=>chooseMirror(value,event));
   on(linkedButton,"click",()=>{const rail=currentRail();if(active&&type==="reflect"&&step==="mirror"&&rail){lineStep=false;writeRaw({line:railEquation(rail)});showPreview(readRaw());}});

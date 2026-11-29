@@ -82,9 +82,14 @@ try{
     assert.equal(await q(p,"tutorial-moves").innerText(),"Moves: 0");
     if(snap==="0.5"){
      await shot(p,c,"review");
-     if(await q(p,"spell-palette").getAttribute("data-minimized")!=="true")await q(p,"spell-minimize").click();
-     await shot(p,c,"review-minimised");
-     await q(p,"spell-minimize").click();
+     assert.ok(await q(p,"spell-minimize").isHidden(),"review no longer requires minimising");
+     await q(p,"review-source").click();const source=await readCamera(p);
+     if(await q(p,"review-image").isEnabled()){
+      await q(p,"review-image").click();const image=await readCamera(p);
+      assert.ok(close(source.scale,image.scale),"paired views retain identical scale");
+      await shot(p,c,"review-image");
+     }
+     await q(p,"review-both").click();await shot(p,c,"review-both");
     }
     await backSpell(p);
     if(await intent(p)==="overview")await q(p,"quick-camera").click();

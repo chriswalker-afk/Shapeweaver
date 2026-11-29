@@ -68,17 +68,17 @@ async function finish(p,c,{extra=false}={}){
  if(compact){assert.ok(await q(p,"results-history").isHidden());await summary.click();assert.ok(await q(p,"results-history").isVisible());}
  assert.match(await q(p,"results-history").innerText(),/Timber beam.*Translation/is);
  assert.equal(await q(p,"results-history").locator("li").count(),extra?2:1);
- if(compact){await shot(p,c,"expanded-history");await summary.click();assert.ok(await q(p,"results-history").isHidden());}
+ if(compact){await layout(p,c);await shot(p,c,"expanded-history");await summary.click();assert.ok(await q(p,"results-history").isHidden());}
 }
 async function layout(p,c){
  const m=await p.evaluate(()=>{
-  const root=document.getElementById("results-view"),reward=document.getElementById("results-rewards"),history=document.getElementById("results-history"),nav=root.querySelector(".results-actions"),rr=e=>e.getBoundingClientRect();
+  const root=document.getElementById("results-view"),reward=document.getElementById("results-rewards"),history=document.getElementById("results-history"),nav=root.querySelector(".results-actions"),solution=root.querySelector(".results-solution"),rr=e=>e.getBoundingClientRect();
   return {width:innerWidth,docWidth:document.documentElement.scrollWidth,rootWidth:root.clientWidth,rootScroll:root.scrollWidth,historyWidth:history.clientWidth,historyScroll:history.scrollWidth,
-   historyBottom:rr(history).bottom,rewardTop:rr(reward).top,rewardBottom:rr(reward).bottom,navTop:rr(nav).top,navBottom:rr(nav).bottom,solutionTop:rr(root.querySelector(".results-solution")).top,compact:root.dataset.composition!=="roomy",pageHeight:document.documentElement.scrollHeight,
+   historyVisible:history.getClientRects().length>0,historyBottom:rr(history).bottom,rewardTop:rr(reward).top,rewardBottom:rr(reward).bottom,navTop:rr(nav).top,navBottom:rr(nav).bottom,solutionTop:rr(solution).top,solutionBottom:rr(solution).bottom,compact:root.dataset.composition!=="roomy",pageHeight:document.documentElement.scrollHeight,
    buttons:[...root.querySelectorAll("button")].filter(e=>e.getClientRects().length).map(e=>({name:e.textContent,w:rr(e).width,h:rr(e).height}))};
  });
  assert.ok(m.docWidth<=m.width+1&&m.rootScroll<=m.rootWidth+1&&m.historyScroll<=m.historyWidth+1,c.name+" no horizontal clipping "+JSON.stringify(m));
- assert.ok(m.rewardTop>=m.historyBottom-1&&(m.compact?m.navBottom<=m.solutionTop+1:m.navTop>=m.rewardBottom-1),c.name+" reward does not obscure history or actions");
+ // A closed native details hides its list (zero rect), so compare the visible\n // solution section instead. Relative rects are valid even after scrolling.\n assert.ok(m.rewardTop>=m.solutionBottom-1&&(!m.historyVisible||m.rewardTop>=m.historyBottom-1)&&(m.compact?m.navBottom<=m.solutionTop+1:m.navTop>=m.rewardBottom-1),c.name+" reward does not obscure history or actions "+JSON.stringify(m));
  for(const b of m.buttons)assert.ok(b.w>=44&&b.h>=44,c.name+" usable "+JSON.stringify(b));
  return m;
 }

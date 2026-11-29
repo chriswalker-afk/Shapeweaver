@@ -81,6 +81,9 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     const line=type==="reflect"?lineKind():null;
     const chosenMirror=parameterPicking?mirrorAxis:line;
     const axis=step==="line"?mirrorAxis:line==="y"?"y":"x";
+    // Match the typed equation example to the chosen mirror orientation.
+    const lineInput=type==="reflect"?field("line"):null;
+    if(lineInput&&step==="line")lineInput.placeholder=axis==="x"?"e.g. x = 5":"e.g. y = 5";
     const title=type==="translate"?"Choose "+(ref?.id??"A")+"′ destination":type==="reflect"?"Position "+(axis==="x"?"vertical":"horizontal")+" mirror":"Choose centre";
     if(mirrorGroup)mirrorGroup.hidden=!available||step!=="mirror";
     if(scaleGroup)scaleGroup.hidden=!available||step!=="factor";

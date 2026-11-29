@@ -42,3 +42,6 @@ previews and seven rewards; both workflows and visual acceptance before merge.
 
 ### Final graphical acceptance follow-up
 The first 24 picking captures showed the horizontal-mirror tutorial directing the player to a temporarily hidden back arrow. The cue now highlights Cancel pick while armed, then the back arrow when the editor returns. Browser evidence now includes both mirror orientations, exact cancelled drafts, and viewport captures verifying that the restored focused pick control is actually reachable without additional scrolling. This changes only the interaction cue, not the mathematical lesson or solution.
+
+### Orientation-specific typed example
+Visual inspection of artifact 15309620909 at head 0cf6b110156ab3bccc67c08ca0c31e340d2733b0 found that the restored horizontal mirror editor still displayed the vertical example `e.g. x = 5`. The line-step placeholder now follows the chosen axis (`x = 5` or `y = 5`). The six-layout browser test checks both examples after cancellation. The change is presentation-only; no mirror values, camera behaviour, tutorial answers or focus logic change. Require both workflows and renewed actual screenshot inspection at the new head before merge.

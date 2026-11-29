@@ -19,7 +19,7 @@ import {gatehousePresentation} from "../levels/gatehouse-presentation.js";
 import {gardenDialogue,gardenTravel} from "../levels/garden-dialogue.js";
 import {isGardenLesson} from "../levels/scaffold-policy.js";
 import {createTutorialDialogue} from "./tutorial-dialogue.js";
-import { createCamera, panCamera, zoomCamera, frameBoundsCamera, MAX_ZOOM, ZOOM_STEP, worldToScreen } from "../rendering/camera.js";
+import { createCamera, panCamera, zoomCamera, frameBoundsCamera, MAX_ZOOM, ZOOM_STEP } from "../rendering/camera.js";
 import {createAdaptiveCameraController,mapPoint} from "../rendering/adaptive-camera.js";
 import { loadWorldArt, renderWorld } from "../rendering/world-art.js";
 import { mountViewport } from "../rendering/viewport.js";
@@ -83,9 +83,9 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   const preferences=createPresentationPreferences(view),audio=createGameAudio(view,preferences),root=$("room-view");
   const focusButton=$("focus-toggle"),soundButton=$("sound-toggle"),motionButton=$("motion-toggle"),quickCamera=$("quick-camera"),locateButton=$("object-locate"),imageButton=$("object-image");
   const reducedMotion=()=>preferences.reduceMotion;
-  let follow=true,focusView=false,locating=false,dirty=true;
+  let focusView=false,locating=false,dirty=true;
   const framing=createAdaptiveCameraController();
-  let pointerCamera=null,pointerId=null,overviewOpen=false;
+  let pointerCamera=null,pointerId=null,pointerRect=null,overviewOpen=false;
   function cue(name){if(!document.hidden)audio.play(name);}
   function updatePresentation(){
     root?.setAttribute?.("data-focus",String(focusView));
@@ -99,10 +99,10 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   let wasInterpolating=false;
   const loop=createFixedLoop(view,()=>{
     if(!active||document.hidden||resetDialog?.open)return;
-    if(animation){dirty=true;animation.elapsed+=FIXED_DT;if(reducedMotion()||animation.elapsed>=animation.duration){if(animation.mechanismChanged)cue("mechanism");animation=null;if(playStatus)playStatus.textContent=readyMessage();updateGuide();}return;}
+    if(animation){dirty=true;animation.elapsed+=FIXED_DT;if(reducedMotion()||animation.elapsed>=animation.duration){if(animation.mechanismChanged)cue("mechanism");if(animation.resumeAdaptive)framing.setIntent("adaptive");animation=null;if(playStatus)playStatus.textContent=readyMessage();updateGuide();}return;}
     framing.tick(FIXED_DT);
-    if(framing.intent==="adaptive"&&!framing.held&&!pointerCamera)dirty=true;
     const previous=player,next=stepPlayer(physics,player,input.sample());
+    if(!pointerCamera&&framing.needsMovement(room.bounds,next,reducedMotion()))dirty=true;
     const moved=["x","y","pose","facing","phase","checkpoint","grounded","completed","blockedRespawn"].some(k=>next[k]!==previous[k]);
     if(moved||next.event)dirty=true;
     previousVisual=previous;previousMotion=motion;
@@ -117,7 +117,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       hovered=null;paletteLayout.reset();
       if(objectMode){objectMode=false;inspector?.setActive(false);}
       if(picking)picking=false;
-      if(locating){framing.setIntent("adaptive");follow=true;locating=false;}
+      if(locating){framing.setIntent("adaptive");locating=false;}
       if(next.event!=="exit"&&framing.intent==="adaptive")framing.setIntent("adaptive");
     }
     if(next.event&&next.event!==lastEvent){
@@ -146,7 +146,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   const controls=Object.fromEntries(["overview","inspect","left","right","up","down","zoom-in","zoom-out"].map(id=>[id,$("camera-"+id)]));
   const gridButton=$("grid-toggle"),axesButton=$("axes-toggle"),pickButton=$("pick-toggle"),panel=$("coordinate-panel");
   const snapInput=$("coordinate-snap"),xInput=$("coordinate-x"),yInput=$("coordinate-y"),form=$("coordinate-form"),message=$("coordinate-result");
-  let camera=null,mode="overview",focus=null,zoom=null,viewport=null,plan=null;
+  let camera=null,viewport=null,plan=null;
   const mapPanel=$("camera-map-panel"),mapButton=$("camera-map-toggle"),mapSvg=$("camera-map"),mapWorld=$("camera-map-world"),mapView=$("camera-map-view"),mapPlayer=$("camera-map-player"),mapPortal=$("camera-map-portal");
   let mapKey="";
   let grid=true,axes=true,picking=false,snap=1,point=null;
@@ -210,7 +210,6 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
       object:selected,preview:inspection?.preview,editing:objectMode,picking:picking||Boolean(inspection?.parameterPicking),
       casting:Boolean(animation),reduced:reducedMotion(),forceHold:Boolean(pointerCamera)});
     if(previousCamera&&["width","height","cx","cy","scale"].some(k=>Math.abs(previousCamera[k]-camera[k])>1e-7))inspector?.trackParameter(camera,null);
-    mode=camera.mode;zoom=camera.zoom;focus={x:camera.cx,y:camera.cy};
     const progress=animation?castProgress(animation.elapsed/animation.duration):0;
     const frame=animation?resolveMechanisms(TUTORIALS[animation.type].frame(room,animation.transition,progress)):room;
     const castObject=animation&&frame.objects.find(o=>o.id===animation.transition.id);
@@ -259,17 +258,17 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     const points=[...geometry.vertices,...(geometry.hinge?[geometry.hinge]:[]),...(!image&&object.fixedCentre?[object.fixedCentre]:[])];
     if(image)for(const part of s.preview.attachedImages??[])points.push(...part.geometry.vertices);
     const box=polygonBounds(points),next=frameBoundsCamera(camera,room.bounds,box);
-    locating=true;follow=false;useCamera(next);return true;
+    locating=true;useCamera(next);return true;
   }
   function setFocusView(value){focusView=Boolean(value);if(focusView)setToolsOpen(false);updatePresentation();redraw();return focusView;}
   function setMode(next){
     if(next!=="overview"&&next!=="inspect"&&next!=="adaptive"&&next!=="manual")return false;
     const intent=next==="inspect"?"adaptive":next;
-    framing.setIntent(intent);follow=intent==="adaptive";locating=false;redraw();return true;
+    framing.setIntent(intent);locating=false;redraw();return true;
   }
-  function useCamera(next){framing.setManual(next);mode=next.mode;zoom=next.zoom;focus={x:next.cx,y:next.cy};redraw();}
-  function pan(dx,dy){if(!camera||camera.zoom<=1)return false;follow=false;locating=false;useCamera(panCamera(camera,room.bounds,dx,dy));return true;}
-  function changeZoom(multiplier){if(!camera)return false;follow=false;locating=false;useCamera(zoomCamera(camera,room.bounds,multiplier));return true;}
+  function useCamera(next){framing.setManual(next);redraw();}
+  function pan(dx,dy){if(!camera||camera.zoom<=1)return false;locating=false;useCamera(panCamera(camera,room.bounds,dx,dy));return true;}
+  function changeZoom(multiplier){if(!camera)return false;locating=false;useCamera(zoomCamera(camera,room.bounds,multiplier));return true;}
   function updateMap(){
     if(!overviewOpen||!toolsOpen||!mapSvg||!camera||!mapWorld)return;
     const b=room.bounds,w=b.maxX-b.minX,h=b.maxY-b.minY;
@@ -298,7 +297,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     if(local.x<0||local.x>w||local.y<0||local.y>h)return;
     const target=mapPoint(b,{width:w,height:h},local);
     const z=Math.max(camera.zoom,Math.min(MAX_ZOOM,2.5));
-    locating=false;follow=false;useCamera(createCamera(b,camera.width,camera.height,"inspect",target,z));
+    locating=false;useCamera(createCamera(b,camera.width,camera.height,"inspect",target,z));
   }
   function setOverlay(key,value){
     if(key==="grid")grid=Boolean(value);else if(key==="axes")axes=Boolean(value);else return false;
@@ -321,7 +320,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     objectMode=Boolean(value);
     if(objectMode)picking=false;
     hovered=null;inspector.setActive(objectMode,{list});paletteLayout.reset();updateGuide();redraw();
-    if(!objectMode){if(locating){framing.setIntent("adaptive");follow=true;locating=false;redraw();}canvas.focus?.({preventScroll:true});}
+    if(!objectMode){if(locating){framing.setIntent("adaptive");locating=false;redraw();}canvas.focus?.({preventScroll:true});}
     return objectMode;
   }
   function setSnap(value){if(!SNAP_STEPS.includes(value))return false;snap=value;return true;}
@@ -384,14 +383,16 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   // Hold the exact projection from pointerdown through activation. A
   // resize/orientation change cancels a stale click instead of selecting a
   // different mathematical point under the same finger.
-  on(canvas,"pointerdown",event=>{if(event.isPrimary!==false&&camera&&active){pointerCamera=camera;pointerId=event.pointerId;}});
-  const releasePointer=event=>{if(pointerId===null||event.pointerId===pointerId){pointerCamera=null;pointerId=null;dirty=true;}};
-  on(canvas,"pointercancel",releasePointer);on(view,"blur",()=>{pointerCamera=null;pointerId=null;});
+  on(canvas,"pointerdown",event=>{if(event.isPrimary!==false&&camera&&active){pointerCamera=camera;pointerId=event.pointerId;pointerRect=canvas.getBoundingClientRect();}});
+  const releasePointer=event=>{if(pointerId===null||event.pointerId===pointerId){pointerCamera=null;pointerId=null;pointerRect=null;dirty=true;}};
+  on(canvas,"pointercancel",releasePointer);on(view,"blur",()=>{pointerCamera=null;pointerId=null;pointerRect=null;});
   on(document,"pointerup",event=>{if(event.pointerId===pointerId){const held=pointerCamera;view.requestAnimationFrame?.(()=>{if(pointerCamera===held)releasePointer(event);});}});
   function activateCanvas(event){
     if(!active||!camera||animation||resetDialog?.open||player.completed||player.blockedRespawn)return;
-    const held=pointerCamera;pointerCamera=null;pointerId=null;
-    if(held&&["width","height","cx","cy","scale"].some(k=>Math.abs(held[k]-camera[k])>1e-7)){dirty=true;return;}
+    const held=pointerCamera,rect=pointerRect;pointerCamera=null;pointerId=null;pointerRect=null;
+    const actual=canvas.getBoundingClientRect();
+    if(held&&(["width","height","cx","cy","scale"].some(k=>Math.abs(held[k]-camera[k])>1e-7)||
+      rect&&["left","top","width","height"].some(k=>Math.abs(rect[k]-actual[k])>.5))){dirty=true;return;}
     const p=screenPoint(event);if(!p)return;
     if(picking){pickAt(p);return;}
     if(!active||!inspector)return;
@@ -405,7 +406,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   }
   const canvasTap=mountCanvasTap(canvas,document,view,activateCanvas,()=>Boolean(active&&camera&&!animation&&!resetDialog?.open&&!player.completed&&!player.blockedRespawn));
   function setActive(value){
-    canvasTap.reset();pointerCamera=null;pointerId=null;snapCharacter();active=Boolean(value);input.clear();
+    canvasTap.reset();pointerCamera=null;pointerId=null;pointerRect=null;snapCharacter();active=Boolean(value);input.clear();
     if(active){dirty=true;updatePresentation();viewport?.resize();loop.start();}else{loop.stop();if(!result)audio.silence();animation=null;hovered=null;paletteLayout.reset();objectMode=false;inspector?.setActive(false);}
     if(!active){hintStage=0;if(resetDialog?.open)resetDialog.close();}
     updateGuide();
@@ -470,21 +471,24 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
     if(!roomSpells(room).includes(type)||!objectMode||animation||resetDialog?.open||player.completed||player.blockedRespawn)return {ok:false,code:"unavailable",message:"That spell is not available now."};
     const tx=TUTORIALS[type].commit(room,player,id,raw);
     if(!tx.ok)return tx;
+    const castSource=room.objects.find(o=>o.id===id),castPreview=inspector?.getState().preview;
+    framing.prepareCast(camera,room.bounds,castSource,castPreview);
     // Commit geometry + collision index together; animation is presentation only.
     history=recordCast(history,physics,player,lastSafe,tx.record);
     const mechanismChanged=room.objects.some(o=>o.kind==="linked-gate"&&o.open!==tx.room.objects.find(v=>v.id===o.id)?.open)||(room.deliveries??[]).some(t=>deliveryFilled(room,t)!==deliveryFilled(tx.room,t));
     room=tx.room;physics=tx.physics;situation=tutorialSituation(room,player);lastSafe=rememberSafePosition(physics,player,lastSafe);hintStage=0;
+    // Establish the cast phase before inspector callbacks can redraw.
+    if(!reducedMotion())animation={type,transition:tx.transition,elapsed:0,duration:TUTORIALS[type].duration,mechanismChanged};
     objectMode=false;hovered=null;paletteLayout.reset();inspector?.setActive(false);inspector?.replaceRoom(room);input.clear();
-    if(locating){framing.setIntent("adaptive");follow=true;locating=false;}
+    if(locating){locating=false;if(!animation)framing.setIntent("adaptive");else animation.resumeAdaptive=true;}
     cue(reducedMotion()&&mechanismChanged?"mechanism":type);
     snapCharacter();
-    if(!reducedMotion())animation={type,transition:tx.transition,elapsed:0,duration:TUTORIALS[type].duration,mechanismChanged};
     if(playStatus)playStatus.textContent=animation?TUTORIALS[type].label+" applied. Wait for the object to settle.":readyMessage();
     updateGuide();redraw();canvas.focus?.({preventScroll:true});return tx;
   }
   function clearRecoveryInteraction(){
-    snapCharacter();animation=null;hintStage=0;lastEvent=null;hovered=null;paletteLayout.reset();input.clear();follow=true;locating=false;objectMode=false;picking=false;point=null;
-    pointerCamera=null;pointerId=null;if(framing.intent!=="overview")framing.setIntent("adaptive");
+    snapCharacter();animation=null;hintStage=0;lastEvent=null;hovered=null;paletteLayout.reset();input.clear();locating=false;objectMode=false;picking=false;point=null;
+    pointerCamera=null;pointerId=null;pointerRect=null;if(framing.intent!=="overview")framing.setIntent("adaptive");
     inspector?.setActive(false);inspector?.replaceRoom(room);
     if(xInput)xInput.value="";if(yInput)yInput.value="";
     if(message)message.textContent="No point selected";
@@ -515,9 +519,9 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   // Session-local trusted snapshot: never serialized or loaded from storage.
   function captureAttempt(){return {room,player:{...player},history,lastSafe};}
   function setLevel(key,attempt=null){
-    canvasTap.reset();speech.reset();framing.reset();pointerCamera=null;pointerId=null;overviewOpen=false;mapKey="";
+    canvasTap.reset();speech.reset();framing.reset();pointerCamera=null;pointerId=null;pointerRect=null;overviewOpen=false;mapKey="";
     initialRoom=validateRoom(Object.hasOwn(LEVELS,key)?LEVELS[key]:GATEHOUSE_PREVIEW);
-    mode="overview";zoom=null;focus=null;toolsOpen=false;
+    toolsOpen=false;
     const heading=$("room-heading"),chapter=$("room-chapter");
     if(heading)heading.textContent=initialRoom.title;
     canvas.setAttribute("aria-label",initialRoom.title+". Arrow keys or WASD to move; Space or Z to jump. Click or tap a glowing object to choose a spell. Movement remains available while inspecting objects.");
@@ -535,7 +539,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{}}={}) {
   on(hintNext,"click",()=>{if(hintStage>0&&hintStage<HINT_STAGES.length){setHintStage(hintStage+1);if(hintStage===HINT_STAGES.length)hintClose?.focus?.({preventScroll:true});}});
   on(hintClose,"click",()=>{setHintStage(0);hintButton?.focus?.({preventScroll:true});});
   on(undoButton,"click",undoCast);on(returnButton,"click",recoverPlayer);
-  on(followButton,"click",()=>{if(framing.intent==="adaptive"&&camera){framing.setManual(camera);follow=false;redraw();}else setMode("adaptive");});
+  on(followButton,"click",()=>{if(framing.intent==="adaptive"&&camera){framing.setManual(camera);redraw();}else setMode("adaptive");});
   function finishReset(confirm){
     if(resetDialog?.open)resetDialog.close();
     input.clear();

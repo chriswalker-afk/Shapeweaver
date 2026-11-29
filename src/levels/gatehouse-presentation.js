@@ -26,7 +26,7 @@ export function gatehousePresentation(room,player,inspection,lesson,situation){
  const mark=(p,label)=>({kind:"point",point:p,label});
  const armed=Boolean(inspection?.parameterPicking);
  const pickControl=armed?null:"spell-pick";
- if(phase==="select")return make(...INTRO[room.id],"You can also use Find object.",object);
+ if(phase==="select")return make(...INTRO[room.id],"Use Full room or Find object if it is outside your view.",object);
  if(phase==="spell")return make(SPELL[type][1],"Choose "+SPELL[type][0]+".","",object,"palette-"+type);
  if(phase==="expand")return make("Let's open my spell card again.","Click + to expand the spell card.","",null,"spell-minimize");
  if(phase==="cast")return make("Watch my magic! The object is moving.","Wait for the spell to settle.");

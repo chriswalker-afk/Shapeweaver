@@ -31,7 +31,8 @@ export function adaptiveMovementCamera(bounds,width,height,player,current=null,d
  // respawn or a slow frame. Clamp the centre to a safe inner viewport.
  const x=clamp(current.cx+(targetX-current.cx)*blend,player.x-spanX*.42,player.x+spanX*.42);
  const y=clamp(current.cy+(targetY-current.cy)*blend,player.y+.8-spanY*.4,player.y+.8+spanY*.4);
- return createCamera(bounds,width,height,"inspect",{x,y},zoom);
+ const next=createCamera(bounds,width,height,"inspect",{x,y},zoom);
+ return Math.hypot(next.cx-current.cx,next.cy-current.cy)*next.scale<.035?current:next;
 }
 function vertices(o){return o?[...o.vertices,...(o.hinge?[o.hinge]:[]),...(o.fixedCentre?[o.fixedCentre]:[])]:[];}
 /** Only actual geometry and committed/user-entered preview data are accepted.
@@ -64,11 +65,18 @@ export function createAdaptiveCameraController(){
  function setIntent(next){if(!["adaptive","overview","manual"].includes(next))return false;intent=next;manual=next==="manual"?current:null;interactionKey="";if(next==="adaptive")current=null;return true;}
  function setManual(next){intent="manual";manual=next;current=next;return next;}
  function tick(dt){if(intent==="adaptive"&&!hold)step=Math.min(.1,step+dt);}
+ function needsMovement(bounds,player,reduced){
+  if(intent!=="adaptive"||hold||!current)return false;
+  return !same(current,adaptiveMovementCamera(bounds,current.width,current.height,player,current,step,reduced));
+ }
+ function prepareCast(camera,bounds,object,preview){
+  if(intent==="adaptive"&&camera&&object&&preview?.ok)current=frameInteraction(camera,bounds,object,preview);
+ }
  function update({bounds,width,height,player,object=null,preview=null,editing=false,picking=false,casting=false,reduced=false,forceHold=false}){
   const previous=current;
   const fit=createCamera(bounds,width,height);
-  if(intent==="overview"){current=fit;phase="overview";step=0;return current;}
-  if(intent==="manual"){const v=manual??current??fit;current=createCamera(bounds,width,height,"inspect",{x:v.cx,y:v.cy},v.zoom);phase="manual";step=0;return current;}
+  if(intent==="overview"){current=fit;phase="overview";hold=false;step=0;return current;}
+  if(intent==="manual"){const v=manual??current??fit;current=createCamera(bounds,width,height,"inspect",{x:v.cx,y:v.cy},v.zoom);phase="manual";hold=false;step=0;return current;}
   const nextPhase=casting?"cast":picking?"pick":editing?"edit":"movement";
   const resized=Boolean(current&&(current.width!==width||current.height!==height));
   if(nextPhase==="movement"&&!forceHold){
@@ -94,5 +102,5 @@ export function createAdaptiveCameraController(){
   phase=nextPhase;hold=picking||casting||editing||forceHold;step=0;
   return same(previous,current)?previous:current;
  }
- return {reset,setIntent,setManual,tick,update,get intent(){return intent;},get phase(){return phase;},get current(){return current;},get held(){return hold;}};
+ return {reset,setIntent,setManual,tick,needsMovement,prepareCast,update,get intent(){return intent;},get phase(){return phase;},get current(){return current;},get held(){return hold;}};
 }

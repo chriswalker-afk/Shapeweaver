@@ -145,7 +145,23 @@ try{
     assert.deepEqual(await raw(p),l.raw);assert.equal(await count(p),0);
     await begin(p,c,l.group,fields);await spellField(p,l.field).fill(l.value);await settle(p);
     assert.equal(await q(p,"spell-preview-state").getAttribute("data-state"),"clear");assert.ok(await q(p,"review-done").isEnabled());
-    await checkLayout(p,c,true);await shot(p,c,l.type+"-live-edit");
+    await checkLayout(p,c,true);
+    if(c.zoom){
+     // Full-page Chromium captures can omit rasterized tiles below the
+     // current visual viewport immediately after a focused field shrinks
+     // the shelf. Capture the actual scrolled viewport as independent
+     // evidence; never infer visible pixels from a bounding box alone.
+     const before=await p.evaluate(()=>{const y=scrollY;document.getElementById("spell-palette").scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});return y;});
+     await settle(p);
+     const visible=await p.evaluate(()=>{
+      const card=document.getElementById("spell-palette"),controls=[...card.querySelectorAll("#object-fields input,#object-fields select,#review-orientation,#review-done,#review-cancel,#spell-review-feedback")].filter(e=>e.getClientRects().length);
+      return controls.map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:e.id||e.name,rect:[r.x,r.y,r.width,r.height],inside:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1,hit:hit===e||e.contains(hit)};});
+     });
+     assert.ok(visible.some(e=>e.id==="review-done")&&visible.some(e=>e.id==="review-cancel")&&visible.every(e=>e.inside&&e.hit),"enlarged live editor controls exposed: "+JSON.stringify(visible));
+     await shot(p,c,l.type+"-live-editor-viewport",false);
+     await shot(p,c,l.type+"-live-edit");
+     await p.evaluate(y=>window.scrollTo({top:y,behavior:"instant"}),before);await settle(p);
+    }else await shot(p,c,l.type+"-live-edit");
     await finish(p,c,l.group,false,false,l.type==="translate");let corrected={...l.raw,[l.field]:l.value};
     assert.deepEqual(await raw(p),corrected);assert.equal(await count(p),1);
     if(l.type==="rotate"){

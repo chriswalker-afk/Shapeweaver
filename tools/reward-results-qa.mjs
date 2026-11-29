@@ -71,6 +71,9 @@ async function finish(p,c,{extra=false}={}){
  if(compact){await layout(p,c);await shot(p,c,"expanded-history");await summary.click();assert.ok(await q(p,"results-history").isHidden());}
 }
 async function layout(p,c){
+ // Keep the full-motion animation check, then measure the settled CSS
+ // hit targets rather than a transient transformed bounding rectangle.
+ await p.evaluate(async()=>{const root=document.getElementById("results-view");await Promise.all(root.getAnimations({subtree:true}).filter(a=>a.animationName==="reward-arrive").map(a=>a.finished.catch(()=>{})));});
  const m=await p.evaluate(()=>{
   const root=document.getElementById("results-view"),reward=document.getElementById("results-rewards"),history=document.getElementById("results-history"),nav=root.querySelector(".results-actions"),solution=root.querySelector(".results-solution"),rr=e=>e.getBoundingClientRect();
   return {width:innerWidth,docWidth:document.documentElement.scrollWidth,rootWidth:root.clientWidth,rootScroll:root.scrollWidth,historyWidth:history.clientWidth,historyScroll:history.scrollWidth,

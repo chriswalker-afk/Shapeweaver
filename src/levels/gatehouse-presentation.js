@@ -37,7 +37,7 @@ export function gatehousePresentation(room,player,inspection,lesson,situation){
  if(phase==="revise"){
   const code=inspection?.preview?.code;
   const story=code==="hinge"?"That hinge must stay fixed.":code==="scale-limit"?"That scale factor is outside the allowed range.":inspection?.preview?.ok?"We're getting closer, but I still need a useful route.":"Something is blocking my spell.";
-  return make(story,"Click Revise or the back arrow, then correct the parameters.",situation.worked,null,"object-clear");
+  return make(inspection?.canAdjustPreview?"Let’s adjust the preview.":story,inspection?.canAdjustPreview?"Drag the handle or choose Revise.":"Click Revise or the back arrow, then correct the parameters.",situation.worked,null,"object-clear");
  }
  if(raw&&o){
   if(phase==="vector"){

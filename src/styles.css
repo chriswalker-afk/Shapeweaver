@@ -1635,3 +1635,13 @@ html[data-preview-gesture="true"] #tutorial-guide-home{min-height:var(--handle-h
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"][data-spell="translate"]{padding-block:.18rem;gap:.15rem}
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"][data-spell="translate"] #object-panel{gap:.1rem}
 #room-view #review-edit-history button{touch-action:manipulation}
+
+/* PR63: concise default feedback, optional deeper explanation in the existing
+   disclosure. No extra permanent row or overlay on the measured playfield. */
+#room-view #review-issue-panel:not([hidden]){display:grid;gap:.3rem;padding:.35rem .4rem;margin:.15rem 0 .35rem;border-inline-start:2px solid #d0ac83;background:#352b43;min-width:0;overflow-wrap:anywhere}
+#room-view #review-issue-panel p{margin:0;line-height:1.4;color:#f0dec5}
+#room-view #review-issue-panel .review-reasoning-question{color:#b7dae1;font-style:italic}
+#room-view #review-issue-panel .review-issue-actions{display:flex;flex-wrap:wrap;gap:.3rem;min-width:0}
+#room-view #review-issue-panel button{flex:1 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:.25rem .45rem;overflow-wrap:anywhere;touch-action:manipulation}
+#room-view #review-inspect-issue[aria-pressed="true"]{border-color:#ffb1a8;background:#543641;color:#ffe4d6}
+#room-view #review-issue-panel :is(button,p)[hidden],#room-view #review-issue-panel[hidden]{display:none!important}

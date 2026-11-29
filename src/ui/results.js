@@ -41,6 +41,7 @@ export function mountResults(document,onNavigate){
       const s=el("span",i<result.stars?"★":"☆",i<result.stars?"earned-star":"empty-star");s.setAttribute("aria-hidden","true");return s;
     }));
     stars.setAttribute("aria-label",result.stars+" out of 3 stars");
+    const milestone=$("results-garden-milestone");if(milestone)milestone.hidden=result.number!==8;
     message.textContent=result.stars===3?"Efficient solution achieved!":result.stars===2?"Well done! Can you find a shorter solution?":"You solved the puzzle! Replay whenever you want to refine your route.";
     stats.replaceChildren(stat("Moves used",result.moves),stat("Target moves",result.thresholds.threeStar),stat("Undos",result.undos),stat("Returns",result.returns));
     thresholds.textContent="3 stars: "+result.thresholds.threeStar+" or fewer · 2 stars: up to "+result.thresholds.twoStar+" · 1 star: any completed solution. No time, hint or fall penalty.";

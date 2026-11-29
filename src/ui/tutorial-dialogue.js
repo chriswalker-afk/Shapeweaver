@@ -13,7 +13,12 @@ function localRect(el,parent){
 export function createTutorialDialogue(document,view,field){
  const $=id=>document.getElementById(id),guide=$("tutorial-guide"),home=$("tutorial-guide-home"),dock=$("tutorial-scene-dock"),
   tail=$("tutorial-speech-tail"),path=$("tutorial-speech-path"),marker=$("tutorial-speech-marker"),action=$("tutorial-guide-action"),detail=$("tutorial-guide-detail"),dismiss=$("tutorial-dismiss"),content=$("tutorial-dialogue-content"),show=$("tutorial-show"),card=$("spell-palette");
+ const hintPanel=$("tutorial-hint-panel"),hintHome=hintPanel?.parentElement;
  const available=Boolean(guide&&home&&dock&&field&&tail&&path&&action&&detail&&dismiss&&show&&guide.parentElement);
+ function placeHint(inSpeech){
+  if(hintPanel&&hintHome&&content){const parent=inSpeech?content:hintHome;if(hintPanel.parentElement!==parent)parent.append(hintPanel);}
+  if(guide)guide.setAttribute("data-hint",String(Boolean(inSpeech)));
+ }
  let message=null,previous=null,forcedDock=false,mode="",viewportKey="",highlight=null;
  function clearHighlight(){if(highlight)highlight.removeAttribute?.("data-tutorial-highlight");highlight=null;}
  function setHighlight(id){
@@ -45,6 +50,7 @@ export function createTutorialDialogue(document,view,field){
   show.hidden=!lesson||enabled;
   show.setAttribute("aria-pressed",String(enabled));writeText(show,enabled?"Hide tutorial":"Show tutorial");
   dismiss.hidden=!lesson;message=enabled?presentation:null;
+  placeHint(enabled&&presentation?.hint);
   if(!lesson||!enabled){clearHighlight();relocate("rail");action.hidden=true;detail.hidden=true;guide.setAttribute("data-target-kind","");guide.setAttribute("data-target-point","");return Boolean(lesson);}
   const old=guide.dataset.lessonKey,newKey=[presentation.phase,presentation.story,presentation.action,presentation.detail].join("|");
   guide.setAttribute("data-lesson-key",newKey);
@@ -85,6 +91,12 @@ export function createTutorialDialogue(document,view,field){
    pad(projectedBounds(camera,[[exit.x-exit.width/2,exit.y],[exit.x+exit.width/2,exit.y+exit.height]]),6)];
   const relevant=room.objects.find(o=>o.id===inspection?.selected)||room.objects.find(o=>o.id===message.target?.id)||room.objects[0];
   if(relevant)avoid.push(pad(projectedBounds(camera,relevant.vertices),8));
+  // The Gardens have two pieces plus linked mechanisms. Keep them visible
+  // without adding any new mathematical cue to the scene.
+  if(room.chapter===2){
+   for(const o of room.objects)if(o!==relevant&&!o.decorative)avoid.push(pad(projectedBounds(camera,o.vertices),8));
+   for(const plate of room.plates??[])avoid.push(pad(projectedBounds(camera,[[plate.x,plate.y],[plate.x+plate.width,plate.y+.3]]),8));
+  }
   if(inspection?.preview?.geometry)avoid.push(pad(projectedBounds(camera,inspection.preview.geometry.vertices),8));
   if(card&&!card.hidden)avoid.push(pad(localRect(card,field),8));
   const target=message.target;
@@ -95,7 +107,7 @@ export function createTutorialDialogue(document,view,field){
    const q=worldToScreen(camera,{x:target.value,y:room.bounds.minY});
    avoid.push({left:q.x-15,right:q.x+15,top:0,bottom:camera.height});
   }
-  if(!inspection?.active&&["approach","bridge-jump","cross","ramp","approach-barrel","first-jump","land","second-jump","portal","return-barrel"].includes(message.phase)){
+  if(!inspection?.active&&(message.phase.startsWith("garden-travel-")||["approach","bridge-jump","cross","ramp","approach-barrel","first-jump","land","second-jump","portal","return-barrel"].includes(message.phase))){
    // Reserve a path ahead of the feet; the speech should not mask jump landings.
    avoid.push(pad(projectedBounds(camera,[[player.x-1,player.y-1],[player.x+7,player.y+2.7]]),4));
   }
@@ -112,5 +124,5 @@ export function createTutorialDialogue(document,view,field){
   attr(path,"d",d);attr(path,"data-leader",String(!d.endsWith("Z")));
  }
  return {available,setMessage,layout,get target(){return message?.target??null;},
-  reset(){forcedDock=false;previous=null;},destroy(){clearHighlight();relocate("rail");}};
+  reset(){forcedDock=false;previous=null;},destroy(){clearHighlight();placeHint(false);relocate("rail");}};
 }

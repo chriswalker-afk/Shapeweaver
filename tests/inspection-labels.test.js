@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {layoutInspectionLabels,createSceneLabels,drawSceneLabels,queueSceneLabel,reserveSceneAnchor} from "../src/rendering/label-layout.js";
+import {layoutInspectionLabels,leaderHitsBox,createSceneLabels,drawSceneLabels,queueSceneLabel,reserveSceneAnchor} from "../src/rendering/label-layout.js";
 import {gridPlan,rulerLayout} from "../src/rendering/coordinate-grid.js";
 import {createCamera,worldToScreen} from "../src/rendering/camera.js";
 import {drawObjectOverlay} from "../src/rendering/object-overlay.js";
@@ -56,4 +56,28 @@ test("rendering all four guides uses actual draft geometry and retains every exa
   const r=drawSceneLabels(ctx,sceneLabels,plan.rect,rulerLayout(plan)?.boxes??[]);
   assert.ok(r.placed.length>0);assert.equal(JSON.stringify({object,preview}),snapshot);
  }
+});
+
+
+test("compact thin beam leaders do not pass behind vector annotation or neighbouring label",()=>{
+ const r={left:0,top:0,right:320,bottom:160},reserved=[{left:0,right:24,top:0,bottom:160},{left:0,right:320,top:136,bottom:160}];
+ const anchors=[{x:32,y:122,radius:4},{x:32,y:126,radius:4},{x:157,y:122,radius:4},{x:157,y:126,radius:4},{x:284,y:122,radius:4},{x:284,y:126,radius:4}];
+ const labels=[{x:94,y:126,text:"Δx = 12 · Δy = 0",priority:0,role:"vector"},...["D","A","C","B","C′","B′"].map((text,i)=>({text,x:anchors[i].x,y:anchors[i].y,priority:2,role:"source"}))];
+ const result=layoutInspectionLabels(labels,r,measure,{anchors,reserved});
+ assert.equal(result.placed.length,labels.length);
+ assert.deepEqual(result,layoutInspectionLabels(labels,r,measure,{anchors,reserved}));
+ for(const p of result.placed){
+  assert.equal(p.leaderBlocked,false,p.text);
+  if(p.leaderPath.length)assert.deepEqual(p.leaderPath[0],{x:p.x,y:p.y});
+  for(const q of result.placed.filter(q=>q!==p)){
+   assert.ok(p.leaderPath.every((v,i)=>!i||!leaderHitsBox(p.leaderPath[i-1],v,q,1)),p.text+" hidden by "+q.text);
+  }
+ }
+});
+test("segment clipping identifies crossing leaders but not disjoint ones",()=>{
+ const b={left:10,right:20,top:10,bottom:20};
+ assert.ok(leaderHitsBox({x:0,y:15},{x:30,y:15},b));
+ assert.ok(leaderHitsBox({x:15,y:0},{x:15,y:30},b));
+ assert.ok(!leaderHitsBox({x:0,y:0},{x:9,y:9},b));
+ assert.ok(!leaderHitsBox({x:0,y:9},{x:30,y:9},b));
 });

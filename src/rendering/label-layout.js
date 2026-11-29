@@ -20,6 +20,58 @@ export function layoutWorldLabels(labels,rect,measure){
 }
 
 
+// Segment/rectangle clipping in CSS space. A leader must not disappear
+// behind another opaque label. Padding leaves a visible stroke clearance.
+export function leaderHitsBox(a,b,box,padding=0){
+ let lo=0,hi=1;
+ for(const [v,d,min,max] of [[a.x,b.x-a.x,box.left-padding,box.right+padding],[a.y,b.y-a.y,box.top-padding,box.bottom+padding]]){
+  if(Math.abs(d)<1e-9){if(v<=min||v>=max)return false;continue;}
+  const t0=(min-v)/d,t1=(max-v)/d;
+  lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));
+  if(hi-lo<=1e-8)return false;
+ }
+ return hi-lo>1e-8;
+}
+const closestEdge=(p,b)=>({x:Math.max(b.left,Math.min(b.right,p.x)),y:Math.max(b.top,Math.min(b.bottom,p.y))});
+const segmentLength=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function initialLeader(label,box){
+ if(label.leader===false)return [];
+ const a={x:label.x,y:label.y},b=closestEdge(a,box);
+ return segmentLength(a,b)>=4?[a,b]:[];
+}
+function pathHitsBox(path,box,padding=0){
+ return path.some((p,i)=>i>0&&leaderHitsBox(path[i-1],p,box,padding));
+}
+/** Shortest visible polyline around label corners; most leaders are direct.
+ * Only blocked leaders build the small visibility graph. */
+function routeLeader(path,rect,blockers){
+ if(path.length===0)return path;
+ const clear=(a,b)=>!blockers.some(o=>leaderHitsBox(a,b,o,1.25));
+ const [start,end]=path;
+ if(clear(start,end))return path;
+ const nodes=[start,end];
+ for(const o of blockers){
+  for(const x of [o.left-2.5,o.right+2.5])for(const y of [o.top-2.5,o.bottom+2.5]){
+   if(x<rect.left+1||x>rect.right-1||y<rect.top+1||y>rect.bottom-1)continue;
+   if(blockers.some(b=>x>b.left-1.25&&x<b.right+1.25&&y>b.top-1.25&&y<b.bottom+1.25))continue;
+   nodes.push({x,y});
+  }
+ }
+ const distance=nodes.map(()=>Infinity),parent=nodes.map(()=>-1),done=new Set();distance[0]=0;
+ for(let count=0;count<nodes.length;count++){
+  let i=-1;for(let k=0;k<nodes.length;k++)if(!done.has(k)&&(i<0||distance[k]<distance[i]))i=k;
+  if(i<0||!Number.isFinite(distance[i]))break;
+  if(i===1){const route=[];for(let k=1;k>=0;k=parent[k])route.unshift(nodes[k]);return route;}
+  done.add(i);
+  for(let j=0;j<nodes.length;j++){
+   if(done.has(j)||j===i)continue;
+   const next=distance[i]+segmentLength(nodes[i],nodes[j])+2;
+   if(next<distance[j]&&clear(nodes[i],nodes[j])){distance[j]=next;parent[j]=i;}
+  }
+ }
+ return null;
+}
+
 /** One screen-space pass for mathematical annotations, exact anchors and
  * lower-priority scene labels. Stable priority/order, no geometry mutation,
  * no covering a marker or ruler, no overlapping fallback. When crowded,
@@ -33,6 +85,10 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
   const r=a.radius??4;
   const b={left:a.x-r,right:a.x+r,top:a.y-r,bottom:a.y+r};
   if(overlap(b,rect))occupied.push(b);
+ }
+ // Guide anchors also need clearance from opaque backs, not just vertex dots.
+ for(const l of labels)if(l.priority===0&&inside(l.x,l.y)){
+  occupied.push({left:l.x-3,right:l.x+3,top:l.y-3,bottom:l.y+3});
  }
  const placed=[],omitted=[];
  const ordered=labels.map((label,index)=>({label,index})).sort((a,b)=>(a.label.priority??5)-(b.label.priority??5)||a.index-b.index);
@@ -52,13 +108,25 @@ export function layoutInspectionLabels(labels,rect,measure,{anchors=[],reserved=
     // Construction annotations anchor to a line or arc: do not mask it at
     // the anchor. World signs can retain their original centered placement.
     if(label.priority===0&&overlap(box,{left:x-3,right:x+3,top:y-3,bottom:y+3}))continue;
-    const distance=Math.hypot(cx-x,cy-y);
-    if(!best||distance<best.distance)best={...box,cx,cy,distance};
+    const distance=Math.hypot(cx-x,cy-y),leaderPath=initialLeader(label,box);
+    // Do not make a later label cover a leader that was already readable.
+    // Prefer direct unobstructed leaders over shorter but hidden connections.
+    const blocked=placed.filter(p=>pathHitsBox(leaderPath,p,1.25)).length;
+    const covers=placed.filter(p=>pathHitsBox(p.leaderPath,box,1.25)).length;
+    const score=distance+(blocked+covers)*500;
+    if(!best||score<best.score)best={...box,cx,cy,distance,score,leaderPath};
    }
-   if(best&&best.distance<=d+Math.max(w,h)/2+8)break;
+   if(best&&best.score<=d+Math.max(w,h)/2+8)break;
   }
   if(!best){omitted.push({index,text,role:label.role,x,y,reason:"crowded"});continue;}
   occupied.push(best);placed.push({...label,index,...best});
+ }
+ // Resolve any remaining blocked connections after all label backs are known.
+ // Never draw a partially occluded leader. Non-mathematical scenery can fall
+ // back to its nearby text; mathematical labels without a path are reported.
+ for(const p of placed){
+  const others=placed.filter(q=>q!==p),path=routeLeader(p.leaderPath,rect,others);
+  p.leaderBlocked=path===null;p.leaderPath=path??[];
  }
  return {placed,omitted};
 }
@@ -71,12 +139,12 @@ export function drawSceneLabels(ctx,queue,rect,reserved=[]){
  ctx.save();ctx.beginPath();ctx.rect(rect.left,rect.top,Math.max(0,rect.right-rect.left),Math.max(0,rect.bottom-rect.top));ctx.clip();
  const font=size=>"700 "+size+"px system-ui, sans-serif";
  const result=layoutInspectionLabels(queue.labels,rect,(text,size)=>{ctx.font=font(size);return ctx.measureText(text).width;},{anchors:queue.anchors,reserved});
- // Draw leaders first; opaque label backs cannot cover another label.
+ // Each leader is a visible polyline; no other label back covers it.
  for(const l of result.placed){
-  if(!l.leader||l.distance<16)continue;
-  const x=Math.max(l.left,Math.min(l.right,l.x)),y=Math.max(l.top,Math.min(l.bottom,l.y));
-  ctx.strokeStyle="#211c31";ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(x,y);ctx.stroke();
-  ctx.strokeStyle=l.colour;ctx.lineWidth=.9;ctx.stroke();
+  if(l.leaderPath.length<2)continue;
+  ctx.strokeStyle="#211c31";ctx.lineWidth=2.6;ctx.lineJoin="round";
+  ctx.beginPath();l.leaderPath.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  ctx.strokeStyle=l.colour;ctx.lineWidth=1.05;ctx.stroke();
  }
  ctx.textAlign="center";ctx.textBaseline="middle";
  for(const l of result.placed){

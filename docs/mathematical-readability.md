@@ -50,3 +50,6 @@ or level changes.
   Physical device testing remains separate from browser emulation.
 - No merge until both workflows and graphical inspection pass. Verify exact
   hosted HTTPS release after merging.
+
+### Graphical acceptance follow-up
+Actual compact translation screenshots showed long vertex leaders behind the vector annotation even though label boxes did not collide. Placement now penalizes leader occlusion and routes blocked connections through visible label corners; no hidden segments are drawn. New deterministic compact-beam and six-layout browser checks cover leader clearance and exact start anchors. All existing acceptance gates remain required.

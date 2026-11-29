@@ -1,5 +1,6 @@
 // Six actual browser layouts, all four spell types and both validation states.
 import {chromium} from "playwright";
+import {leaderHitsBox} from "../src/rendering/label-layout.js";
 import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
@@ -86,6 +87,11 @@ async function check(p,c,l,valid){
   assert.ok(p.left>=scene.rect.left-.01&&p.right<=scene.rect.right+.01&&p.top>=scene.rect.top-.01&&p.bottom<=scene.rect.bottom+.01,c.name+" label inside canvas");
   assert.ok(scene.reserved.every(r=>!overlap(p,r)),c.name+" ruler clearance");
   assert.ok(scene.placed.slice(0,i).every(r=>!overlap(p,r)),c.name+" no label overlap");
+  if(p.role!=="world")assert.ok(!p.leaderBlocked,c.name+" "+l.type+" visible leader "+p.text+" "+JSON.stringify(scene));
+  if(p.leaderPath.length)assert.deepEqual(p.leaderPath[0],{x:p.x,y:p.y});
+  for(const other of scene.placed.filter(q=>q!==p)){
+   assert.ok(p.leaderPath.every((v,i)=>!i||!leaderHitsBox(p.leaderPath[i-1],v,other,1)),c.name+" leader "+p.text+" hidden by "+other.text);
+  }
   assert.ok(scene.anchors.every(a=>!overlap(p,{left:a.x-a.radius,right:a.x+a.radius,top:a.y-a.radius,bottom:a.y+a.radius})),c.name+" no exact marker covered");
  }
  assert.equal(m.state,valid?"clear":"invalid");assert.ok(m.feedback.length>0);
@@ -149,7 +155,7 @@ try{
     if(returned.composition==="short")assert.ok(returned.simultaneous,c.name+" review re-entry automatically reveals canvas and primary actions");
     await act(p,c,"object-apply");assert.equal(await q(p,"tutorial-moves").innerText(),"Moves: 1");assert.ok(await q(p,"spell-review-dock").isHidden());
     await p.waitForFunction(()=>document.getElementById("room-stage").dataset.mathInspection==="false");assert.equal(await q(p,"spell-palette").evaluate(e=>e.parentElement.id),"room-playfield");
-    report.push({layout:c.name,spell:l.type,valid:true,invalid:true,sourceScale:source.scale,imageScale:image.scale,bothScale:both.scale,canvasHeight:m.field.height,canvasWidth:m.field.width,shelfHeight:m.card.height,pageHeight:m.pageHeight,invalidPageHeight:invalid.pageHeight,composition:m.composition,unionHeight:m.unionHeight,simultaneous:returned.simultaneous,pr57TranslationPage:l.type==="translate"?baseline.page:null,pr58TranslationPage:l.type==="translate"?pr58.page:null,reviewOverlap:0,validLabels:{placed:m.scene.placed.length,omitted:m.scene.omitted,anchors:m.scene.anchors.length},invalidLabels:{placed:invalid.scene.placed.length,omitted:invalid.scene.omitted,anchors:invalid.scene.anchors.length},labelOverlap:0,moves:1});
+    report.push({layout:c.name,spell:l.type,valid:true,invalid:true,sourceScale:source.scale,imageScale:image.scale,bothScale:both.scale,canvasHeight:m.field.height,canvasWidth:m.field.width,shelfHeight:m.card.height,pageHeight:m.pageHeight,invalidPageHeight:invalid.pageHeight,composition:m.composition,unionHeight:m.unionHeight,simultaneous:returned.simultaneous,pr57TranslationPage:l.type==="translate"?baseline.page:null,pr58TranslationPage:l.type==="translate"?pr58.page:null,reviewOverlap:0,validLabels:{placed:m.scene.placed.length,omitted:m.scene.omitted,anchors:m.scene.anchors.length},invalidLabels:{placed:invalid.scene.placed.length,omitted:invalid.scene.omitted,anchors:invalid.scene.anchors.length},labelOverlap:0,leaderOverlap:0,blockedMathLeaders:0,moves:1});
    }
    assert.deepEqual(errors,[]);
   }catch(e){await p.screenshot({path:out+"/"+c.name+"-failure.png",fullPage:true}).catch(()=>{});throw e;}

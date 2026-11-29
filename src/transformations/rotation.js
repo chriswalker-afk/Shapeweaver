@@ -18,9 +18,9 @@ export function previewRotation(room,player,id,raw){
   if(outside)return result(false,"path-bounds","The rotation arc leaves the room.",boundaryEvidence("path-bounds",[outside],room.bounds));
   const crosses=vertices=>rotationSweepOverlaps(object.vertices,vertices,centre,theta);
   for(const s of [...room.terrain,...room.objects.filter(o=>o.id!==id&&!o.decorative)]){
-    if(crosses(s.vertices))return result(false,"path-solid","The rotation arc intersects "+(s.label??s.id)+". Try a different direction or angle.",obstructionEvidence("path",s));
+    if(crosses(s.vertices))return result(false,"path-solid","The rotation arc intersects "+(s.label??s.id)+". Try a different direction or angle.",obstructionEvidence("path",s,{objectId:id}));
   }
-  for(const h of room.hazards)if(crosses(h.vertices))return result(false,"path-hazard","The rotation arc intersects a hazard.",obstructionEvidence("path",h));
+  for(const h of room.hazards)if(crosses(h.vertices))return result(false,"path-hazard","The rotation arc intersects a hazard.",obstructionEvidence("path",h,{objectId:id}));
   if(player){
     const b=playerBox(player);
     if(crosses(rectangle(b.minX,b.minY,b.maxX-b.minX,b.maxY-b.minY)))return result(false,"path-player","The rotation arc crosses the apprentice. Move out of the way.",playerEvidence(b));

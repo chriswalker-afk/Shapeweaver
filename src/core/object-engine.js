@@ -79,8 +79,8 @@ export function previewObject(room,player,id,type,raw){
   const bounds=polygonBounds(geometry.vertices),b=room.bounds;
   if(!boundsContain({minX:b.minX-GEOMETRY_EPS,maxX:b.maxX+GEOMETRY_EPS,minY:b.minY-GEOMETRY_EPS,maxY:b.maxY+GEOMETRY_EPS},bounds))return failure("bounds","The preview extends outside the room.",{...extra,issue:boundaryEvidence("destination-bounds",geometry.vertices,b)});
   const climb=ladderSegment(object);
-  if(player&&climb&&player.climbing&&Math.abs(player.x-climb.x)<=climb.width/2+.39&&player.y>=climb.bottom-.06&&player.y<=climb.top+.025)return failure("player-supported","Climb off this ladder before transforming it.",extra);
-  if(playerOnObject(object,player))return failure("player-supported","Move the apprentice off this object before transforming it.",extra);
+  if(player&&climb&&player.climbing&&Math.abs(player.x-climb.x)<=climb.width/2+.39&&player.y>=climb.bottom-.06&&player.y<=climb.top+.025)return failure("player-supported","Climb off this ladder before transforming it.",{...extra,issue:playerEvidence(playerBox(player),object.vertices)});
+  if(playerOnObject(object,player))return failure("player-supported","Move the apprentice off this object before transforming it.",{...extra,issue:playerEvidence(playerBox(player),object.vertices)});
   if(player&&polygonIntersectsBox(geometry.vertices,playerBox(player)))return failure("player-overlap","The preview would overlap the apprentice.",{...extra,issue:playerEvidence(playerBox(player),geometry.vertices)});
   const solids=stationarySolids(room,id);
   for(const s of solids)if(polygonsOverlap(geometry.vertices,s.vertices))return failure("solid-overlap","The preview overlaps "+name(s)+".",{...extra,issue:obstructionEvidence("destination",s,{objectId:id,image:geometry.vertices})});
@@ -92,7 +92,7 @@ export function previewObject(room,player,id,type,raw){
   for(const {id:childId,geometry:image} of images){
     const child=children.find(o=>o.id===childId);
     if(!boundsContain({minX:b.minX-GEOMETRY_EPS,maxX:b.maxX+GEOMETRY_EPS,minY:b.minY-GEOMETRY_EPS,maxY:b.maxY+GEOMETRY_EPS},polygonBounds(image.vertices)))return failure("bounds","The attached "+name(child)+" would leave the room.",{...extra,issue:boundaryEvidence("destination-bounds",image.vertices,b)});
-    if(playerOnObject(child,player))return failure("player-supported","Move the apprentice off the attached "+name(child)+" before transforming it.",extra);
+    if(playerOnObject(child,player))return failure("player-supported","Move the apprentice off the attached "+name(child)+" before transforming it.",{...extra,issue:playerEvidence(playerBox(player),child.vertices)});
     if(player&&polygonIntersectsBox(image.vertices,playerBox(player)))return failure("player-overlap","The attached "+name(child)+" would overlap the apprentice.",{...extra,issue:playerEvidence(playerBox(player),image.vertices)});
     for(const s of solids)if(polygonsOverlap(image.vertices,s.vertices))return failure("solid-overlap","The attached "+name(child)+" would overlap "+name(s)+".",{...extra,issue:obstructionEvidence("destination",s,{objectId:childId,image:image.vertices})});
     for(const h of room.hazards)if(polygonsOverlap(image.vertices,h.vertices))return failure("hazard-overlap","The attached "+name(child)+" would overlap a hazard.",{...extra,issue:obstructionEvidence("destination",h,{objectId:childId,image:image.vertices})});

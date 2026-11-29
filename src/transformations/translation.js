@@ -12,11 +12,11 @@ export function previewTranslation(room,player,id,raw){
   const result=(ok,code,message,issue)=>deepFreeze({...final,ok,code,message,scope:"translation-path",...(issue?{issue}:{})});
   if(!final.ok)return result(false,final.code,final.message);
   const members=castMembers(room,id),{dx,dy}=final.request;
-  const crosses=vertices=>members.some(o=>translationSweepOverlaps(o.vertices,vertices,dx,dy));
+  const crosses=vertices=>members.find(o=>translationSweepOverlaps(o.vertices,vertices,dx,dy));
   for(const s of stationarySolids(room,id)){
-    if(crosses(s.vertices))return result(false,"path-solid","The object's travel path intersects "+(s.label??s.id)+".",obstructionEvidence("path",s));
+    const member=crosses(s.vertices);if(member)return result(false,"path-solid","The object's travel path intersects "+(s.label??s.id)+".",obstructionEvidence("path",s,{objectId:member.id}));
   }
-  for(const h of room.hazards)if(crosses(h.vertices))return result(false,"path-hazard","The travel path intersects a hazard.",obstructionEvidence("path",h));
+  for(const h of room.hazards){const member=crosses(h.vertices);if(member)return result(false,"path-hazard","The travel path intersects a hazard.",obstructionEvidence("path",h,{objectId:member.id}));}
   if(player){
     const b=playerBox(player);
     if(crosses(rectangle(b.minX,b.minY,b.maxX-b.minX,b.maxY-b.minY)))return result(false,"path-player","The travel path crosses the apprentice. Move out of the way.",playerEvidence(b));

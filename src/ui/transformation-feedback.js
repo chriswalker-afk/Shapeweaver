@@ -95,7 +95,7 @@ const REASON={
  * of an answer; a physical constraint can name its existing marked value. */
 export function constructiveFeedback(preview,type){
  if(!preview)return null;
- if(preview.ok)return {category:"valid",reason:"Preview is valid. Decide whether it helps your route.",explanation:"A legal transformation is not necessarily a useful move.",question:"What changes in the room after this move?",group:null,inspect:false};
+ if(preview.ok)return {category:"valid",reason:preview.scope==="final-pose"?"Final position is clear. Path not checked.":"Preview is valid. Decide whether it helps your route.",explanation:preview.scope==="final-pose"?"This checks only the final image, not the complete travel path.":"A legal transformation is not necessarily a useful move.",question:"What changes in the room after this move?",group:null,inspect:false};
  const category=CATEGORY[preview.code]??"unavailable";
  const invalidFields=preview.issue?.fields??[];
  let reason=preview.message;

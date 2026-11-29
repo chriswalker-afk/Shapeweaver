@@ -191,7 +191,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     composition:()=>compositionFor(document,view),
     canApply:type=>Boolean(roomSpells(room).includes(type)&&!animation&&!player.completed&&!player.blockedRespawn),
     preview:(type,id,raw)=>TUTORIALS[type].preview(room,player,id,raw),
-    apply:applySpell,inspectIssue:issue=>{const box=issueFocusBounds(issue,room.bounds);if(!box||!camera)return false;input.clear();locating=true;useCamera(frameBoundsCamera(camera,room.bounds,box));return true;},leaveIssue:()=>selectReviewView("both"),clearMovement:()=>input.clear(),focusHandle:()=>{if(!previewHandles?.focus()){selectReviewView("full");previewHandles?.focus();}},focusWorld:(reveal=false)=>{if(reveal)canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});canvas.focus?.({preventScroll:true});}
+    apply:applySpell,inspectIssue:issue=>{const box=issueFocusBounds(issue,room.bounds);if(!box||!camera)return false;input.clear();locating=true;useCamera(frameBoundsCamera(camera,room.bounds,box));canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});return true;},leaveIssue:()=>selectReviewView("both"),clearMovement:()=>input.clear(),focusHandle:()=>{if(!previewHandles?.focus()){selectReviewView("full");previewHandles?.focus();}},focusWorld:(reveal=false)=>{if(reveal)canvas.scrollIntoView?.({block:"center",inline:"nearest",behavior:"instant"});canvas.focus?.({preventScroll:true});}
   });
   previewHandles=mountPreviewHandle($("spell-preview-handle"),canvas,playfield,document,view,{
     camera:()=>camera,bounds:()=>room.bounds,
@@ -296,6 +296,8 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
     plan=drawCoordinateOverlay(ctx,camera,room.bounds,{grid:grid||Boolean(s?.parameterPicking),axes,picking,point,inspection:mathInspection,sceneLabels});
     if(animation?.type==="reflect")drawReflectionFlash(ctx,camera,room.bounds,animation.transition.line,progress);
     if(animation&&animation.type!=="reflect"&&!reducedMotion())for(const id of [animation.transition.id,...(animation.transition.attached??[]).map(o=>o.id)])drawCastAura(ctx,camera,frame.objects.find(o=>o.id===id),animation.type,progress);
+    const issueDrawn=s?.issueShown&&!animation&&!player.completed?drawIssueEvidence(ctx,camera,room.bounds,s.preview?.issue):[];
+    host.setAttribute?.("data-issue-evidence",JSON.stringify(issueDrawn));
     if(s&&!animation&&!player.completed){
       drawEnchantedObjects(ctx,camera,room.bounds,s.objects,s.selected,hovered,sceneLabels);
       if(guidanceEnabled&&!hintStage)drawTutorialTarget(ctx,camera,room.bounds,s.objects,speech.target,sceneLabels);
@@ -312,8 +314,6 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
         paletteLayout.update(camera,selectedObject,avoid,s.selected??"list");
       }
     }
-    const issueDrawn=s?.issueShown&&!animation&&!player.completed?drawIssueEvidence(ctx,camera,room.bounds,s.preview?.issue):[];
-    host.setAttribute?.("data-issue-evidence",JSON.stringify(issueDrawn));
     previewHandles?.render(ctx,reviewing?inspector?.getReviewHandle():null,camera,room.bounds,plan?.rect,axes&&plan?rulerLayout(plan)?.boxes??[]:[],sceneLabels);
     if(sceneLabels&&plan){
       const report=drawSceneLabels(ctx,sceneLabels,plan.rect,axes?rulerLayout(plan)?.boxes??[]:[]);

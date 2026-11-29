@@ -14,9 +14,9 @@ export function previewEnlargement(room,player,id,raw){
   const object=room.objects.find(o=>o.id===id),{factor,centre}=final.request;
   const crosses=vertices=>enlargementSweepOverlaps(object.vertices,vertices,centre,factor);
   for(const s of [...room.terrain,...room.objects.filter(o=>o.id!==id&&!o.decorative)]){
-    if(crosses(s.vertices))return result(false,"path-solid","The enlargement path intersects "+(s.label??s.id)+".",obstructionEvidence("path",s));
+    if(crosses(s.vertices))return result(false,"path-solid","The enlargement path intersects "+(s.label??s.id)+".",obstructionEvidence("path",s,{objectId:id}));
   }
-  for(const h of room.hazards)if(crosses(h.vertices))return result(false,"path-hazard","The enlargement path intersects a hazard.",obstructionEvidence("path",h));
+  for(const h of room.hazards)if(crosses(h.vertices))return result(false,"path-hazard","The enlargement path intersects a hazard.",obstructionEvidence("path",h,{objectId:id}));
   if(player){
     const b=playerBox(player);
     if(crosses(rectangle(b.minX,b.minY,b.maxX-b.minX,b.maxY-b.minY)))return result(false,"path-player","The enlargement path crosses the apprentice. Move out of the way.",playerEvidence(b));

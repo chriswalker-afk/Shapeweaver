@@ -1,6 +1,5 @@
 import {worldToScreen} from "./camera.js";
 import {issuePoints} from "../transformations/issue-evidence.js";
-import {polygonBounds} from "../geometry/world.js";
 const colour=role=>role==="constraint"?"#ffe3a0":role==="image"?"#f6c8c1":"#ffb1a8";
 /** Outline actual validator witnesses. Dashed obstruction outlines identify
  * the rejected obstacle, not a fabricated exact intersection. No labels,
@@ -32,5 +31,5 @@ export function drawIssueEvidence(ctx,camera,bounds,issue){
  * camera remains appropriate; no hidden target or solution is consulted. */
 export function issueFocusBounds(issue,bounds){
  const points=issuePoints(issue).map(([x,y])=>[Math.max(bounds.minX,Math.min(bounds.maxX,x)),Math.max(bounds.minY,Math.min(bounds.maxY,y))]);
- return points.length?polygonBounds(points):null;
+ return points.length?{minX:Math.min(...points.map(p=>p[0])),maxX:Math.max(...points.map(p=>p[0])),minY:Math.min(...points.map(p=>p[1])),maxY:Math.max(...points.map(p=>p[1]))}:null;
 }

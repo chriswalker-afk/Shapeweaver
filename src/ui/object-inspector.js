@@ -41,7 +41,7 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   const pickView=$("spell-pick-view"),dragGrip=$("spell-drag"),reposition=$("spell-reposition");
   let viewportComposition=actions.composition?.()??"roomy",entryMode="floating";
   const reviewFeedback=$("spell-review-feedback"),reviewViews=$("spell-review-views"),extraLabel=$("spell-extra-label");
-  const issuePanel=$("review-issue-panel"),issueExplanation=$("review-issue-explanation"),issueQuestion=$("review-issue-question"),editIssue=$("review-edit-issue"),inspectIssue=$("review-inspect-issue");
+  const issuePanel=$("review-issue-panel"),issueExplanation=$("review-issue-explanation"),issueQuestion=$("review-issue-question"),issueLegend=$("review-issue-legend"),editIssue=$("review-edit-issue"),inspectIssue=$("review-inspect-issue");
   let issueShown=false;
   const vector=$("spell-review-vector"),vectorX=$("spell-vector-x"),vectorY=$("spell-vector-y");
   let step="choose",lineStep=false,minimized=false,draftError="",fieldWrappers=new Map();
@@ -403,12 +403,16 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   }
   function syncIssueFeedback(){
     const info=step==="review"?constructiveFeedback(preview,type):null;
+    // Keep the optional disclosure stable during a captured gesture; the
+    // main reason and the actual current overlay can still update live.
+    if(previewEdit){if(editIssue)editIssue.disabled=true;if(inspectIssue)inspectIssue.disabled=true;return;}
     if(!info?.inspect)issueShown=false;
-    const blocked=Boolean(typedEdit||previewEdit);
+    const blocked=Boolean(typedEdit);
     if(issuePanel)issuePanel.hidden=!info||Boolean(typedEdit);
     if(issueExplanation&&issueExplanation.textContent!==(info?.explanation??""))issueExplanation.textContent=info?.explanation??"";
     if(issueQuestion){issueQuestion.hidden=!info?.question;if(issueQuestion.textContent!==(info?.question??""))issueQuestion.textContent=info?.question??"";}
-    if(extraLabel&&step==="review")extraLabel.textContent=info&&info.category!=="valid"?"Why? · Inspect / edit":"Details";
+    if(issueLegend){issueLegend.hidden=!info?.inspect;const caption=preview?.issue?.obstacleLabel?"Highlighted obstruction: "+preview.issue.obstacleLabel+".":preview?.issue?.kind==="centre"||preview?.issue?.kind==="mirror"?"Highlight: existing mechanism constraint.":preview?.issue?.kind==="support"||preview?.issue?.kind==="bearing"?"Highlight: image and actual failed support probe.": "Highlight: actual failed boundary or mechanism.";issueLegend.textContent=info?.inspect?caption:"";}
+    if(extraLabel&&step==="review"){const title=info&&info.category!=="valid"?"Why? · Inspect / edit":"Details";if(extraLabel.textContent!==title)extraLabel.textContent=title;}
     if(editIssue){editIssue.hidden=!info||info.category==="valid"||!currentGroups().some(g=>!g.locked);editIssue.disabled=blocked;}
     if(inspectIssue){inspectIssue.hidden=!info?.inspect;inspectIssue.disabled=blocked;inspectIssue.setAttribute("aria-pressed",String(issueShown));inspectIssue.textContent=issueShown?"Hide issue":"Inspect issue";}
   }
@@ -418,8 +422,8 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
     // Specific input/constraint errors lead to the corresponding field.
     // For general geometric issues leave the choice of parameter to the
     // student, rather than steering them towards a winning move.
-    if(info.group&&groups.some(g=>g.id===info.group))return beginTypedEdit(info.group);
-    if(groups.length===1)return beginTypedEdit(groups[0].id);
+    if(info.group&&groups.some(g=>g.id===info.group)){if(extra)extra.open=false;return beginTypedEdit(info.group);}
+    if(groups.length===1){if(extra)extra.open=false;return beginTypedEdit(groups[0].id);}
     if(groups.length){if(extra)extra.open=false;focusReviewControl(groups[0].id);return true;}
     return false;
   }
@@ -508,9 +512,8 @@ export function mountObjectInspector(document,room,getPlayer,onChange,onToggle,a
   });
   on(select,"change",()=>selectObject(select.value));on(spell,"change",()=>selectType(spell.value));
   for(const [id,chip] of Object.entries(chips))on(chip,"click",()=>beginTypedEdit(id));
-  on(editIssue,"click",editIssueParameters);on(inspectIssue,"click",toggleIssueInspection);
   on(doneEdit,"click",()=>finishTypedEdit(false));on(cancelEdit,"click",()=>finishTypedEdit(true));
-  const historyTap=mountReviewHistoryTap(document,document.defaultView,[[undoEdit,()=>historyAction(false)],[resetEdit,()=>historyAction(true)]]);
+  const historyTap=mountReviewHistoryTap(document,document.defaultView,[[undoEdit,()=>historyAction(false)],[resetEdit,()=>historyAction(true)],[editIssue,editIssueParameters],[inspectIssue,toggleIssueInspection]]);
   on(orientation,"change",()=>{if(typedEdit?.id!=="line"||currentRail())return;const line=orientationEquation(previewRaw.line,orientation.value);updatePreviewDraft({...previewRaw,line});field("line")?.focus?.();});
   on(backButton,"click",goBack);on(minimizeButton,"click",toggleMinimized);on(extra,"toggle",onChange);
   on(pickButton,"click",()=>setParameterPicking(!parameterPicking));

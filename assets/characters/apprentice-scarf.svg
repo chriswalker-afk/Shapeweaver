@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 168">
+<title>Apprentice scarf layer</title>
+<defs>
+<linearGradient id="cloak" x1="0%" y1="0%" x2="80%" y2="100%"><stop stop-color="#9176b5"/><stop offset=".55" stop-color="#594478"/><stop offset="1" stop-color="#372b52"/></linearGradient>
+<linearGradient id="hood" x2="80%" y2="100%"><stop stop-color="#a58ac6"/><stop offset="1" stop-color="#54406f"/></linearGradient>
+<linearGradient id="skin" x2="60%" y2="100%"><stop stop-color="#f7d7a8"/><stop offset="1" stop-color="#c98c6e"/></linearGradient>
+<linearGradient id="scarf" x2="100%" y2="100%"><stop stop-color="#df9262"/><stop offset="1" stop-color="#9a443e"/></linearGradient>
+</defs>
+<g stroke="#34283d" stroke-width="2" stroke-linejoin="round">
+<path d="M40 70Q17 65 6 85q15-6 25 3l15-12" fill="url(#scarf)"/>
+</g>
+</svg>

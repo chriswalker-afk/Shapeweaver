@@ -11,7 +11,7 @@ export function createFixedLoop(view,update,draw){
       update();accumulator=Math.max(0,accumulator-FIXED_DT);steps++;
       if(!running)return;
     }
-    draw();
+    draw(Math.max(0,Math.min(1,accumulator/FIXED_DT)));
     if(running)frame=view.requestAnimationFrame(tick);
   }
   return {

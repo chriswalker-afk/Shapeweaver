@@ -5,12 +5,13 @@ import {isBridgeDeck,ladderSegment} from "../mechanisms/transformable-ladders.js
 import {plateGroups,mixedGateProgress,selectorPlates,plateHeld} from "../mechanisms/pressure-plates.js";
 import { polygonBounds } from "../geometry/world.js";
 import { worldToScreen } from "./camera.js";
-import {SPELL_COLOURS} from "./cast-effects.js";
+import {SPELL_COLOURS,drawStaffMagic} from "./cast-effects.js";
+import {APPRENTICE_LAYERS,drawApprentice} from "./apprentice-art.js";
 
 export const WORLD_ASSETS=Object.freeze({
   distant:"environments/gatehouse-distant.svg",ruins:"environments/gatehouse-ruins.svg",
   stone:"terrain/stone.svg",grass:"terrain/grass.svg",timber:"terrain/timber.svg",water:"terrain/water.svg",
-  portal:"objects/portal.svg",apprentice:"characters/apprentice.svg"
+  portal:"objects/portal.svg",apprentice:"characters/apprentice.svg",...APPRENTICE_LAYERS
 });
 
 /** Image loading is optional for the renderer; fallbacks keep geometry visible. */
@@ -506,23 +507,8 @@ function checkpoint(ctx,camera,c,active){
   ctx.strokeStyle="#664b4f";ctx.lineWidth=Math.max(1.5,s*.055);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y-s*.85);ctx.stroke();
   ctx.fillStyle=active?"#efcb85":"#88749f";ctx.beginPath();ctx.moveTo(p.x,p.y-s*.85);ctx.lineTo(p.x+s*.5,p.y-s*.7);ctx.lineTo(p.x,p.y-s*.55);ctx.closePath();ctx.fill();
 }
-function apprentice(ctx,camera,player,art,reducedMotion) {
-  const p=worldToScreen(camera,player),h=camera.scale*1.72,w=h*120/168;
-  // Foot anchor is fixed. Small pose-dependent lean/stretch is purely cosmetic.
-  const animated=!reducedMotion&&(player.pose==="walk"||player.pose==="climb");
-  const gait=animated?Math.sin(player.phase??0):0;
-  const lean=reducedMotion?0:player.pose==="jump"?-.08:player.pose==="walk" ? .055*gait : 0;
-  const stretch=1+(animated ? .025*gait : 0);
-  ctx.save();ctx.translate(p.x,p.y);
-  if(typeof ctx.scale==="function")ctx.scale(player.facing===-1?-1:1,stretch);
-  ctx.rotate(lean);
-  if(art.apprentice)ctx.drawImage(art.apprentice,-w*.5,-h*157/168,w,h);
-  else{ctx.fillStyle="#9670b3";ctx.fillRect(-w*.3,-h*.55,w*.6,h*.55);ctx.beginPath();ctx.arc(0,-h*.72,w*.3,0,Math.PI*2);ctx.fill();}
-  ctx.restore();
-}
-
 /** A deterministic scene draw. Art never modifies the room or collision polygons. */
-export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,reducedMotion=false,{axes=false}={}) {
+export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,reducedMotion=false,{axes=false,motion,cast=null}={}) {
   const labels=[];labelQueues.set(ctx,labels);
   ctx.setTransform(metrics.scaleX,0,0,metrics.scaleY,0,0);
   const sky=ctx.createLinearGradient(0,0,0,metrics.height);sky.addColorStop(0,room.chapter===7?"#202846":room.chapter===6?"#263e43":room.chapter===5?"#302b45":room.chapter===4?"#31596d":room.chapter===3?"#34434e":room.chapter===2?"#34584f":"#514963");sky.addColorStop(1,room.chapter===7?"#747da8":room.chapter===6?"#8ca79b":room.chapter===5?"#9c8ba9":room.chapter===4?"#b4d0ca":room.chapter===3?"#a6a99b":room.chapter===2?"#c7d3a4":"#d3a68d");ctx.fillStyle=sky;ctx.fillRect(0,0,metrics.width,metrics.height);
@@ -555,7 +541,9 @@ export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,red
   drawDeliveries(ctx,camera,room);
   for(const item of room.checkpoints??[])checkpoint(ctx,camera,item,player.checkpoint===item.id);
   for(const item of room.decor)decorate(ctx,camera,item);
-  const exitReady=deliveryReady(room);portal(ctx,camera,room.exit,art,exitReady);apprentice(ctx,camera,player,art,reducedMotion);
+  const exitReady=deliveryReady(room);portal(ctx,camera,room.exit,art,exitReady);
+  const character=drawApprentice(ctx,camera,player,art,reducedMotion,{motion,cast});
+  if(cast&&!reducedMotion&&cast.target)drawStaffMagic(ctx,camera,character.tip,cast.target,cast.type,cast.progress);
   if(room.id==="gardens-06"){const m=room.objects.find(o=>o.kind==="mushroom"),b=polygonBounds(m.vertices);worldLabel(ctx,camera,(b.minX+b.maxX)/2,b.maxY+.65,"SPRING CAP","#f9dcb4");}
   if(room.id==="riverworks-13")worldLabel(ctx,camera,42,1.5,"CENTRAL PIER","#f7d7a1");
   if(room.id==="riverworks-16")worldLabel(ctx,camera,3.5,8,"STORAGE SHELF","#f7d7a1");
@@ -585,4 +573,5 @@ export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,red
   ctx.fillStyle=v;ctx.fillRect(0,0,metrics.width,metrics.height);
   const left=Math.max(0,tl.x),right=Math.min(camera.width,br.x),top=Math.max(0,tl.y),bottom=Math.min(camera.height,br.y),rulers=axes&&right-left>=68&&bottom-top>=64;
   drawWorldLabels(ctx,labels,{left:left+(rulers?26:2),right:right-2,top:top+2,bottom:bottom-(rulers?26:2)});labelQueues.delete(ctx);
+  return character.mode;
 }

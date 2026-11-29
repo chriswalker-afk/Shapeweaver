@@ -29,6 +29,7 @@ jobs:
       - run: node tools/home-polish-qa.mjs
       - run: node tools/library-qa.mjs
       - run: node tools/gameplay-hud-qa.mjs
+      - run: node tools/character-motion-qa.mjs
       - run: node tools/direct-object-qa.mjs
       - run: node tools/graphical-spell-qa.mjs
       - run: node tools/workshop-browser-qa.mjs
@@ -74,6 +75,13 @@ jobs:
         with:
           name: shapeweaver-graphical-spell-review
           path: browser-qa/graphical-spell-review/
+          if-no-files-found: warn
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shapeweaver-character-motion-review
+          path: browser-qa/character-motion-review/
           if-no-files-found: warn
           overwrite: true
   campaign:

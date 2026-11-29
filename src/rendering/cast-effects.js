@@ -16,3 +16,33 @@ export function drawCastAura(ctx,camera,object,type,progress){
   }
   ctx.restore();
 }
+
+/** Deterministic, bounded magic stream from the staff crystal to the moving
+ * object. The curve is cosmetic, never the mathematical transformation path. */
+export function staffMagicGeometry(tip,target,progress){
+ const t=Math.max(0,Math.min(1,progress)),dx=target.x-tip.x,dy=target.y-tip.y;
+ const distance=Math.hypot(dx,dy),arch=Math.min(42,distance*.19);
+ const control={x:(tip.x+target.x)/2,y:Math.min(tip.y,target.y)-arch};
+ const at=u=>{const v=1-u;return {x:v*v*tip.x+2*v*u*control.x+u*u*target.x,y:v*v*tip.y+2*v*u*control.y+u*u*target.y};};
+ const energy=Math.sin(Math.PI*t),head=Math.min(1,t*2.5);
+ const particles=Array.from({length:14},(_,i)=>{
+  const u=head-i*.065;if(u<0||u>1)return null;
+  const p=at(u),drift=Math.sin(i*2.37+t*9)*Math.min(4,distance*.025)*Math.sin(Math.PI*u);
+  return {x:p.x,y:p.y+drift,size:1.15+1.8*(1-i/14)*energy,alpha:energy*(1-i/18)};
+ }).filter(Boolean);
+ return {control,energy,head:at(head),particles};
+}
+export function drawStaffMagic(ctx,camera,tip,target,type,progress){
+ const end=worldToScreen(camera,target),g=staffMagicGeometry(tip,end,progress);
+ if(g.energy<=.0001)return;
+ const colour=SPELL_COLOURS[type]??"#f5d69a",r=3+3*g.energy;
+ ctx.save();ctx.fillStyle=colour;ctx.strokeStyle=colour;ctx.lineCap="round";
+ ctx.globalAlpha=g.energy*.22;ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(tip.x,tip.y);ctx.quadraticCurveTo(g.control.x,g.control.y,end.x,end.y);ctx.stroke();
+ ctx.globalAlpha=g.energy*.5;ctx.beginPath();ctx.arc(tip.x,tip.y,r*1.8,0,Math.PI*2);ctx.fill();
+ ctx.globalAlpha=g.energy*.9;ctx.fillStyle="#fff4d8";ctx.beginPath();ctx.arc(tip.x,tip.y,r*.65,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=colour;
+ for(const p of g.particles){ctx.globalAlpha=p.alpha;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}
+ ctx.globalAlpha=g.energy*.85;ctx.fillStyle="#fff4d8";ctx.beginPath();ctx.arc(g.head.x,g.head.y,2+g.energy*1.5,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}

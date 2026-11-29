@@ -156,6 +156,24 @@
       "role": "The Celestial Observatory chapter atlas illustration (decorative)",
       "provenance": "Original storybook chapter landscape authored for Shapeweaver in PR41; no third-party assets",
       "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/apprentice-body.svg",
+      "role": "Articulated apprentice body layer, same registration as original reference pose",
+      "provenance": "Original Shapeweaver PR02 apprentice artwork adapted into independently articulated layers in PR49",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/apprentice-scarf.svg",
+      "role": "Articulated apprentice scarf layer, same registration as original reference pose",
+      "provenance": "Original Shapeweaver PR02 apprentice artwork adapted into independently articulated layers in PR49",
+      "rights": "Project-created artwork; no third-party licence required"
+    },
+    {
+      "path": "characters/apprentice-staff.svg",
+      "role": "Articulated apprentice staff layer, same registration as original reference pose",
+      "provenance": "Original Shapeweaver PR02 apprentice artwork adapted into independently articulated layers in PR49",
+      "rights": "Project-created artwork; no third-party licence required"
     }
   ]
 }

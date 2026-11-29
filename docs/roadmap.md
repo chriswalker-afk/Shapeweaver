@@ -116,3 +116,6 @@ PR47 — action-led tutorial rail, mathematical preview feedback, distinct cast 
 
 ## Next milestone — PR48: unified in-scene spell pop-in
 PR47 merged and exact production deployment verified. User approves the glowing-object selection and four spell icons, but rejects the below-scene parameter menu. Replace it with one draggable, progressive in-scene spell card. See [in-scene spell editor plan](in-scene-spell-editor.md). The approved [public puzzle workshop roadmap](public-workshop-plan.md) is saved and deferred; assign its PR numbers after gameplay visual acceptance. This branch contains planning documentation only; no runtime changes yet.
+
+## PR49 — Apprentice movement and casting polish
+After PR48 deployment, replace static sprite bobbing with an articulated walk/jump/climb cycle, interpolated display position and staff-origin magic effects. Fix Space after pointer-activated HUD controls while preserving keyboard accessibility. See [animation specification](apprentice-animation.md). Public puzzle workshop remains deferred pending gameplay acceptance.

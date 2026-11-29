@@ -31,17 +31,22 @@ async function arm(page){
  assert.equal(await page.locator("#spell-preview-state").textContent(),"Choose on the grid");
 }
 async function assertActionVisible(page){
+ // The whole page may scroll on short screens; the shelf itself must never
+ // clip or require a nested scroll to reach either action.
+ await page.locator("#object-apply").scrollIntoViewIfNeeded();
  const info=await page.evaluate(()=>{
   const card=document.getElementById("spell-palette"),c=card.getBoundingClientRect();
   const buttons=["object-clear","object-apply"].map(id=>{
    const button=document.getElementById(id),b=button.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
    return {id,width:b.width,height:b.height,top:b.top,bottom:b.bottom,visible:!button.hidden&&b.top>=c.top-1&&b.bottom<=c.bottom+1&&b.left>=c.left-1&&b.right<=c.right+1&&button.contains(hit)};
   });
-  return {buttons,bodyHeight:document.getElementById("spell-card-content").clientHeight,rootFont:parseFloat(getComputedStyle(document.documentElement).fontSize),card:{x:c.x,y:c.y,width:c.width,height:c.height}};
+  const field=document.getElementById("room-playfield").getBoundingClientRect();
+  return {buttons,bodyHeight:document.getElementById("spell-card-content").clientHeight,rootFont:parseFloat(getComputedStyle(document.documentElement).fontSize),card:{x:c.x,y:c.y,width:c.width,height:c.height},outside:card.parentElement.id==="spell-review-dock"&&c.top>=field.bottom-1};
  });
+ assert.ok(info.outside,"review controls are outside the canvas "+JSON.stringify(info));
  for(const b of info.buttons)assert.ok(b.visible&&b.height>=44&&b.width>=44,b.id+" is visible without scrolling the review body "+JSON.stringify(info));
  assert.ok(Math.abs(info.buttons[0].top-info.buttons[1].top)<=1,"Both review actions stay on one row "+JSON.stringify(info));
- if(info.rootFont>=30)assert.ok(info.bodyHeight>=44,"Enlarged-text review retains readable scrollable body "+JSON.stringify(info));
+ if(info.rootFont>=30)assert.ok(info.bodyHeight>=44,"Enlarged-text review retains readable body "+JSON.stringify(info));
 }
 async function checkValues(page,values){
  for(const [name,value] of Object.entries(values))assert.equal(Number(await field(page,name).inputValue()),value,name+" exact value");

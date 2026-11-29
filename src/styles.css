@@ -1247,3 +1247,11 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view #spell-palette[data-review="true"] #spell-preview-state[data-state="invalid"]{color:#ffd1c9}
 #room-view #spell-palette[data-review="true"] #spell-action-footer #object-apply{background:#e6c18c;color:#302438}
 #room-view #spell-palette[data-review="true"] #spell-action-footer #object-apply:disabled{background:#484052;color:#c8bbc8;opacity:1}
+
+@media(min-width:700px) and (max-height:520px){
+ #room-view #spell-palette[data-review="true"]{grid-template-columns:minmax(110px,auto) minmax(0,1fr) minmax(150px,auto);align-items:center;gap:.3rem .55rem}
+ #room-view #spell-palette[data-review="true"] .spell-review-views button{flex:0 1 auto}
+}
+/* Keep the shelf in the measured scene's natural flow; at very short or
+   enlarged layouts the page grows, not the overlay. */
+#room-view .spell-review-dock #spell-palette[data-review="true"]{box-sizing:border-box;max-width:100%}

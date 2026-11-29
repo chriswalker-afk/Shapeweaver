@@ -176,6 +176,25 @@ jobs:
           path: browser-qa/editable-review/
           if-no-files-found: warn
           overwrite: true
+  feedback:
+    name: Constructive transformation feedback (six layouts)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/setup-browser
+      - run: npm run build
+      - run: node tools/constructive-feedback-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shapeweaver-constructive-feedback
+          path: browser-qa/constructive-feedback/
+          if-no-files-found: warn
+          overwrite: true
   wardrobe:
     name: Enchanted Wardrobe (six layouts)
     runs-on: ubuntu-24.04
@@ -253,7 +272,7 @@ jobs:
     name: browser-smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [focused, campaign, adaptive, review, handles, editable, wardrobe, rewards]
+    needs: [focused, campaign, adaptive, review, handles, editable, feedback, wardrobe, rewards]
     if: always()
     steps:
       - name: Require all browser jobs to succeed
@@ -264,6 +283,7 @@ jobs:
           REVIEW_RESULT: ${{ needs.review.result }}
           HANDLES_RESULT: ${{ needs.handles.result }}
           EDITABLE_RESULT: ${{ needs.editable.result }}
+          FEEDBACK_RESULT: ${{ needs.feedback.result }}
           WARDROBE_RESULT: ${{ needs.wardrobe.result }}
           REWARDS_RESULT: ${{ needs.rewards.result }}
         run: |
@@ -273,6 +293,7 @@ jobs:
           test "$REVIEW_RESULT" = success
           test "$HANDLES_RESULT" = success
           test "$EDITABLE_RESULT" = success
+          test "$FEEDBACK_RESULT" = success
           test "$WARDROBE_RESULT" = success
           test "$REWARDS_RESULT" = success
       - uses: actions/checkout@v4

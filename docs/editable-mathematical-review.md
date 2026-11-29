@@ -1,0 +1,50 @@
+# PR62 — Editable mathematical review
+
+Accepted base: PR61 production e7d7715e1e9f7f489e13b64711f2b9f8fc4c1a6e
+(HTTPS verification, Pages run 46266089311). Baseline actual screenshots:
+15312216241 (132 handles), 15311816310 (71 reviews), 15311708232
+(147 graphical entry states). Reuse the PR61 acceptance record in #61.
+
+## Interaction and invariants
+- The review shelf shows editable vector, angle, direction, centre, factor
+  and mirror chips. They reveal only the matching original form fields,
+  not a duplicate form or second source of truth. Vector and centre are
+  paired mathematical parameters; each component is editable.
+- The editor replaces the review chips and temporarily collapses secondary
+  view/details controls. The scene, exact source/image geometry and
+  feedback remain visible. Done confirms a parseable draft; an invalid
+  geometric path can still be confirmed and revised. Missing or malformed
+  parameters remove stale ghost geometry and block Done and Apply.
+- Cancel/Escape restore the exact raw entry strings and originating chip
+  focus. Apply cannot run while editing. Enter submits Done, never a cast.
+  Changing a mirror orientation sets the equation prefix or an exact
+  diagonal, without guessing an intercept. Other raw fields are retained.
+- A correctly entered fixed hinge, pivot, external centre or linked mirror
+  is locked. Previously rejected constrained parameters can be corrected,
+  but Done will not confirm another off-mechanism value. Mirror-slider
+  vertical component remains zero. The original validators remain final
+  authority, including scale limits and collision/path checks.
+- Session-local raw history starts at the first reviewed draft. Completed
+  drag, keyboard nudge, confirmed typed edit, or completed fallback Revise
+  adds one transaction only if values changed. No intermediate frame is
+  recorded. Cancelled/no-op edits never add history. Undo restores the
+  previous raw draft; Reset preview restores the original and clears
+  history. Different object/spell, close, actual cast or room reset clears
+  the session. Existing gameplay Undo is independent.
+- PR61 exact handles preserve spelling of numerically unchanged components
+  and retain scale-factor fractions. No preview edit changes a move,
+  geometry, puzzle solution, score or tutorial scaffold. During targeted
+  entry, keyboard/pointer gameplay and handle edits cannot compete.
+
+## Acceptance
+Retain all 405 PR61 unit/integration tests (including exact unmodified raw
+value assertion), 144 campaign cases, 16 tutorial journeys, 120 wardrobe
+previews, seven reward journeys, 48 spell reviews, 30 handle journeys,
+all established layout, label and leader-clearance gates. Add mandatory
+24 six-layout editable review journeys, plus constrained centre/mirror/
+slider checks. Use actual pointer/touch drag after typed entry, invalid
+and incomplete feedback, fraction preservation, orientation, cancelled
+and completed edits, undo/reset, focus and one real cast per layout.
+Capture actual before/incomplete/live/committed history and lock evidence.
+Compare new screenshot archives with the exact accepted PR61 artifacts
+before merging. PR63 remains constructive transformation feedback.

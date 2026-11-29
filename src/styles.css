@@ -1623,3 +1623,9 @@ html[data-preview-gesture="true"] #tutorial-guide-home{min-height:var(--handle-h
 #room-view #spell-palette[data-review-editor]:not([data-review-editor=""]) .object-fields input[readonly]{color:#cbbbad;background:#3b334a}
 #room-view #spell-palette[data-review-editor]:not([data-review-editor=""]) .object-fields [aria-invalid="true"]{border-color:#f0b5a9}
 #room-view #spell-palette[data-review="true"] :is(#review-parameters,#review-editor-heading,#review-orientation-wrap,#review-edit-history,.review-parameter,#review-done,#review-cancel,#object-apply,#object-clear,#spell-extra,#spell-review-views,#object-preview-note,.object-fields label)[hidden]{display:none!important}
+
+/* Keep the original compact review's vertical budget: the formal vector
+   remains legible in one 44px chip beside the validation state. */
+#room-view #spell-palette[data-review="true"] .spell-preview-info{gap:.2rem .35rem}
+#room-view #review-edit-vector .spell-review-vector{font-size:.82rem}
+#room-view #review-edit-angle [data-parameter-label],#room-view #review-edit-direction [data-parameter-label]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

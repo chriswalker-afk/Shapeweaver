@@ -1469,7 +1469,7 @@ body:has(#title-view:not([hidden])) .home-motion-toggle{min-width:88px;min-heigh
 #room-view[data-composition="short"] .spell-review-dock{grid-column:2;grid-row:2;border-left:1px solid #8a7894;align-content:start}
 #room-view[data-composition="short"] #spell-palette[data-review="true"]{grid-template-columns:minmax(0,1fr);gap:.22rem;padding:.3rem .45rem;border-width:0}
 #room-view[data-composition="short"] #spell-palette[data-review="true"] .spell-palette-heading strong{font-size:.9rem}
-#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] .object-preview-note{display:none}
+#room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] .object-preview-note{font-size:.75rem}
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #object-panel{gap:.2rem}
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #spell-extra{padding:0}
 #room-view:not([data-composition="roomy"]) #spell-palette[data-review="true"] #spell-extra summary{min-height:44px}

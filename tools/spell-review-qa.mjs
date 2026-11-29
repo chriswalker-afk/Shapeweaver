@@ -5,6 +5,7 @@ import {mkdir,writeFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {createStaticServer} from "./serve.mjs";
 import {verifyDist} from "./verify-dist.mjs";
+import {PR57_BASELINE} from "./compact-baseline.mjs";
 import {enterSpellParameters,spellField,stepIs,readCamera} from "./spell-qa-helpers.mjs";
 const root=fileURLToPath(new URL("../dist/",import.meta.url)),out="browser-qa/spell-review";
 await verifyDist(root);await mkdir(out,{recursive:true});
@@ -37,15 +38,23 @@ async function check(p,c,l,valid){
   const q=id=>document.getElementById(id),rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom,right:r.right};};
   const card=q("spell-palette"),field=q("room-playfield"),dock=q("spell-review-dock"),body=q("spell-card-content"),guide=q("tutorial-guide");
   return {card:rect(card),field:rect(field),dock:rect(dock),parent:card.parentElement.id,guide:guide.hidden?null:rect(guide),guidePlacement:guide.dataset.placement,
-   width:innerWidth,docWidth:document.documentElement.scrollWidth,bodyOverflow:body.scrollHeight-body.clientHeight,details:q("spell-extra").open,
+   width:innerWidth,height:innerHeight,pageHeight:document.documentElement.scrollHeight,scrollY,composition:q("room-view").dataset.composition,activity:q("room-view").dataset.activity,docWidth:document.documentElement.scrollWidth,bodyOverflow:body.scrollHeight-body.clientHeight,details:q("spell-extra").open,
    buttons:["object-clear","object-apply","review-both","review-source","review-image","review-full"].map(id=>({id,...rect(q(id))})),
    state:q("spell-preview-state").dataset.state,summary:q("spell-summary").textContent,
    feedback:q("spell-review-feedback").textContent,duplicateIds:["object-apply","object-clear","object-form"].some(id=>document.querySelectorAll("#"+id).length!==1)};
  });
- assert.equal(m.parent,"spell-review-dock");assert.ok(m.card.y>=m.field.bottom-1&&m.card.y>=m.dock.y-1,"no canvas overlap "+JSON.stringify(m));
+ assert.equal(m.parent,"spell-review-dock");assert.equal(m.activity,"review");
+ const side=m.card.x>=m.field.right-1,below=m.card.y>=m.field.bottom-1;
+ assert.ok((side||below)&&m.card.y>=m.dock.y-1,"no canvas overlap "+JSON.stringify(m));
+ assert.equal(side,m.composition==="short","short-wide review has its own lateral track");
  assert.ok(m.field.height>=190-1&&m.docWidth<=m.width+1,c.name+" readable measured playfield "+JSON.stringify(m));
  assert.ok(m.bodyOverflow<=2&&!m.details&&!m.duplicateIds,c.name+" one unscrolled review and collapsed details");
  if(m.guide){assert.equal(m.guidePlacement,"dock");assert.ok(m.guide.bottom<=m.field.y+1);}
+ const apply=m.buttons.find(b=>b.id==="object-apply"),revise=m.buttons.find(b=>b.id==="object-clear");
+ m.unionHeight=Math.max(m.field.bottom,apply.bottom,revise.bottom)-Math.min(m.field.y,apply.y,revise.y);
+ m.simultaneous=m.field.y>=-1&&m.field.bottom<=m.height+1&&apply.y>=-1&&apply.bottom<=m.height+1&&revise.y>=-1&&revise.bottom<=m.height+1;
+ // An oversized union is permitted to scroll naturally, never overlap.
+ if(m.composition==="short")assert.ok(m.unionHeight<=m.height+1,c.name+" canvas and primary actions can share a viewport "+JSON.stringify(m));
  for(const b of m.buttons)assert.ok(b.width>=44&&b.height>=44&&b.y>=m.card.y-1&&b.bottom<=m.card.bottom+1,c.name+" reachable "+b.id+" "+JSON.stringify(m));
  assert.equal(m.state,valid?"clear":"invalid");assert.ok(m.feedback.length>0);
  assert.equal(await q(p,"object-apply").isEnabled(),valid);
@@ -74,6 +83,15 @@ try{
     if(l.type==="translate"){assert.equal(await q(p,"spell-vector-x").innerText(),"12");assert.equal(await q(p,"spell-vector-y").innerText(),"0");}
     const before=await draft(p),feedback=await q(p,"spell-review-feedback").innerText();
     await act(p,c,"review-both");await settle(p);const both=await readCamera(p);await shot(p,c,l,"both");
+    const baseline=PR57_BASELINE[c.name];
+    if(l.type==="translate"&&c.name!=="desktop")assert.ok(m.pageHeight<baseline.page,c.name+" translation page height "+m.pageHeight+" must improve on PR57 "+baseline.page);
+    if(l.type==="translate"&&m.composition!=="roomy"&&await q(p,"tutorial-expand").isVisible()){
+      const exp=q(p,"tutorial-expand"),story=q(p,"tutorial-guide-text"),action=q(p,"tutorial-guide-action");
+      assert.equal(await exp.getAttribute("aria-expanded"),"false");assert.ok(await action.isVisible());assert.ok(await story.isHidden());
+      await act(p,c,"tutorial-expand");assert.equal(await exp.getAttribute("aria-expanded"),"true");assert.ok(await story.isVisible());
+      await shot(p,c,l,"explanation");await act(p,c,"tutorial-expand");assert.ok(await story.isHidden());
+      assert.deepEqual(await draft(p),before);assert.equal(await q(p,"tutorial-moves").innerText(),"Moves: 0");
+    }
     await act(p,c,"review-source");await settle(p);const source=await readCamera(p);
     assert.equal(await q(p,"review-source").getAttribute("aria-pressed"),"true");
     await act(p,c,"review-image");await settle(p);const image=await readCamera(p);
@@ -93,9 +111,10 @@ try{
     assert.ok(await q(p,"spell-drag").isVisible());
     if(l.type==="rotate")await act(p,c,"spell-direction-anticlockwise");
     else await act(p,c,"object-preview");
-    await stepIs(p,"review");await check(p,c,l,true);
+    await stepIs(p,"review");const returned=await check(p,c,l,true);
+    if(returned.composition==="short")assert.ok(returned.simultaneous,c.name+" review re-entry automatically reveals canvas and primary actions");
     await act(p,c,"object-apply");assert.equal(await q(p,"tutorial-moves").innerText(),"Moves: 1");assert.ok(await q(p,"spell-review-dock").isHidden());assert.equal(await q(p,"spell-palette").evaluate(e=>e.parentElement.id),"room-playfield");
-    report.push({layout:c.name,spell:l.type,valid:true,invalid:true,sourceScale:source.scale,imageScale:image.scale,bothScale:both.scale,canvasHeight:m.field.height,shelfHeight:m.card.height,reviewOverlap:0,moves:1});
+    report.push({layout:c.name,spell:l.type,valid:true,invalid:true,sourceScale:source.scale,imageScale:image.scale,bothScale:both.scale,canvasHeight:m.field.height,canvasWidth:m.field.width,shelfHeight:m.card.height,pageHeight:m.pageHeight,invalidPageHeight:invalid.pageHeight,composition:m.composition,unionHeight:m.unionHeight,simultaneous:returned.simultaneous,pr57TranslationPage:l.type==="translate"?baseline.page:null,reviewOverlap:0,moves:1});
    }
    assert.deepEqual(errors,[]);
   }catch(e){await p.screenshot({path:out+"/"+c.name+"-failure.png",fullPage:true}).catch(()=>{});throw e;}

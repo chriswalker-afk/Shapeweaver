@@ -60,14 +60,15 @@ function guides({example,target}){
 }
 
 /** Optional SVG animation. No game state, audio, layout reads or network. */
-export function mountHomeShowcase(document,view){
+export function mountHomeShowcase(document,view,{preferences=null}={}){
  const $=id=>document.getElementById(id),art=$("title-art"),svg=$("home-showcase"),toggle=$("home-motion-toggle");
+ const controls=$("home-motion-controls"),status=$("home-motion-status"),pref=$("home-motion-preference"),hide=$("home-motion-hide"),title=$("title-view");
  const stage=$("showcase-stage"),source=$("showcase-source"),target=$("showcase-target"),moving=$("showcase-moving"),arrival=$("showcase-arrival"),
   guide=$("showcase-guide"),arrow=$("showcase-arrow"),centre=$("showcase-centre"),name=$("showcase-name"),caption=$("showcase-caption");
  if(![art,svg,toggle,stage,source,target,moving,arrival,guide,arrow,centre,name,caption].every(el=>typeof el?.setAttribute==="function")||typeof toggle.addEventListener!=="function")return null;
  const system=view.matchMedia?.("(prefers-reduced-motion: reduce)"),compact=view.matchMedia?.("(max-width: 820px) and (max-height: 720px) and (orientation: portrait), (max-width: 680px) and (orientation: landscape)");
  const canAnimate=typeof view.requestAnimationFrame==="function"&&typeof view.cancelAnimationFrame==="function";
- let active=false,paused=false,frame=null,last=null,lastDraw=-Infinity,elapsed=500,running=false,destroyed=false,currentId=null;
+ let active=false,paused=false,expanded=false,override=false,preferenceSignature=null,frame=null,last=null,lastDraw=-Infinity,elapsed=500,running=false,destroyed=false,currentId=null;
  // Avoid redundant DOM mutations during the long settled hold in each scene.
  const written=new WeakMap();
  function write(el,key,value){
@@ -92,7 +93,8 @@ export function mountHomeShowcase(document,view){
   write(arrival,"opacity",round(state.arrivalAlpha));write(stage,"opacity",round(paused?1:state.opacity));
   write(svg,"data-showcase-progress",round(progress));
  }
- const reduced=()=>Boolean(system?.matches||document.documentElement?.getAttribute?.("data-motion")==="reduced");
+ const appReduced=()=>preferences?preferences.reduced:document.documentElement?.getAttribute?.("data-motion")==="reduced";
+ const reduced=()=>Boolean(system?.matches||appReduced());
  function stop(){running=false;if(frame!==null)view.cancelAnimationFrame?.(frame);frame=null;last=null;lastDraw=-Infinity;}
  function tick(now){
   frame=null;if(!running||destroyed)return;
@@ -103,12 +105,37 @@ export function mountHomeShowcase(document,view){
  }
  function sync(){
   if(destroyed)return;
-  const stationary=reduced()||!canAnimate,visible=active&&!compact?.matches;
-  const hideControl=!visible||stationary;
-  if(hideControl&&active&&document.activeElement===toggle)$("open-continue")?.focus?.({preventScroll:true});
-  toggle.hidden=hideControl;toggle.textContent=paused?"Play magic":"Pause magic";
+  // Any actual accessibility preference change revokes a previous explicit
+  // home-only opt-in. Reload also returns to the device/app preference.
+  const signature=String(Boolean(system?.matches))+":"+String(Boolean(appReduced()));
+  if(preferenceSignature!==null&&signature!==preferenceSignature)override=false;
+  preferenceSignature=signature;
+  if(preferences){
+   const value=preferences.reduced?"reduced":"system";
+   if(document.documentElement?.getAttribute?.("data-motion")!==value)document.documentElement?.setAttribute?.("data-motion",value);
+   if(pref&&pref.value!==value)pref.value=value;
+  }
+  const small=Boolean(compact?.matches),visible=active&&(!small||expanded);
+  const stationary=!canAnimate||(reduced()&&!override);
   const shouldRun=visible&&!stationary&&!paused&&!document.hidden;
+  const reason=!active?"away":!visible?"compact":!canAnimate?"unsupported":stationary?(appReduced()?"app-reduced":"system-reduced"):document.hidden?"background":paused?"manual-pause":override&&reduced()?"home-only":"playing";
+  const message={
+   away:"",compact:"Small screen · magic hidden",unsupported:"Animation unavailable · static diagram",
+   "app-reduced":"Reduced in game settings · Play here only",
+   "system-reduced":"Device requests reduced motion · Play here only",
+   background:"Magic paused in background","manual-pause":"Magic paused","home-only":"Playing here only · reduced motion retained",playing:"Magic playing"
+  }[reason];
+  title?.setAttribute?.("data-showcase-expanded",String(small&&expanded&&active));
+  if(controls)controls.hidden=!active;
+  toggle.hidden=!active;
+  toggle.disabled=visible&&!canAnimate;
+  if(pref)pref.hidden=!active||!preferences;
+  if(hide)hide.hidden=!active||!small||!expanded;
+  const label=!visible?"Show magic":!canAnimate?"Static magic":shouldRun?"Pause magic":"Play magic";
+  if(toggle.textContent!==label)toggle.textContent=label;
+  if(status&&status.textContent!==message)status.textContent=message;
   art.setAttribute("data-home-motion",!visible?"inactive":stationary?"static":shouldRun?"running":"paused");
+  art.setAttribute("data-home-motion-reason",reason);
   if(!shouldRun){
    stop();
    if(visible&&stationary)render(3600);else if(visible)render(elapsed);
@@ -116,12 +143,35 @@ export function mountHomeShowcase(document,view){
   }
   if(!running){running=true;last=null;lastDraw=-Infinity;render(elapsed);frame=view.requestAnimationFrame(tick);}
  }
- const click=()=>{paused=!paused;sync();};
- toggle.addEventListener("click",click);document.addEventListener?.("visibilitychange",sync);
+ const click=()=>{
+  if(!active)return;
+  if(compact?.matches&&!expanded){expanded=true;sync();return;}
+  if(!canAnimate)return;
+  if(running){paused=true;override=false;}
+  else {paused=false;if(reduced())override=true;}
+  sync();
+ };
+ const changePreference=()=>{
+  if(!active||!preferences)return;
+  preferences.setReduced(pref.value==="reduced");override=false;sync();
+ };
+ const hideCompact=()=>{expanded=false;sync();toggle.focus?.({preventScroll:true});};
+ // Resuming a bfcache document or a browser focus must not depend on a
+ // pending animation callback from the previous page lifecycle.
+ const resume=()=>{stop();sync();};
+ const pageHide=()=>stop();
+ toggle.addEventListener("click",click);
+ pref?.addEventListener?.("change",changePreference);hide?.addEventListener?.("click",hideCompact);
+ document.addEventListener?.("visibilitychange",sync);
+ view.addEventListener?.("pageshow",resume);view.addEventListener?.("pagehide",pageHide);
+ view.addEventListener?.("focus",resume);
  for(const mq of [system,compact]){if(mq?.addEventListener)mq.addEventListener("change",sync);else mq?.addListener?.(sync);}
  render(3600);
  return {setActive(value){active=Boolean(value);sync();},destroy(){
-  if(destroyed)return;destroyed=true;stop();toggle.hidden=true;art.setAttribute("data-home-motion","inactive");
+  if(destroyed)return;destroyed=true;stop();toggle.hidden=true;if(controls)controls.hidden=true;art.setAttribute("data-home-motion","inactive");
+  art.setAttribute("data-home-motion-reason","away");title?.setAttribute?.("data-showcase-expanded","false");
+  pref?.removeEventListener?.("change",changePreference);hide?.removeEventListener?.("click",hideCompact);
+  view.removeEventListener?.("pageshow",resume);view.removeEventListener?.("pagehide",pageHide);view.removeEventListener?.("focus",resume);
   toggle.removeEventListener("click",click);document.removeEventListener?.("visibilitychange",sync);
   for(const mq of [system,compact]){if(mq?.removeEventListener)mq.removeEventListener("change",sync);else mq?.removeListener?.(sync);}
  }};

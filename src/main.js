@@ -10,6 +10,7 @@ import {mountCampaign} from "./ui/campaign.js";
 import {createResumeLevel,homeContinuation} from "./core/home-progress.js";
 import {renderHome} from "./ui/home.js";
 import {mountHomeShowcase} from "./ui/home-showcase.js";
+import {createPresentationPreferences} from "./core/presentation.js";
 import {createWardrobe} from "./core/wardrobe.js";
 import {mountWardrobe} from "./ui/wardrobe.js";
 
@@ -33,7 +34,10 @@ export function startApp(document, view) {
   const updateHome=()=>renderHome(document,bestResults,paused?.route,resumeLevel.route);
   const campaign=typeof document.createElement==="function"?mountCampaign(document,bestResults,next=>identity?.show(next)):null;
   const results=typeof document.createElement==="function"?mountResults(document,next=>identity?.show(next),{wardrobe,view}):null;
-  const room=typeof view.Image==="function"?mountRoomPreview(document,view,{getLoadout:()=>wardrobe.loadout,onComplete(result){
+  // One preference instance for the entire app; home and room must not
+  // overwrite each other with independently loaded stale storage values.
+  const preferences=createPresentationPreferences(view);
+  const room=typeof view.Image==="function"?mountRoomPreview(document,view,{preferences,getLoadout:()=>wardrobe.loadout,onComplete(result){
     const index=LEVEL_ROUTES.indexOf(state.view);
     if(index<0)return;
     const completion=recordCampaignCompletion(bestResults,result);
@@ -43,7 +47,7 @@ export function startApp(document, view) {
     results.show(result,completion.best,LEVEL_ROUTES[index],LEVEL_ROUTES[index+1]??null,completion.progress,completion.rewards);
     identity.show("results");
   }}):null;
-  const homeShowcase=mountHomeShowcase(document,view);
+  const homeShowcase=mountHomeShowcase(document,view,{preferences});
   identity=typeof document.querySelectorAll==="function"?mountIdentity(document,state,(next,{resume=false}={})=>{
     const playable=next==="room"||LEVEL_ROUTES.includes(next);
     if(LEVEL_ROUTES.includes(activeRoute)&&room&&!room.getPlayer().completed){

@@ -57,7 +57,7 @@ const LEVELS=Object.freeze(Object.fromEntries(CAMPAIGN_LEVELS.map(l=>[l.route,l.
 const roomSpells=availableRoomSpells;
 
 /** Movement practice room, coordinate inspection, and deterministic simulation. */
-export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=>undefined}={}) {
+export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=>undefined,preferences=createPresentationPreferences(view)}={}) {
   const canvas=document.getElementById("room-canvas"),host=document.getElementById("room-stage");
   const status=document.getElementById("room-status");
   // Rails are inside the stage but outside the measured mathematical viewport.
@@ -93,7 +93,7 @@ export function mountRoomPreview(document,view,{onComplete=()=>{},getLoadout=()=
   const tutorial=()=>TUTORIALS[roomSpells(room)[0]];
   const actionLabel=()=>TUTORIALS[animation?.type]?.label??"Transformation";
   const readyMessage=()=>room.practice?"Transformation applied. Experiment further, Undo or Reset.":castStatusMessage(room,situation,guidanceEnabled,tutorial()?.ready);
-  const preferences=createPresentationPreferences(view),audio=createGameAudio(view,preferences),root=$("room-view");
+  const audio=createGameAudio(view,preferences),root=$("room-view");
   const focusButton=$("focus-toggle"),soundButton=$("sound-toggle"),motionButton=$("motion-toggle"),quickCamera=$("quick-camera"),locateButton=$("object-locate"),imageButton=$("object-image");
   const reducedMotion=()=>preferences.reduceMotion;
   let focusView=false,locating=false,dirty=true;

@@ -61,6 +61,7 @@ export function tutorialConfig(room){return CONFIG[room?.id]??null;}
  * usable arrangement (including common alternate placements); it is guidance only,
  * never a completion gate or an exhaustive solver. */
 export function tutorialSituation(room,player=null){
+  if(!room?.tutorial)return null;
   if(room?.chapter===7)return observatorySituation(room,player);
   if(room?.chapter===6)return alchemistSituation(room,player);
   if(room?.chapter===5)return archivesSituation(room,player);

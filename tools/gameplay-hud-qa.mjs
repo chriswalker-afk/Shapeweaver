@@ -6,7 +6,7 @@ import {mkdir,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {createStaticServer} from "./serve.mjs";
 import {verifyDist} from "./verify-dist.mjs";
-import {GATEHOUSE_PREVIEW} from "../src/levels/gatehouse-preview.js";
+import {DEFAULT_PRACTICE} from "../src/levels/practice-room.js";
 import {createPhysicsWorld} from "../src/physics/collision.js";
 const root=fileURLToPath(new URL("../dist/",import.meta.url));
 await verifyDist(root);
@@ -23,7 +23,7 @@ const report=[],cases=[
  {name:"tablet",width:768,height:1024,touch:true},
  {name:"enlarged-text",width:390,height:844,touch:true,zoom:2}
 ];
-assert.ok(createPhysicsWorld(GATEHOUSE_PREVIEW).ladders.length>0,"practice has a climbable ladder");
+assert.ok(createPhysicsWorld(DEFAULT_PRACTICE.room).ladders.length>0,"practice has a climbable ladder");
 const box=async(locator)=>{const b=await locator.boundingBox();assert.ok(b,"expected visible "+locator);return b;};
 const centre=b=>({x:b.x+b.width/2,y:b.y+b.height/2});
 const held=(page,action)=>page.locator('[data-move="'+action+'"][data-held="true"]');

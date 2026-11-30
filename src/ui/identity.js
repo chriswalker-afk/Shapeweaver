@@ -51,6 +51,7 @@ export function mountIdentity(document, state, onViewChange = () => {}, {continu
     const isRoom = view==="room"||LEVEL_ROUTES.includes(view);
     if (view !== "title" && view !== "spellbook" && !(isRoom && room) && !(view === "results" && results) && !(view === "campaign" && campaign) && !(view==="wardrobe"&&wardrobe)) return false;
     state.view = view;
+    if(!isRoom&&typeof document.title==="string")document.title="Shapeweaver";
     title.hidden = view !== "title";
     book.hidden = view !== "spellbook";
     if (room) room.hidden = !isRoom;

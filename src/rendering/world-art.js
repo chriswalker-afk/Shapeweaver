@@ -572,7 +572,7 @@ export function renderWorld(ctx,metrics,camera,room,art={},player=room.spawn,red
   for(const o of room.objects)if(o.bridgeDeck){const b=polygonBounds(o.vertices);worldLabel(ctx,camera,(b.minX+b.maxX)/2,b.maxY+.45,isBridgeDeck(o)?"BRIDGE":ladderSegment(o)?"LADDER":"TURNING","#f7d7a1");}
   if(room.id==="riverworks-14")worldLabel(ctx,camera,6,5.6,"STORAGE RACK","#f7d7a1");
   if(room.id==="clockwork-10")worldLabel(ctx,camera,21.5,6.65,"LOW ARCH","#f1d09b");
-  if(room.tutorial){objectRunes(ctx,camera,room);worldLabel(ctx,camera,room.exit.x,room.exit.y+room.exit.height+.35,exitReady?"EXIT":"EXIT · STAR REQUIRED",exitReady?"#ffe2a5":"#c6d8ff");}
+  if(room.tutorial||room.practice){objectRunes(ctx,camera,room);worldLabel(ctx,camera,room.exit.x,room.exit.y+room.exit.height+.35,room.practice?(exitReady?"PRACTICE PORTAL":"PORTAL · STAR REQUIRED"):(exitReady?"EXIT":"EXIT · STAR REQUIRED"),exitReady?"#ffe2a5":"#c6d8ff");}
   ctx.restore();
   // Subtle vignette establishes the playable area without darkening the whole room.
   const v=ctx.createLinearGradient(0,0,0,metrics.height);v.addColorStop(0,"#28223930");v.addColorStop(.28,"#28223900");v.addColorStop(.82,"#28223900");v.addColorStop(1,"#28223950");

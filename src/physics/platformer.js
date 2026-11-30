@@ -28,7 +28,7 @@ function finishStep(world,p,previous){
   }
   const e=world.room.exit;
   // Require the feet to enter the usable portal from the level, not merely overlap its artwork while falling.
-  if(p.grounded&&Math.abs(p.x-e.x)<=e.width/2-.1&&p.y>=e.y-.035&&p.y<e.y+e.height*.35&&deliveryReady(world.room)){
+  if(!world.room.practice&&p.grounded&&Math.abs(p.x-e.x)<=e.width/2-.1&&p.y>=e.y-.035&&p.y<e.y+e.height*.35&&deliveryReady(world.room)){
     p.completed=true;p.vx=0;p.vy=0;p.pose="idle";p.event="exit";return p;
   }
   const distance=Math.hypot(p.x-previous.x,p.y-previous.y);

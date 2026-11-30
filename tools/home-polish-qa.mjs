@@ -79,7 +79,7 @@ async function verifyLayout(page,c){
  }
  assert.equal(result.pointer,"none");
  if(c.compact)assert.equal(result.projection,null,c.name+" compact projection suppressed");
- else if(!c.zoom){
+ else{
   assert.ok(result.projection,c.name+" projection visible");
   const p=result.projection,m=result.menu,s=result.scene;
   assert.ok(p.left>=s.left-1&&p.right<=s.right+1&&p.top>=s.top-1&&p.bottom<=s.bottom+1,c.name+" projection contained by scenery");
@@ -94,6 +94,9 @@ try{
   try{
    await seed(page,c.seed);await page.goto(url);
    await waitForMotion(page,c.compact?"inactive":"static");
+   assert.ok(await page.locator("#home-motion-toggle").isVisible());assert.ok(await page.locator("#home-motion-preference").isVisible());
+   assert.equal(await page.locator("#home-motion-toggle").innerText(),c.compact?"Show magic":"Play magic");
+   assert.equal(await page.locator("#title-art").getAttribute("data-home-motion-reason"),c.compact?"compact":"system-reduced");
    if(c.zoom)await page.evaluate(n=>document.documentElement.style.fontSize=(n*100)+"%",c.zoom);
    await page.locator("#open-continue").waitFor();
    const home=page.locator("#title-view");assert.equal(await home.locator(".home-card").count(),4);assert.ok(await home.locator("#open-wardrobe").isVisible());assert.equal(await home.locator("button").count(),5);
@@ -140,17 +143,19 @@ try{
   await page.screenshot({path:out+"/classroom-desktop-magic-paused.png",fullPage:true});
   await page.setViewportSize({width:360,height:640});await waitForMotion(page,"inactive");
   assert.equal(await page.locator("#home-showcase").isHidden(),true);
-  assert.equal(await page.locator("#home-motion-toggle").isHidden(),true);
-  assert.equal(await page.evaluate(()=>document.activeElement.id),"open-continue","focus returns to menu when control disappears");
+  assert.equal(await page.locator("#home-motion-toggle").isHidden(),false);
+  assert.equal(await page.locator("#home-motion-toggle").innerText(),"Show magic");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"home-motion-toggle","focus stays on the still-visible control");
   await page.setViewportSize({width:1366,height:768});await waitForMotion(page,"paused");
   await page.locator("#home-motion-toggle").focus();await page.keyboard.press("Enter");await waitForMotion(page,"running");
   await page.locator("#home-motion-toggle").focus();await page.emulateMedia({reducedMotion:"reduce"});await waitForMotion(page,"static");
-  assert.equal(await page.evaluate(()=>document.activeElement.id),"open-continue");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"home-motion-toggle");
   assert.equal(await page.locator("#home-showcase").getAttribute("data-showcase-progress"),"1");
   await page.emulateMedia({reducedMotion:"no-preference"});await waitForMotion(page,"running");
   await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({version:1,sound:false,reduced:true})),PRESENTATION_KEY);
   await page.reload();await waitForMotion(page,"static");
-  assert.equal(await page.locator("#home-motion-toggle").isHidden(),true);
+  assert.equal(await page.locator("#home-motion-toggle").isHidden(),false);assert.equal(await page.locator("#home-motion-toggle").innerText(),"Play magic");
+  assert.equal(await page.locator("#home-motion-preference").inputValue(),"reduced");
   report.push({name:"motion-lifecycle",settledMutations:idle,pausedMutations:0,resizeFocus:true,systemReduced:true,persistedReduced:true});
  }finally{await page.close();}
  assert.equal(report.length,cases.length+1);

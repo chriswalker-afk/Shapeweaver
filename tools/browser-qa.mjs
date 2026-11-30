@@ -71,7 +71,8 @@ try{
   assert.equal(await projection.getAttribute("aria-hidden"),"true");
   assert.equal(await page.locator("#title-art").getAttribute("data-home-motion"),"static");
   assert.equal(await projection.getAttribute("data-showcase-progress"),"1");
-  assert.equal(await page.locator("#home-motion-toggle").isHidden(),true);
+  assert.equal(await page.locator("#home-motion-toggle").isHidden(),false);
+  assert.equal(await page.locator("#home-motion-toggle").innerText(),"Play magic");
   assert.equal(await page.locator("#showcase-moving").getAttribute("points"),await page.locator("#showcase-target").getAttribute("points"));
   const projectionBounds=await projection.boundingBox(),menuBounds=await home.locator(".title-content").boundingBox();
   assert.ok(projectionBounds&&menuBounds&&(projectionBounds.x>=menuBounds.x+menuBounds.width-1||projectionBounds.y+projectionBounds.height<=menuBounds.y+1),name+" projection stays outside menu copy");
@@ -117,7 +118,7 @@ try{
     }
     await motion.emulateMedia({reducedMotion:"reduce"});
     await motion.waitForFunction(()=>document.getElementById("title-art").getAttribute("data-home-motion")==="static");
-    assert.equal(await magic.isHidden(),true);
+    assert.equal(await magic.isHidden(),false);assert.equal(await magic.innerText(),"Play magic");
     assert.equal(await svg.getAttribute("data-showcase-spell"),"translate");
     assert.equal(await svg.getAttribute("data-showcase-progress"),"1");
     await motion.emulateMedia({reducedMotion:"no-preference"});
@@ -126,7 +127,7 @@ try{
     await motion.locator("#open-room").click();await motion.locator("#room-tools-toggle").click();
     await motion.locator("#motion-toggle").click();await motion.locator("#close-room").click();
     assert.equal(await art.getAttribute("data-home-motion"),"static");
-    assert.equal(await magic.isHidden(),true);
+    assert.equal(await magic.isHidden(),false);assert.equal(await magic.innerText(),"Play magic");
    }
    assert.deepEqual(motionErrors,[]);
    showcaseReport.push({viewport:name,static:true,animated:true,pause:true,navigation:true,unobstructed:true});

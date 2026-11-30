@@ -61,6 +61,7 @@ try{
    assert.equal(await q(p,"home-showcase").getAttribute("data-showcase-progress"),"1");await checkLayout(p,c,true);await shot(p,c,"device-reduced");
    const saved=await stored(p);await click(p,c,"home-motion-toggle");await wait(p,"running");
    assert.equal(await reason(p),"home-only");assert.deepEqual(await stored(p),saved);assert.equal(await q(p,"home-motion-preference").inputValue(),"system");
+   assert.equal(await p.locator("#title-art .fireflies i").first().evaluate(e=>getComputedStyle(e).animationName),"none","explicit home SVG play does not override CSS reduced motion");
    await changed(p,await pose(p));await shot(p,c,"home-only");
    await click(p,c,"home-motion-toggle");await wait(p,"static");
    await p.emulateMedia({reducedMotion:"no-preference"});

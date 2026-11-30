@@ -130,7 +130,7 @@ export function mountHomeShowcase(document,view,{preferences=null}={}){
   toggle.hidden=!active;
   toggle.disabled=visible&&!canAnimate;
   if(pref)pref.hidden=!active||!preferences;
-  if(hide)hide.hidden=!active||!small||!expanded;
+  if(hide){hide.hidden=!active||!small||!expanded;if(active&&hide.hidden&&document.activeElement===hide)toggle.focus?.({preventScroll:true});}
   const label=!visible?"Show magic":!canAnimate?"Static magic":shouldRun?"Pause magic":"Play magic";
   if(toggle.textContent!==label)toggle.textContent=label;
   if(status&&status.textContent!==message)status.textContent=message;

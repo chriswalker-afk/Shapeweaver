@@ -49,3 +49,6 @@ text, all four spells in a complete real cycle, navigation, keyboard/touch,
 shared preference both directions and explicit override not persisted.
 Inspect actual screenshot archive against PR64 accepted home evidence.
 Open focused PR, merge only after full CI and actual graphical acceptance.
+
+### First acceptance follow-up
+Scaffold 46337333285 passed. The initial Browser QA run 46337333328 passed 13 home layout/progress cases, motion lifecycle, all four campaign shards and the first three real playback journeys. Portrait playback reached system reduced state but the old more-specific header selector allowed a 36px touch control after media emulation changed the pointer mode. Actual archive 15340372734 compared with PR64 15336022144: intended header changes, no scene/menu overlap, portrait touch-target defect. Enforce 44px touch targets on coarse-pointer or phone/tablet-width layouts regardless of emulation; grow the enlarged-text scene enough for the projection. Restore focus if Hide magic disappears on resize; test that explicit playback does not override CSS fireflies. No relaxed thresholds.

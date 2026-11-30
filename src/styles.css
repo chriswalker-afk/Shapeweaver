@@ -1683,3 +1683,13 @@ body:has(#title-view:not([hidden])) .header-meta{flex-wrap:wrap;max-width:100%}
  #title-view[data-showcase-expanded="true"] .home-scene-space{display:flex;justify-content:center;align-items:center;min-height:0;background:#241d35b8;border-radius:.45rem}
  #title-view[data-showcase-expanded="true"] .home-showcase{position:relative;top:auto;right:auto;width:min(100%,200px);height:auto;max-height:none}
 }
+
+/* Pointer media queries may change with browser emulation/device mode.
+   Keep the full touch target on phone/tablet-width home layouts regardless. */
+@media(pointer:coarse), (any-pointer:coarse), (max-width:900px){
+ body:has(#title-view:not([hidden])) .home-motion-controls .home-motion-toggle{min-height:44px}
+}
+@media(max-width:820px) and (orientation:portrait){
+ #title-view .home-scene-space{min-height:max(135px,7rem)}
+ #title-view .home-showcase{width:min(100%,max(62%,8rem),260px)}
+}

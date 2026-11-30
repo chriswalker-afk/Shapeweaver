@@ -15,7 +15,7 @@
 <body>
   <header class="app-header">
     <a class="brand" id="open-home" href="./" aria-label="Shapeweaver home"><img src="./assets/ui/crest.svg" alt="" width="35" height="35"><span>Shapeweaver</span></a>
-    <div class="header-meta"><button type="button" id="home-motion-toggle" class="home-motion-toggle" aria-controls="home-showcase" hidden>Pause magic</button><span class="stage-label">v1.0.0 · 36 puzzles · 7 chapters</span></div>
+    <div class="header-meta"><div id="home-motion-controls" class="home-motion-controls" role="group" aria-label="Home animation" hidden><button type="button" id="home-motion-toggle" class="home-motion-toggle" aria-controls="home-showcase" aria-describedby="home-motion-status">Pause magic</button><select id="home-motion-preference" class="home-motion-toggle" aria-label="Game motion preference"><option value="system">Motion: system</option><option value="reduced">Motion: reduced</option></select><button type="button" id="home-motion-hide" class="home-motion-toggle" aria-controls="home-showcase" hidden>Hide magic</button><span id="home-motion-status" role="status" class="home-motion-status">Magic playing</span></div><span class="stage-label">v1.0.0 · 36 puzzles · 7 chapters</span></div>
   </header>
   <main class="app-main" id="app">
     <section class="game-viewport" aria-label="Shapeweaver mathematical puzzle adventure">

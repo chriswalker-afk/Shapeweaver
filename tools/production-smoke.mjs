@@ -29,7 +29,9 @@ try{
    assert.equal(await page.locator('meta[name="application-version"]').getAttribute("content"),APP.version);
    assert.equal(await page.locator("#title-art").getAttribute("data-home-motion"),"static");
    assert.equal(await page.locator("#home-showcase").getAttribute("data-showcase-progress"),"1");
-   assert.equal(await page.locator("#home-motion-toggle").isHidden(),true);
+   assert.equal(await page.locator("#home-motion-toggle").isHidden(),false);
+   assert.equal(await page.locator("#home-motion-toggle").innerText(),"Play magic");
+   assert.equal(await page.locator("#title-art").getAttribute("data-home-motion-reason"),"system-reduced");
    await page.locator("#open-campaign").click();
    assert.equal(await page.locator(".library-level").count(),0);
    await page.locator('.chapter-card[data-chapter="1"]').click();

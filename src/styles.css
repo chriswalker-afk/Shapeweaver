@@ -1658,3 +1658,38 @@ html[data-preview-gesture="true"] #tutorial-guide-home{min-height:var(--handle-h
 #room-view[data-composition="short"][data-practice="true"] .room-heading{display:grid;gap:.15rem;align-items:center}
 #room-view[data-composition="short"][data-practice="true"] #practice-station-picker{margin:0}
 #room-view[data-practice="true"] .hud-moves{white-space:nowrap}
+
+/* PR65 — visible, compact home motion controls. The four home actions and
+   scene composition stay separate. Manual home-only playback does not
+   override the global CSS reduced-motion policy (including fireflies). */
+.home-motion-controls:not([hidden]){display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.25rem .4rem;min-width:0;max-width:100%}
+.home-motion-status{color:#e6d7c4;font-size:.71rem;line-height:1.2;max-width:15rem;overflow-wrap:anywhere}
+.home-motion-controls .home-motion-toggle{max-width:100%;min-width:0;min-height:36px;white-space:normal;overflow-wrap:anywhere;font-family:inherit;cursor:pointer}
+.home-motion-controls select.home-motion-toggle{padding:.25rem .3rem;max-width:100%;min-width:0}
+.home-motion-controls .home-motion-toggle:disabled{cursor:default;opacity:.8}
+body:has(#title-view:not([hidden])) .header-meta{flex-wrap:wrap;max-width:100%}
+@media(pointer:coarse){.home-motion-controls .home-motion-toggle{min-height:44px}}
+@media(max-width:650px){
+ body:has(#title-view:not([hidden])) .header-meta{flex:1 1 auto}
+ .home-motion-controls:not([hidden]){justify-content:flex-end}
+ .home-motion-status{max-width:100%}
+}
+@media(max-width:820px) and (orientation:portrait){
+ /* Enlarged text can consume the old flexible scene track completely. */
+ #title-view .home-scene-space{min-height:135px}
+}
+@media(max-width:820px) and (max-height:720px) and (orientation:portrait), (max-width:680px) and (orientation:landscape){
+ #title-view[data-showcase-expanded="true"]{grid-template-areas:"scene" "menu";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:start}
+ #title-view[data-showcase-expanded="true"] .home-scene-space{display:flex;justify-content:center;align-items:center;min-height:0;background:#241d35b8;border-radius:.45rem}
+ #title-view[data-showcase-expanded="true"] .home-showcase{position:relative;top:auto;right:auto;width:min(100%,200px);height:auto;max-height:none}
+}
+
+/* Pointer media queries may change with browser emulation/device mode.
+   Keep the full touch target on phone/tablet-width home layouts regardless. */
+@media(pointer:coarse), (any-pointer:coarse), (max-width:900px){
+ body:has(#title-view:not([hidden])) .home-motion-controls .home-motion-toggle{min-height:44px}
+}
+@media(max-width:820px) and (orientation:portrait){
+ #title-view .home-scene-space{min-height:max(135px,7rem)}
+ #title-view .home-showcase{width:min(100%,max(62%,8rem),260px)}
+}

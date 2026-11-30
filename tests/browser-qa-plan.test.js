@@ -56,7 +56,7 @@ test("workflow matches canonical viewport matrix and retains the focused and fin
  assert.ok(workflow.includes('test "$PRACTICE_RESULT" = success'));
  assert.ok(workflow.includes('test "$WARDROBE_RESULT" = success'));
  assert.ok(workflow.includes('test "$REWARDS_RESULT" = success'));
- for(const script of ["production-smoke","home-polish-qa","library-qa","gameplay-hud-qa","direct-object-qa","graphical-spell-qa","gatehouse-tutorial-qa","garden-dialogue-qa","adaptive-camera-qa","spell-review-qa","preview-handle-qa","editable-review-qa","constructive-feedback-qa","practice-room-qa","wardrobe-qa","reward-results-qa","workshop-browser-qa","verify-browser-coverage"])assert.ok(workflow.includes("node tools/"+script+".mjs"));
+ for(const script of ["production-smoke","home-polish-qa","home-motion-qa","library-qa","gameplay-hud-qa","direct-object-qa","graphical-spell-qa","gatehouse-tutorial-qa","garden-dialogue-qa","adaptive-camera-qa","spell-review-qa","preview-handle-qa","editable-review-qa","constructive-feedback-qa","practice-room-qa","wardrobe-qa","reward-results-qa","workshop-browser-qa","verify-browser-coverage"])assert.ok(workflow.includes("node tools/"+script+".mjs"));
 });
 test("report aggregation CLI requires all four successful exact-commit shards",async()=>{
  const root=await mkdtemp(join(tmpdir(),"shapeweaver-qa-"));

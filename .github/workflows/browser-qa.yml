@@ -27,6 +27,7 @@ jobs:
       - run: npm run build
       - run: node tools/production-smoke.mjs
       - run: node tools/home-polish-qa.mjs
+      - run: node tools/home-motion-qa.mjs
       - run: node tools/library-qa.mjs
       - run: node tools/gameplay-hud-qa.mjs
       - run: node tools/character-motion-qa.mjs
@@ -48,7 +49,9 @@ jobs:
         if: always()
         with:
           name: shapeweaver-home-review
-          path: browser-qa/home-review/
+          path: |
+            browser-qa/home-review/
+            browser-qa/home-motion/
           if-no-files-found: warn
           overwrite: true
       - uses: actions/upload-artifact@v4
